@@ -53,6 +53,22 @@ public class InlineSqlTests
             mySql: @"SELECT 1 FROM [dbo].[yaf_Forum] WHERE [yaf_Forum].[Name] = 'O''Neil \\'' OR 1=1 --'");
     }
 
+    /// <summary>
+    /// SQL Server would remove the backslash and the line break.
+    /// </summary>
+    [Test]
+    public void A_Backslash_Before_A_Line_Break_Is_Not_A_Continuation()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Check.SqlServer.QuoteValue("a\\\r\nb"), Is.EqualTo("N'a\\\\\r\n\r\nb'"));
+            Assert.That(Check.SqlServer.QuoteValue("a\\\nb"), Is.EqualTo("N'a\\\\\n\nb'"));
+            Assert.That(Check.SqlServer.QuoteValue("a\\\rb"), Is.EqualTo("N'a\\\\\rb'"));
+            Assert.That(Check.SqlServer.QuoteValue("a\\b\n"), Is.EqualTo("N'a\\b\n'"));
+            Assert.That(Check.Sqlite.QuoteValue("a\\\nb"), Is.EqualTo("'a\\\nb'"));
+        });
+    }
+
     [Test]
     public void Negative_Numbers_Do_Not_Start_A_Comment()
     {

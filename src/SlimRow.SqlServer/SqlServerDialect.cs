@@ -5,6 +5,7 @@
 using System;
 using System.Data.SqlTypes;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace SlimRow.SqlServer;
 
@@ -14,6 +15,8 @@ namespace SlimRow.SqlServer;
 /// <param name="options">The options, or null for the defaults.</param>
 public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(options)
 {
+    private static readonly Regex LineContinuation = new(@"\\(\r\n|\n|\r)", RegexOptions.CultureInvariant);
+
     /// <inheritdoc />
     public override DatabaseKind Kind => DatabaseKind.SqlServer;
 
@@ -139,10 +142,20 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
         return $"({difference} + CASE WHEN {from} <= {to} AND {reached} > {to} THEN -1 WHEN {from} > {to} AND {reached} < {to} THEN 1 ELSE 0 END)";
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Writes a text. A backslash in front of a line break continues the literal in the next line, the server removes both. So they are written
+    /// twice: the first line break is removed together with the second backslash. If the line break is a single CR, only the backslash is
+    /// removed.
+    /// </summary>
+    /// <param name="value">The text.</param>
+    /// <returns>The SQL.</returns>
     protected override string FormatText(string value)
     {
-        return "N" + base.FormatText(value);
+        var text = LineContinuation.Replace(
+            base.FormatText(value),
+            match => @"\\" + (match.Value == "\\\r" ? "\r" : match.Value.Substring(1) + match.Value.Substring(1)));
+
+        return "N" + text;
     }
 
     /// <summary>
