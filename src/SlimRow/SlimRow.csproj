@@ -3,7 +3,10 @@
   <PropertyGroup>
     <AssemblyName>$(LibraryName)</AssemblyName>
     <PackageId>YAFNET.$(LibraryName)</PackageId>
-    <Description>Typed queries and SQL text from lambda expressions, the core without a database driver</Description>
+    <Description>Typed queries, inserts, updates and deletes from lambda expressions, the core without a database driver</Description>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(TargetFramework)' == 'net481'">
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.15" />
+  </ItemGroup>
 </Project>

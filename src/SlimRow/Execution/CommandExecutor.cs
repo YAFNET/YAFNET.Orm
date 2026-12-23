@@ -1,0 +1,207 @@
+// Copyright (c) Ingo Herbote
+// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: Apache-2.0
+
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.Common;
+using System.Threading;
+using System.Threading.Tasks;
+
+using SlimRow.Reading;
+
+namespace SlimRow.Execution;
+
+/// <summary>
+/// Runs statements on a connection. The synchronous and the asynchronous methods of the library share this code: without asynchronous
+/// steps every method is finished when it returns.
+/// </summary>
+internal sealed class CommandExecutor
+{
+    private readonly DatabaseConnection connection;
+
+    private readonly bool isAsync;
+
+    private readonly CancellationToken token;
+
+    private CommandExecutor(IDbConnection connection, bool isAsync, CancellationToken token)
+    {
+        this.connection = GetConnection(connection);
+        this.isAsync = isAsync;
+        this.token = token;
+    }
+
+    public Dialect Dialect => this.connection.Dialect;
+
+    public static CommandExecutor Sync(IDbConnection connection)
+    {
+        return new CommandExecutor(connection, false, CancellationToken.None);
+    }
+
+    public static CommandExecutor Async(IDbConnection connection, CancellationToken token)
+    {
+        return new CommandExecutor(connection, true, token);
+    }
+
+    public static DatabaseConnection GetConnection(IDbConnection connection)
+    {
+        return Guard.NotNull(connection, nameof(connection)) as DatabaseConnection
+               ?? throw new InvalidOperationException(
+                   $"The connection of the type {connection.GetType()} has no dialect. Use Database.Open for a new connection, or Database.Wrap for one that is open.");
+    }
+
+    /// <summary>
+    /// Runs a statement and gets the number of rows.
+    /// </summary>
+    public ValueTask<int> ExecuteAsync(SqlStatement statement, Action<DbCommand>? prepare = null)
+    {
+        return this.RunAsync(
+            statement,
+            prepare,
+            async command =>
+            {
+                var count = this.isAsync
+                    ? await command.ExecuteNonQueryAsync(this.token).ConfigureAwait(false)
+                    : command.ExecuteNonQuery();
+
+                // the drivers have -1 for a statement that changes no rows
+                return Math.Max(0, count);
+            });
+    }
+
+    /// <summary>
+    /// Reads all rows.
+    /// </summary>
+    public ValueTask<List<T>> ReadAsync<T>(SqlStatement statement, RowShape shape = RowShape.Row)
+    {
+        return this.ReadAsync<T, List<T>>(
+            statement,
+            shape,
+            async (reader, row) =>
+            {
+                if (!this.isAsync)
+                {
+                    return ReadAll(reader, row);
+                }
+
+                var rows = new List<T>();
+
+                while (await reader.ReadAsync(this.token).ConfigureAwait(false))
+                {
+                    rows.Add(row.Read(reader));
+                }
+
+                return rows;
+            });
+    }
+
+    /// <summary>
+    /// Reads the first row.
+    /// </summary>
+    public ValueTask<(bool IsFound, T? Value)> ReadFirstAsync<T>(SqlStatement statement, RowShape shape = RowShape.Row)
+    {
+        return this.ReadAsync<T, (bool, T?)>(
+            statement,
+            shape,
+            async (reader, row) =>
+                (this.isAsync ? await reader.ReadAsync(this.token).ConfigureAwait(false) : reader.Read())
+                    ? (true, row.Read(reader))
+                    : (false, default));
+    }
+
+    /// <summary>
+    /// Runs several statements in a transaction. If the connection has an open one, they belong to it.
+    /// </summary>
+    public async ValueTask<T> RunInTransactionAsync<T>(Func<ValueTask<T>> action)
+    {
+        if (this.connection.CurrentTransaction != null)
+        {
+            return await action().ConfigureAwait(false);
+        }
+
+        var transaction = await this.connection.BeginTransactionAsync(IsolationLevel.Unspecified, this.isAsync, this.token).ConfigureAwait(false);
+
+        try
+        {
+            var result = await action().ConfigureAwait(false);
+            await transaction.CommitAsync(this.isAsync, this.token).ConfigureAwait(false);
+
+            return result;
+        }
+        finally
+        {
+            await transaction.DisposeAsync(this.isAsync).ConfigureAwait(false);
+        }
+    }
+
+    private static List<T> ReadAll<T>(DbDataReader reader, RowReader<T> row)
+    {
+        var rows = new List<T>();
+
+        while (reader.Read())
+        {
+            rows.Add(row.Read(reader));
+        }
+
+        return rows;
+    }
+
+    private ValueTask<TResult> ReadAsync<T, TResult>(
+        SqlStatement statement,
+        RowShape shape,
+        Func<DbDataReader, RowReader<T>, ValueTask<TResult>> read)
+    {
+        return this.RunAsync(
+            statement,
+            null,
+            async command =>
+            {
+                var reader = this.isAsync
+                    ? await command.ExecuteReaderAsync(this.token).ConfigureAwait(false)
+                    : command.ExecuteReader();
+
+                try
+                {
+                    return await read(reader, this.Dialect.RowReaders.Get<T>(this.Dialect, reader, shape)).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await AsyncAdoNet.DisposeAsync(reader, this.isAsync).ConfigureAwait(false);
+                }
+            });
+    }
+
+    private async ValueTask<T> RunAsync<T>(SqlStatement statement, Action<DbCommand>? prepare, Func<DbCommand, ValueTask<T>> run)
+    {
+        this.token.ThrowIfCancellationRequested();
+        var command = this.connection.CreateCommand(statement);
+
+        try
+        {
+            prepare?.Invoke(command);
+            this.connection.OnBeforeExecute(command);
+
+            using var activity = CommandActivity.Start(this.Dialect, command);
+
+            try
+            {
+                return await run(command).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                activity.SetError(exception);
+
+                throw;
+            }
+            finally
+            {
+                this.connection.OnAfterExecute(command);
+            }
+        }
+        finally
+        {
+            await AsyncAdoNet.DisposeAsync(command, this.isAsync).ConfigureAwait(false);
+        }
+    }
+}
