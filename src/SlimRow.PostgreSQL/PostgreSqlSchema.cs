@@ -265,7 +265,9 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
     {
         return SqlFragment.Of(
             """
-            SELECT c.relname AS "Name", CASE WHEN k.position <= i.indnkeyatts THEN a.attname END AS "ColumnName", i.indisunique AS "IsUnique",
+            SELECT c.relname AS "Name", CASE WHEN k.position <= i.indnkeyatts THEN a.attname END AS "ColumnName",
+                   CASE WHEN k.position > i.indnkeyatts THEN a.attname END AS "IncludedColumn", pg_get_expr(i.indpred, i.indrelid) AS "Condition",
+                   i.indisunique AS "IsUnique",
                    i.indisprimary AS "IsPrimaryKey",
                    EXISTS (SELECT 1 FROM pg_catalog.pg_constraint x WHERE x.conindid = i.indexrelid AND x.contype IN ('u', 'x')) AS "IsConstraint",
                    i.indpred IS NULL AND m.amname = 'btree' AND k.position <= i.indnkeyatts AND COALESCE(k.options = 0, FALSE)

@@ -287,6 +287,42 @@ public class SchemaDiffTests(TestDriver driver) : SchemaTest(driver)
     }
 
     /// <summary>
+    /// The texts have everything the index has. The condition is the text of the database.
+    /// </summary>
+    [Test]
+    public void The_Included_Columns_And_The_Condition_Of_An_Index()
+    {
+        this.CreateTables();
+        this.Run($"ALTER TABLE {this.ItemTable} ADD [Extra] INT NULL");
+        this.Db.DropIndex<Item>("idx_item_ownerid");
+        this.CreateSpecialIndex("idx_item_ownerid", "[Code]", "[Size], [Note]", "[Points] > 1");
+        this.CreateSpecialIndex("IX_own", "[Note]", "[Size], [Name]", "[Points] > 1");
+        this.CreateSpecialIndex("IX_extra", "[Extra], [Note]", "[Size]", null);
+        this.CreateSpecialIndex("IX_included", "[Points], [Note]", "[Extra]", null);
+
+        var condition = this.Select(" WHERE ([Points]>(1))", string.Empty, " WHERE (\"Points\" > 1)", " WHERE \"Points\" > 1");
+        var hasIncluded = this.Kind is DatabaseKind.SqlServer or DatabaseKind.PostgreSql;
+        var kept = "isn't in Item: (Points, Note). It's kept, it can be an index of the owner of the database";
+        var changes = this.Db.GetSchemaDiff(Types);
+
+        Assert.That(changes.Where(change => change.Type != SchemaChangeType.DropColumn).Select(change => change.ToString()), Is.EquivalentTo(new[]
+        {
+            $"DropIndex: Index IX_extra of yaf_Item isn't in Item: (Extra, Note){(hasIncluded ? " INCLUDE (Size)" : string.Empty)}",
+            hasIncluded ? "DropIndex: Index IX_included of yaf_Item isn't in Item: (Points, Note) INCLUDE (Extra)" : "IndexNotInModel: Index IX_included of yaf_Item " + kept,
+            $"AlterIndex: Index idx_item_ownerid of yaf_Item is (Code){(hasIncluded ? " INCLUDE (Size, Note)" : string.Empty)}{condition} in the database, (OwnerID) in Item",
+            $"IndexNotInModel: Index IX_own of yaf_Item isn't in Item: (Note){(hasIncluded ? " INCLUDE (Size, Name)" : string.Empty)}{condition}. "
+            + "It's kept, it can be an index of the owner of the database"
+        }));
+
+        foreach (var change in changes.Where(change => change.Sql != null))
+        {
+            this.Db.Execute(change.Sql!);
+        }
+
+        Assert.That(this.Db.GetSchemaDiff(Types).Select(change => change.Type), Has.All.EqualTo(SchemaChangeType.IndexNotInModel));
+    }
+
+    /// <summary>
     /// The changes can be made in their order.
     /// </summary>
     [Test]
@@ -319,6 +355,18 @@ public class SchemaDiffTests(TestDriver driver) : SchemaTest(driver)
 
         Assert.That(this.Db.GetSchemaDiff(Types, options).Select(change => change.Table), Is.EqualTo(new[] { "yaf_Owner" }));
         Assert.That(this.Db.GetSchemaDiff<Item>(options), Is.Empty);
+    }
+
+    /// <summary>
+    /// Creates an index with the parts the database has.
+    /// </summary>
+    private void CreateSpecialIndex(string name, string columns, string included, string? condition)
+    {
+        var hasIncluded = this.Kind is DatabaseKind.SqlServer or DatabaseKind.PostgreSql;
+        this.Run(
+            $"CREATE INDEX [{name}] ON {this.ItemTable} ({columns})"
+            + (hasIncluded ? $" INCLUDE ({included})" : string.Empty)
+            + (condition == null || this.Kind == DatabaseKind.MySql ? string.Empty : " WHERE " + condition));
     }
 
     private string ItemTable => this.Kind == DatabaseKind.SqlServer ? "[dbo].[yaf_Item]" : "[yaf_Item]";

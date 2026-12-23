@@ -23,6 +23,13 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
     /// </summary>
     private const string MaxTextLength = "1000000";
 
+    /// <summary>
+    /// The text after the first WHERE that does not belong to a text, a quoted name or a comment.
+    /// </summary>
+    private static readonly Regex IndexCondition = new(
+        @"^(?>'[^']*'|""[^""]*""|`[^`]*`|\[[^\]]*\]|--[^\n]*|/\*.*?\*/|(?!WHERE(?![\w$]))[\w$]+|[^\w'""`\[])*WHERE(?<condition>.+)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
     /// <inheritdoc />
     public override bool HasSchemas => false;
 
@@ -68,6 +75,18 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
         {
             MaxLength = length is "" or MaxTextLength ? null : int.Parse(length, CultureInfo.InvariantCulture)
         };
+    }
+
+    /// <summary>
+    /// Gets the condition of an index. SQLite only has the whole CREATE INDEX.
+    /// </summary>
+    /// <param name="text">The statement.</param>
+    /// <returns>The condition without WHERE.</returns>
+    public override string ReadIndexCondition(string text)
+    {
+        var match = IndexCondition.Match(text);
+
+        return match.Success ? match.Groups["condition"].Value.Trim() : text;
     }
 
     /// <summary>
@@ -262,7 +281,8 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
         return SqlFragment.Of(
             """
             SELECT l.name AS Name, c.name AS ColumnName, l."unique" AS IsUnique, l.origin = 'pk' AS IsPrimaryKey, l.origin = 'u' AS IsConstraint,
-                   l.partial = 0 AND c."desc" = 0 AND c.name IS NOT NULL AS IsPlain
+                   l.partial = 0 AND c."desc" = 0 AND c.name IS NOT NULL AS IsPlain,
+                   CASE WHEN l.partial = 1 THEN (SELECT m.sql FROM sqlite_master m WHERE m.type = 'index' AND m.name = l.name) END AS Condition
             FROM pragma_index_list(
             """,
             SqlFragment.Parameter(table.Name),

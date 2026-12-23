@@ -303,7 +303,8 @@ internal sealed class SqlServerSchema(SqlServerDialect dialect) : SchemaDialect(
     {
         return SqlFragment.Of(
             """
-            SELECT i.name AS Name, CASE WHEN k.is_included_column = 0 THEN c.name END AS ColumnName, i.is_unique AS IsUnique,
+            SELECT i.name AS Name, CASE WHEN k.is_included_column = 0 THEN c.name END AS ColumnName,
+                   CASE WHEN k.is_included_column = 1 THEN c.name END AS IncludedColumn, i.filter_definition AS Condition, i.is_unique AS IsUnique,
                    i.is_primary_key AS IsPrimaryKey, i.is_unique_constraint AS IsConstraint,
                    CAST(CASE WHEN (i.type = 2 OR i.is_primary_key = 1) AND i.has_filter = 0 AND i.is_disabled = 0 AND k.is_included_column = 0
                                   AND k.is_descending_key = 0 THEN 1 ELSE 0 END AS BIT) AS IsPlain
@@ -313,7 +314,7 @@ internal sealed class SqlServerSchema(SqlServerDialect dialect) : SchemaDialect(
             WHERE i.index_id > 0 AND i.is_hypothetical = 0 AND i.object_id = 
             """,
             this.GetId(table),
-            " ORDER BY i.name, k.is_included_column, k.key_ordinal");
+            " ORDER BY i.name, k.is_included_column, k.key_ordinal, k.index_column_id");
     }
 
     private static string GetTypeName(string type)

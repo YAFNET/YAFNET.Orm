@@ -57,7 +57,7 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
     {
         this.Db.RebuildTable<Node>(true);
 
-        Assert.That(this.Diff(typeof(Node)), Is.EqualTo(new[] { "IndexNotInModel: Index IX_own of yaf_Node isn't in Node: (Name). It's kept, it can be an index of the owner of the database" }));
+        Assert.That(this.Diff(typeof(Node)), Is.EqualTo(new[] { "IndexNotInModel: Index IX_own of yaf_Node isn't in Node: (Name) WHERE \"OwnerID\" > 0. It's kept, it can be an index of the owner of the database" }));
         Assert.That(this.Db.Select<Node>().Select(node => (node.ID, node.ParentID, node.Name, node.Title, node.Points)), Is.EqualTo(new[] { (1, (int?)null, "root", string.Empty, 5), (2, 1, "child", string.Empty, 5) }));
         Assert.That(this.Db.Scalar<int>("SELECT COUNT(*) FROM \"yaf_Child\""), Is.EqualTo(2));
         Assert.That(this.Db.Scalar<int>("SELECT COUNT(*) FROM \"yaf_NodeView\""), Is.EqualTo(2));

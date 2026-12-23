@@ -188,6 +188,16 @@ public abstract partial class SchemaDialect
     }
 
     /// <summary>
+    /// Gets the condition of an index from the text in <see cref="IndexRow.Condition"/>.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The condition without WHERE.</returns>
+    public virtual string ReadIndexCondition(string text)
+    {
+        return text;
+    }
+
+    /// <summary>
     /// Gets the quoted name with its schema.
     /// </summary>
     /// <param name="name">The name.</param>

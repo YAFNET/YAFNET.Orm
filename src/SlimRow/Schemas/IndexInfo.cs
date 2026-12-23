@@ -29,4 +29,14 @@ public sealed record IndexInfo(string Name, IReadOnlyList<string> Columns, bool 
     /// a special type.
     /// </summary>
     public bool IsPlain { get; init; }
+
+    /// <summary>
+    /// Gets the names of the columns that are only included. SQL Server and PostgreSQL have them.
+    /// </summary>
+    public IReadOnlyList<string> IncludedColumns { get; init; } = [];
+
+    /// <summary>
+    /// Gets the condition of an index that has only a part of the rows, as the database reports it, or null. MySQL has none.
+    /// </summary>
+    public string? Condition { get; init; }
 }

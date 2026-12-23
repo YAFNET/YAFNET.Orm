@@ -15,9 +15,19 @@ public sealed class IndexRow
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the name of the column, or null for an expression.
+    /// Gets or sets the name of the column, or null for an expression and for a column that is only included.
     /// </summary>
     public string? ColumnName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of a column that is only included.
+    /// </summary>
+    public string? IncludedColumn { get; set; }
+
+    /// <summary>
+    /// Gets or sets the condition of the index. <see cref="SchemaDialect.ReadIndexCondition"/> can change it.
+    /// </summary>
+    public string? Condition { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the index is unique.

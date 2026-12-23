@@ -56,6 +56,13 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
         return (isUnique ? "UNIQUE " : string.Empty) + DescribeColumns(columns);
     }
 
+    private static string DescribeIndex(IndexInfo index)
+    {
+        return DescribeIndex(index.Columns, index.IsUnique)
+               + (index.IncludedColumns.Count == 0 ? string.Empty : " INCLUDE " + DescribeColumns(index.IncludedColumns))
+               + (index.Condition == null ? string.Empty : " WHERE " + index.Condition);
+    }
+
     private static string DescribeType(string type, bool isAutoIncrement, bool isNullable, string? collation)
     {
         return type + (collation == null ? string.Empty : " COLLATE " + collation) + (isAutoIncrement ? " AUTOINCREMENT" : string.Empty)
@@ -270,12 +277,13 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
         }
         else if (!known.IsPlain || known.IsUnique != index.IsUnique || !this.AreSame(known.Columns, index.Columns))
         {
-            var special = known.IsPlain ? string.Empty : " with a condition, other columns or a special type";
+            var isDescribed = known.IsPlain || known.IncludedColumns.Count > 0 || known.Condition != null;
+            var special = isDescribed ? string.Empty : " with another order, an expression, a part of a column or a special type";
 
             yield return this.Change(
                 SchemaChangeType.AlterIndex,
                 known.Name,
-                $"Index {known.Name} of {table.Name} is {DescribeIndex(known.Columns, known.IsUnique)}{special} in the database, "
+                $"Index {known.Name} of {table.Name} is {DescribeIndex(known)}{special} in the database, "
                 + $"{DescribeIndex(index.Columns, index.IsUnique)} in {table.ModelName}",
                 known.Columns,
                 Join([dialect.DropIndex(table.Name, known), dialect.CreateIndex(table.Name, index)]));
@@ -288,7 +296,7 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
             !index.IsPrimaryKey
             && !index.IsConstraint
             && !table.Indexes.Any(other => dialect.NameComparer.Equals(other.Name, index.Name))
-            && index.Columns.Any(column => !this.IsInModel(column)) == hasUnknownColumn);
+            && index.Columns.Concat(index.IncludedColumns).Any(column => !this.IsInModel(column)) == hasUnknownColumn);
     }
 
     private IEnumerable<SchemaChange> FindIndexesToDrop()
@@ -296,7 +304,7 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
         return this.GetIndexesNotInModel(true).Select(index => this.Change(
             SchemaChangeType.DropIndex,
             index.Name,
-            $"Index {index.Name} of {table.Name} isn't in {table.ModelName}: {DescribeIndex(index.Columns, index.IsUnique)}",
+            $"Index {index.Name} of {table.Name} isn't in {table.ModelName}: {DescribeIndex(index)}",
             index.Columns,
             dialect.DropIndex(table.Name, index)));
     }
@@ -310,7 +318,7 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
             yield return this.Change(
                 SchemaChangeType.IndexNotInModel,
                 index.Name,
-                $"Index {index.Name} of {table.Name} isn't in {table.ModelName}: {DescribeIndex(index.Columns, index.IsUnique)}. "
+                $"Index {index.Name} of {table.Name} isn't in {table.ModelName}: {DescribeIndex(index)}. "
                 + (replacement == null
                     ? "It's kept, it can be an index of the owner of the database"
                     : $"It has the columns of {replacement.Name}, CreateMissingIndexes replaces it"),

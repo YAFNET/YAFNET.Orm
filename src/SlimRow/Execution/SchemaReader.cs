@@ -80,7 +80,8 @@ internal static class SchemaReader
 
     public static async ValueTask<List<IndexInfo>> ReadIndexesAsync(this CommandExecutor executor, ObjectName table)
     {
-        var rows = await executor.ReadRowsAsync<IndexRow>(executor.Dialect.Schema.GetIndexesQuery(table)).ConfigureAwait(false);
+        var schema = executor.Dialect.Schema;
+        var rows = await executor.ReadRowsAsync<IndexRow>(schema.GetIndexesQuery(table)).ConfigureAwait(false);
 
         return
         [
@@ -91,7 +92,9 @@ internal static class SchemaReader
             {
                 IsPrimaryKey = group.First().IsPrimaryKey,
                 IsConstraint = group.First().IsConstraint,
-                IsPlain = group.All(row => row.IsPlain && row.ColumnName != null)
+                IsPlain = group.All(row => row.IsPlain && row.ColumnName != null),
+                IncludedColumns = [.. group.Select(row => row.IncludedColumn).OfType<string>()],
+                Condition = group.First().Condition is { } condition ? schema.ReadIndexCondition(condition) : null
             })
         ];
     }
