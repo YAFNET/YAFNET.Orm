@@ -29,8 +29,8 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     public override int MaxParameters => 65535;
 
     /// <summary>
-    /// Gets the number of parameters a statement should not exceed. More do not make an INSERT faster, but the server rejects a command that is
-    /// larger than max_allowed_packet.
+    /// Gets the number of parameters a statement should not exceed. More make an INSERT only a little faster, but the server rejects a command that
+    /// is larger than max_allowed_packet.
     /// </summary>
     protected override int PreferredParameters => 1000;
 
