@@ -2,8 +2,6 @@
 // Licensed under the Apache License, Version 2.0
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Collections.Generic;
-using System.Linq;
 using System.Linq.Expressions;
 
 namespace SlimRow.Expressions;
@@ -15,11 +13,11 @@ internal sealed class RowDependency : ExpressionVisitor
 {
     private readonly LambdaExpression lambda;
 
-    private readonly HashSet<Expression> dependent = [];
+    private readonly ExpressionSet dependent = new();
 
-    private readonly HashSet<ParameterExpression> innerParameters = [];
+    private readonly ExpressionSet innerParameters = new();
 
-    private readonly HashSet<ParameterExpression> outerParameters = [];
+    private readonly ExpressionSet outerParameters = new();
 
     private int outerDepth;
 
@@ -47,12 +45,23 @@ internal sealed class RowDependency : ExpressionVisitor
     /// </summary>
     public int GetOrdinal(ParameterExpression parameter, bool isOuter)
     {
-        return this.lambda.Parameters
-            .TakeWhile(other => other != parameter)
-            .Count(other => other.Type == parameter.Type
-                            && (isOuter
-                                ? this.outerParameters.Contains(other)
-                                : this.innerParameters.Contains(other) || !this.outerParameters.Contains(other)));
+        var count = 0;
+
+        foreach (var other in this.lambda.Parameters)
+        {
+            if (other == parameter)
+            {
+                break;
+            }
+
+            if (other.Type == parameter.Type
+                && (this.outerParameters.Contains(other) ? isOuter || this.innerParameters.Contains(other) : !isOuter))
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     public override Expression? Visit(Expression? node)

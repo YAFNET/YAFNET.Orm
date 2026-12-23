@@ -74,6 +74,11 @@ public abstract class Dialect
     internal RowReaderCache RowReaders { get; } = new();
 
     /// <summary>
+    /// Gets the SQL for the columns of the entities.
+    /// </summary>
+    internal ColumnListCache ColumnLists { get; } = new();
+
+    /// <summary>
     /// Gets the largest number of rows of one INSERT.
     /// </summary>
     protected internal virtual int MaxInsertRows => int.MaxValue;

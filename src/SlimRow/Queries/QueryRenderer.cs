@@ -36,15 +36,16 @@ internal static class QueryRenderer
         }
 
         var paging = query.HasPaging ? writer.Dialect.GetPaging(query.Skip, query.Take, isUnion) : null;
+        var inner = CreateScope(query, scope);
 
-        WriteSelect(writer, query, paging?.AfterSelect, isTable);
+        WriteSelect(writer, query, inner, paging?.AfterSelect, isTable);
 
         foreach (var union in query.Unions)
         {
             WriteUnion(writer, union, isTable);
         }
 
-        EnterScope(writer, query, scope);
+        writer.Scope = inner;
 
         if (isUnion)
         {
@@ -138,7 +139,7 @@ internal static class QueryRenderer
         writer.Write(") AS ");
         writer.Write(writer.Dialect.QuoteName("u"));
 
-        EnterScope(writer, query, scope);
+        writer.Scope = CreateScope(query, scope);
         WriteUnionOrder(writer, query, paging);
         writer.Scope = scope;
 
@@ -149,20 +150,25 @@ internal static class QueryRenderer
         }
     }
 
-    private static void EnterScope(SqlWriter writer, QueryState query, SourceScope? outer)
+    private static SourceScope CreateScope(QueryState query, SourceScope? outer)
     {
+        if (query.Joins.Count == 0)
+        {
+            return new SourceScope([query.Main], false, outer);
+        }
+
         TableSource[] sources = [query.Main, .. query.Joins.Where(join => join.Source != null).Select(join => join.Source!)];
-        writer.Scope = new SourceScope(sources, query.Joins.Any(join => join.Source == null), outer);
+
+        return new SourceScope(sources, sources.Length <= query.Joins.Count, outer);
     }
 
     /// <summary>
     /// Writes a SELECT from the columns to HAVING. The scope of the writer is the same as before.
     /// </summary>
-    private static void WriteSelect(SqlWriter writer, QueryState query, SqlFragment? afterSelect, bool isTable)
+    private static void WriteSelect(SqlWriter writer, QueryState query, SourceScope scope, SqlFragment? afterSelect, bool isTable)
     {
-        var outer = writer.Scope;
-        EnterScope(writer, query, outer);
-        writer.Scope!.EnsureUniqueNames(writer.Dialect);
+        writer.Scope = scope;
+        scope.EnsureUniqueNames(writer.Dialect);
 
         writer.SharedParameters = null;
         writer.Write(query.IsDistinct ? "SELECT DISTINCT " : "SELECT ");
@@ -198,7 +204,7 @@ internal static class QueryRenderer
         }
 
         WriteCondition(writer, " HAVING ", query.Having);
-        writer.Scope = outer;
+        writer.Scope = scope.Outer;
     }
 
     private static void WriteJoin(SqlWriter writer, JoinClause join)
@@ -233,6 +239,12 @@ internal static class QueryRenderer
 
     private static void WriteColumns(SqlWriter writer, QueryState query, bool isTable)
     {
+        if (query.Select == null && !isTable)
+        {
+            writer.Write(writer.Dialect.ColumnLists.Get(writer.Dialect, query.Main));
+            return;
+        }
+
         var items = GetItems(query);
         var usedNames = isTable ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) : null;
 
@@ -282,7 +294,7 @@ internal static class QueryRenderer
         }
 
         // an order without paging has no effect on a part of a union
-        WriteSelect(writer, query, null, isTable);
+        WriteSelect(writer, query, CreateScope(query, writer.Scope), null, isTable);
 
         foreach (var union in query.Unions)
         {

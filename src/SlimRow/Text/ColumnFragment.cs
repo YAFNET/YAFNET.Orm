@@ -16,7 +16,7 @@ internal sealed class ColumnFragment(SourceReference source, ColumnModel column)
 
     internal override void WriteTo(SqlWriter writer)
     {
-        writer.Write(writer.Dialect.QuoteName(source.Resolve(writer)));
+        writer.Write(writer.QuoteSource(source));
         writer.Write(".");
         writer.Write(writer.Dialect.QuoteColumn(column));
     }

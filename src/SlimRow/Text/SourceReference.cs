@@ -122,8 +122,15 @@ internal sealed class SourceReference
 
         var matches = 0;
 
-        foreach (var candidate in scope.Sources.Where(candidate => candidate.Model.Type == this.type))
+        for (var i = 0; i < scope.Sources.Count; i++)
         {
+            var candidate = scope.Sources[i];
+
+            if (candidate.Model.Type != this.type)
+            {
+                continue;
+            }
+
             if (matches == this.ordinal)
             {
                 return candidate.GetQualifier(dialect);

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 
 using NUnit.Framework;
 
@@ -33,6 +34,28 @@ public class ConditionTests
         Check.Where(q => q.Where(x => string.Equals(x.Name, "a")), "[Name] = @p0");
         Check.Where(q => q.Where(x => x.RankID == 5), "[RankID] = @p0");
         Check.Where(q => q.Where(x => x.Joined > new DateTime(2026, 1, 1)), "[Joined] > @p0");
+    }
+
+    /// <summary>
+    /// The nodes of small and large lambdas are searched in another way.
+    /// </summary>
+    [TestCase(2)]
+    [TestCase(12)]
+    [TestCase(200)]
+    public void Many_Conditions_In_One_Lambda(int count)
+    {
+        Expression<Func<User, bool>> first = x => x.ID == StaticId;
+        var body = first.Body;
+
+        for (var i = 1; i < count; i++)
+        {
+            body = Expression.OrElse(body, Expression.Equal(Expression.Property(first.Parameters[0], nameof(User.ID)), Expression.Constant(i)));
+        }
+
+        var statement = Check.Sqlite.From<User>().Where(Expression.Lambda<Func<User, bool>>(body, first.Parameters)).ToSql();
+
+        Assert.That(statement.Text, Does.EndWith(" WHERE " + string.Join(" OR ", Enumerable.Range(0, count).Select(i => $"\"yaf_User\".\"UserID\" = @p{i}"))));
+        Assert.That(Check.Values(statement), Is.EqualTo(Enumerable.Range(1, count - 1).Prepend(StaticId)));
     }
 
     [Test]

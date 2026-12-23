@@ -15,7 +15,9 @@ namespace SlimRow.Text;
 /// </summary>
 internal sealed class SqlWriter
 {
-    private readonly StringBuilder text = new();
+    private static readonly string[] ParameterNames = [.. Enumerable.Range(0, 100).Select(CreateParameterName)];
+
+    private readonly StringBuilder text = new(256);
 
     private readonly List<SqlParameterValue> parameters = [];
 
@@ -24,6 +26,8 @@ internal sealed class SqlWriter
     private readonly bool inlineIntegerLists;
 
     private Dictionary<ParameterFragment, string>? namedParameters;
+
+    private (SourceReference Source, SourceScope? Scope, string Name)? lastSource;
 
     private SqlWriter(Dialect dialect, bool inlineValues, bool inlineIntegerLists)
     {
@@ -97,6 +101,20 @@ internal sealed class SqlWriter
     }
 
     /// <summary>
+    /// Gets the quoted name of a table for one of its columns. Often the next column belongs to the same table.
+    /// </summary>
+    public string QuoteSource(SourceReference source)
+    {
+        if (this.lastSource is not { } last || last.Source != source || last.Scope != this.Scope)
+        {
+            last = (source, this.Scope, this.Dialect.QuoteName(source.Resolve(this)));
+            this.lastSource = last;
+        }
+
+        return last.Name;
+    }
+
+    /// <summary>
     /// Writes the values of an IN list. If all of them are written as numbers, the database can have a special form for many.
     /// </summary>
     public void WriteList(IReadOnlyList<SqlFragment> items)
@@ -148,7 +166,7 @@ internal sealed class SqlWriter
         }
 
         var parameter = new SqlParameterValue(
-            "@p" + this.parameters.Count.ToString(CultureInfo.InvariantCulture),
+            this.parameters.Count < ParameterNames.Length ? ParameterNames[this.parameters.Count] : CreateParameterName(this.parameters.Count),
             value,
             fragment.Type);
 
@@ -165,6 +183,11 @@ internal sealed class SqlWriter
             this.namedParameters ??= [];
             this.namedParameters.Add(fragment, parameter.Name);
         }
+    }
+
+    private static string CreateParameterName(int number)
+    {
+        return "@p" + number.ToString(CultureInfo.InvariantCulture);
     }
 
     private bool IsLiteral(ParameterFragment fragment)

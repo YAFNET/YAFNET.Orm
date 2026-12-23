@@ -29,6 +29,27 @@ public class QueryTests
             "SELECT [f].[ForumID], [f].[ParentID], [f].[Name] FROM [dbo].[yaf_Forum] AS [f] WHERE [f].[ForumID] = @p0");
     }
 
+    /// <summary>
+    /// The text of the columns is kept, but not longer than the names.
+    /// </summary>
+    [Test]
+    public void The_Name_Of_A_Table_Changes()
+    {
+        var naming = new TestNaming(null);
+        var dialect = new Sqlite.SqliteDialect(new DialectOptions { Naming = naming });
+
+        foreach (var prefix in new[] { "a_", "a_", "b_", "a_" })
+        {
+            naming.Prefix = prefix;
+            Assert.That(
+                dialect.From<Forum>().ToSql().Text,
+                Is.EqualTo("SELECT \"x_Forum\".\"ForumID\", \"x_Forum\".\"ParentID\", \"x_Forum\".\"Name\" FROM \"x_Forum\"".Replace("x_", prefix)));
+        }
+
+        Assert.That(dialect.From<Forum>("f").ToSql().Text, Does.StartWith("SELECT \"f\".\"ForumID\","));
+        Assert.That(dialect.From<Forum>("g").ToSql().Text, Does.StartWith("SELECT \"g\".\"ForumID\","));
+    }
+
     [Test]
     public void Joins()
     {
