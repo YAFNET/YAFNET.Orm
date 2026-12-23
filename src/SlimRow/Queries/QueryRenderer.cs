@@ -18,6 +18,18 @@ namespace SlimRow.Queries;
 internal static class QueryRenderer
 {
     /// <summary>
+    /// Gets the statement of a query. The names of the result are known if it is an entity.
+    /// </summary>
+    public static SqlStatement ToStatement(Dialect dialect, QueryState query)
+    {
+        var statement = SqlWriter.ToStatement(dialect, new QueryFragment(query, false));
+
+        return query.Select == null && query.Unions.Count == 0 && query.Main.Alias == null
+            ? statement.WithColumnNames(dialect.ColumnLists.Get(dialect, query.Main).Names)
+            : statement;
+    }
+
+    /// <summary>
     /// Writes a query with its order and paging.
     /// </summary>
     /// <param name="writer">The writer.</param>
@@ -241,7 +253,7 @@ internal static class QueryRenderer
     {
         if (query.Select == null && !isTable)
         {
-            writer.Write(writer.Dialect.ColumnLists.Get(writer.Dialect, query.Main));
+            writer.Write(writer.Dialect.ColumnLists.Get(writer.Dialect, query.Main).Sql);
             return;
         }
 

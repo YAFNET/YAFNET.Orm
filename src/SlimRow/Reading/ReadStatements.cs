@@ -165,7 +165,7 @@ internal static class ReadStatements
 
     private static SqlStatement Build(Dialect dialect, QueryState state)
     {
-        return SqlWriter.ToStatement(dialect, new QueryFragment(state, false));
+        return QueryRenderer.ToStatement(dialect, state);
     }
 
     private static void TakeOne(QueryState state)

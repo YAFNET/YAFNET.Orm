@@ -15,9 +15,9 @@ namespace SlimRow.Text;
 /// </summary>
 internal sealed class ColumnListCache
 {
-    private readonly ConcurrentDictionary<EntityModel, (string Qualifier, string Sql)> lists = new();
+    private readonly ConcurrentDictionary<EntityModel, ColumnList> lists = new();
 
-    public string Get(Dialect dialect, TableSource source)
+    public ColumnList Get(Dialect dialect, TableSource source)
     {
         var qualifier = source.GetQualifier(dialect);
 
@@ -29,17 +29,20 @@ internal sealed class ColumnListCache
         // a naming strategy can give the table another name later
         if (!this.lists.TryGetValue(source.Model, out var known) || known.Qualifier != qualifier)
         {
-            known = (qualifier, Build(dialect, source.Model, qualifier));
+            known = Build(dialect, source.Model, qualifier);
             this.lists[source.Model] = known;
         }
 
-        return known.Sql;
+        return known;
     }
 
-    private static string Build(Dialect dialect, EntityModel model, string qualifier)
+    private static ColumnList Build(Dialect dialect, EntityModel model, string qualifier)
     {
         var start = dialect.QuoteName(qualifier) + ".";
 
-        return string.Join(", ", model.Columns.Select(column => start + dialect.QuoteColumn(column)));
+        return new ColumnList(
+            qualifier,
+            string.Join(", ", model.Columns.Select(column => start + dialect.QuoteColumn(column))),
+            [.. model.Columns.Select(column => dialect.Naming.GetColumnName(column.Name))]);
     }
 }

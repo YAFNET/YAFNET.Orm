@@ -171,6 +171,39 @@ public class ReadingTests(TestDriver driver) : DatabaseTest(driver)
         Assert.That(rows.Select(x => x.Name), Is.EquivalentTo(roles.Select(x => x.Name)));
     }
 
+    /// <summary>
+    /// The names of the columns of an entity are known, but not after a callback has changed the text.
+    /// </summary>
+    [Test]
+    public void A_Callback_Can_Change_The_Columns()
+    {
+        this.AddTopics();
+        var before = this.Db.Select<Forum>(x => x.ID == 2).Single();
+        this.Db.BeforeExecute = command =>
+        {
+            command.CommandText = this.Quote("SELECT Name, 7 AS ParentID, ForumID FROM yaf_Forum WHERE ForumID = @p0");
+        };
+
+        var changed = this.Db.Select<Forum>(x => x.ID == 2).Single();
+
+        this.Db.BeforeExecute = command =>
+        {
+            command.CommandText = this.Quote("SELECT ForumID FROM yaf_Forum WHERE ForumID = @p0");
+        };
+
+        var fewer = this.Db.Select<Forum>(x => x.ID == 2).Single();
+        this.Db.BeforeExecute = null;
+        var after = this.Db.Select<Forum>(x => x.ID == 2).Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((before.ID, before.ParentID, before.Name), Is.EqualTo((2, (int?)1, "second")));
+            Assert.That((changed.ID, changed.ParentID, changed.Name), Is.EqualTo((2, (int?)7, "second")));
+            Assert.That((fewer.ID, fewer.ParentID), Is.EqualTo((2, (int?)null)));
+            Assert.That(after, Is.EqualTo(before).UsingPropertiesComparer());
+        });
+    }
+
     [Test]
     public async Task Single_Is_The_First_Row_Or_Null()
     {

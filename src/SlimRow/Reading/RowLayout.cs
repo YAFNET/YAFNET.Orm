@@ -13,11 +13,11 @@ namespace SlimRow.Reading;
 /// </summary>
 internal sealed class RowLayout : IEquatable<RowLayout>
 {
-    private readonly Type?[] types;
+    private readonly Type[]? types;
 
     private readonly int hash;
 
-    private RowLayout(Type resultType, RowShape shape, string[] names, Type?[] types)
+    private RowLayout(Type resultType, RowShape shape, string[] names, Type[]? types)
     {
         this.ResultType = resultType;
         this.Shape = shape;
@@ -31,7 +31,7 @@ internal sealed class RowLayout : IEquatable<RowLayout>
             for (var i = 0; i < names.Length; i++)
             {
                 this.hash = (this.hash * 31) + StringComparer.Ordinal.GetHashCode(names[i]);
-                this.hash = (this.hash * 31) + (types[i]?.GetHashCode() ?? 0);
+                this.hash = (this.hash * 31) + (types?[i].GetHashCode() ?? 0);
             }
         }
     }
@@ -42,15 +42,30 @@ internal sealed class RowLayout : IEquatable<RowLayout>
 
     public string[] Names { get; }
 
-    public static RowLayout Read(Dialect dialect, DbDataReader reader, Type resultType, RowShape shape)
+    public static RowLayout Read(Dialect dialect, DbDataReader reader, Type resultType, RowShape shape, string[]? names)
     {
-        var names = new string[reader.FieldCount];
-        var types = new Type?[names.Length];
+        var count = reader.FieldCount;
 
-        for (var i = 0; i < names.Length; i++)
+        if (names?.Length != count)
         {
-            names[i] = reader.GetName(i);
-            types[i] = dialect.HasFixedColumnTypes ? reader.GetFieldType(i) : null;
+            names = new string[count];
+
+            for (var i = 0; i < count; i++)
+            {
+                names[i] = reader.GetName(i);
+            }
+        }
+
+        Type[]? types = null;
+
+        if (dialect.HasFixedColumnTypes)
+        {
+            types = new Type[count];
+
+            for (var i = 0; i < count; i++)
+            {
+                types[i] = reader.GetFieldType(i);
+            }
         }
 
         return new RowLayout(resultType, shape, names, types);
@@ -61,7 +76,7 @@ internal sealed class RowLayout : IEquatable<RowLayout>
     /// </summary>
     public Type GetFieldType(int ordinal)
     {
-        return this.types[ordinal] ?? typeof(object);
+        return this.types?[ordinal] ?? typeof(object);
     }
 
     public bool Equals(RowLayout? other)
@@ -70,8 +85,8 @@ internal sealed class RowLayout : IEquatable<RowLayout>
                && this.hash == other.hash
                && this.ResultType == other.ResultType
                && this.Shape == other.Shape
-               && this.Names.SequenceEqual(other.Names, StringComparer.Ordinal)
-               && this.types.SequenceEqual(other.types);
+               && (this.Names == other.Names || this.Names.SequenceEqual(other.Names, StringComparer.Ordinal))
+               && (this.types == other.types || (this.types != null && other.types != null && this.types.SequenceEqual(other.types)));
     }
 
     public override bool Equals(object? obj)

@@ -35,7 +35,7 @@ public abstract class Query
     /// <returns>The SQL and its parameters.</returns>
     public SqlStatement ToSql()
     {
-        return SqlWriter.ToStatement(this.Dialect, new QueryFragment(this.State, false));
+        return QueryRenderer.ToStatement(this.Dialect, this.State);
     }
 
     /// <summary>

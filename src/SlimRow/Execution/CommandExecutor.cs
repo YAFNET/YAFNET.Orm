@@ -204,7 +204,7 @@ internal sealed class CommandExecutor
 
                 try
                 {
-                    return await read(reader, this.Dialect.RowReaders.Get<T>(this.Dialect, reader, shape)).ConfigureAwait(false);
+                    return await read(reader, this.Dialect.RowReaders.Get<T>(this.Dialect, reader, shape, statement.GetColumnNames(command.CommandText))).ConfigureAwait(false);
                 }
                 finally
                 {

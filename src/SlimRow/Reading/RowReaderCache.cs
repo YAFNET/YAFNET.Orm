@@ -19,14 +19,14 @@ internal sealed class RowReaderCache
     /// <summary>
     /// Gets the reader for the columns of a result.
     /// </summary>
-    public RowReader<T> Get<T>(Dialect dialect, DbDataReader reader, RowShape shape)
+    public RowReader<T> Get<T>(Dialect dialect, DbDataReader reader, RowShape shape, string[]? names)
     {
         if (reader.FieldCount == 0)
         {
             throw new InvalidOperationException("The statement returns no columns. Use Execute for a statement without a result.");
         }
 
-        var layout = RowLayout.Read(dialect, reader, typeof(T), shape);
+        var layout = RowLayout.Read(dialect, reader, typeof(T), shape, names);
 
         if (!this.readers.TryGetValue(layout, out var known))
         {
