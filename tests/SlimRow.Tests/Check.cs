@@ -15,24 +15,6 @@ using SlimRow.SqlServer;
 
 namespace SlimRow.Tests;
 
-/// <summary>
-/// The naming of YAF: a prefix for the tables, and a schema on SQL Server.
-/// </summary>
-public class TestNaming(string? schema) : NamingStrategy
-{
-    public string Prefix { get; set; } = "yaf_";
-
-    public override string GetTableName(string name)
-    {
-        return name == "UserRole" ? name : this.Prefix + name;
-    }
-
-    public override string? GetSchema(string tableName)
-    {
-        return schema;
-    }
-}
-
 internal static class Check
 {
     public static readonly Dialect SqlServer = new SqlServerDialect(new DialectOptions { Naming = new TestNaming("dbo") });
@@ -96,7 +78,12 @@ internal static class Check
     /// </summary>
     public static int PreferredParameters(Dialect dialect)
     {
-        return dialect.Kind == DatabaseKind.Sqlite ? 300 : dialect.MaxParameters;
+        return dialect.Kind switch
+        {
+            DatabaseKind.Sqlite => 300,
+            DatabaseKind.SqlServer => 500,
+            _ => 1000
+        };
     }
 
     public static object?[] Values(SqlStatement statement)

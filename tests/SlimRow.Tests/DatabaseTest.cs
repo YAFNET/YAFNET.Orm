@@ -5,8 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
-using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 using NUnit.Framework;
@@ -14,13 +14,13 @@ using NUnit.Framework;
 namespace SlimRow.Tests;
 
 /// <summary>
-/// A test with a new database file and an open connection. The fixture runs with each driver.
+/// A test with new tables and an open connection. The fixture runs with each driver.
 /// </summary>
-public abstract class DatabaseTest(Driver driver)
+public abstract class DatabaseTest(TestDriver driver)
 {
     protected static readonly DateTime Start = SampleData.Start;
 
-    protected Driver Driver { get; } = driver;
+    protected TestDriver Driver { get; } = driver;
 
     protected string ConnectionString { get; private set; } = string.Empty;
 
@@ -33,30 +33,26 @@ public abstract class DatabaseTest(Driver driver)
     /// </summary>
     protected List<string> Commands { get; } = [];
 
-    private string FileName { get; set; } = string.Empty;
-
     [SetUp]
     public void CreateDatabase()
     {
-        this.FileName = Path.Combine(Path.GetTempPath(), $"SlimRow-{Guid.NewGuid():N}.db");
-        this.ConnectionString = $"Data Source={this.FileName};Foreign Keys=False";
+        this.ConnectionString = this.Driver.CreateDatabase();
         this.Database = new Database(this.Driver.CreateDialect(), this.ConnectionString);
         this.Db = this.Database.Open();
-        this.Db.Execute("PRAGMA synchronous = OFF");
-        this.Db.Execute(TestSchema.Sql);
         this.Commands.Clear();
         this.Db.BeforeExecute = command => this.Commands.Add(command.CommandText);
     }
 
-    /// <summary>
-    /// The file can't be deleted if a command or a reader is still open.
-    /// </summary>
     [TearDown]
     public void DeleteDatabase()
     {
-        this.Db.Dispose();
-        this.Driver.ClearPool();
-        File.Delete(this.FileName);
+        // null if the database is not available
+        if (this.Db != null)
+        {
+            this.Db.Dispose();
+            this.Driver.DeleteDatabase(this.ConnectionString);
+            this.Db = null!;
+        }
     }
 
     /// <summary>
@@ -76,11 +72,27 @@ public abstract class DatabaseTest(Driver driver)
     }
 
     /// <summary>
+    /// Gets the 40 users of the sample data with the dates as they are stored.
+    /// </summary>
+    protected List<User> CreateUsers()
+    {
+        return SampleData.CreateUsers(this.Driver.Round);
+    }
+
+    /// <summary>
+    /// Quotes the names in a SQL text, these are the words with upper and lower case. PostgreSQL changes them to lower case otherwise.
+    /// </summary>
+    protected string Quote(string sql)
+    {
+        return Regex.Replace(sql, @"(?<![@'\w])\w*[A-Z][a-z]\w*", match => this.Database.Dialect.QuoteName(match.Value));
+    }
+
+    /// <summary>
     /// Adds the 40 users of the sample data.
     /// </summary>
     protected List<User> AddUsers()
     {
-        var users = SampleData.CreateUsers();
+        var users = this.CreateUsers();
         this.Db.BulkInsert(users);
         this.Commands.Clear();
 

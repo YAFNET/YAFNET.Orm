@@ -86,7 +86,8 @@ public class InlineSqlTests
 
         Check.Sql(
             d => d.From<Forum>().Where("@a = @ab OR @A = @n OR @other = @@a OR a@a = 1 -- @a", parameters).Select("1").ToSql().Text,
-            "SELECT 1 FROM [dbo].[yaf_Forum] WHERE @p0 = @p1 OR @p0 = @p2 OR @other = @@a OR a@a = 1 -- @a");
+            "SELECT 1 FROM [dbo].[yaf_Forum] WHERE @p0 = @p1 OR @p0 = @p2 OR @other = @@a OR a@a = 1 -- @a",
+            mySql: "SELECT 1 FROM [dbo].[yaf_Forum] WHERE @p0 = @p1 OR @p0 = NULL OR @other = @@a OR a@a = 1 -- @a");
     }
 
     [Test]

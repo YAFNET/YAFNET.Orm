@@ -10,13 +10,14 @@ using System.Linq.Expressions;
 namespace SlimRow.Tests;
 
 /// <summary>
-/// Users without NULL, and conditions that have to find the same users in a database as in a list.
+/// Users without NULL, and conditions that have to find the same users in a database as in a list. The dates have the precision of the
+/// database.
 /// </summary>
 internal static class SampleData
 {
     public static readonly DateTime Start = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
-    public static List<User> CreateUsers()
+    public static List<User> CreateUsers(Func<DateTime, DateTime> round)
     {
         return
         [
@@ -29,7 +30,7 @@ internal static class SampleData
                 Flags = i % 16,
                 IsActive = i % 2 == 0,
                 IsDirty = i % 5 == 0,
-                Joined = Start.AddHours(i).AddTicks(i),
+                Joined = round(Start.AddHours(i).AddTicks(i)),
                 LastVisit = Start.AddDays(i),
                 ProviderKey = new Guid(i, 0, 0, new byte[8]),
                 RankID = i % 4,
@@ -40,12 +41,13 @@ internal static class SampleData
         ];
     }
 
-    public static Expression<Func<User, bool>>[] CreateConditions()
+    public static Expression<Func<User, bool>>[] CreateConditions(Func<DateTime, DateTime> round)
     {
         var zero = 0;
         var ids = new List<int> { 3, 5, 99 };
         int?[] ranks = [1, null];
-        var date = Start.AddHours(7).AddTicks(7);
+        var date = round(Start.AddHours(7).AddTicks(7));
+        var end = round(Start.AddHours(9).AddTicks(5));
         var key = new Guid(9, 0, 0, new byte[8]);
 
         return
@@ -88,7 +90,7 @@ internal static class SampleData
             x => x.RankID.GetValueOrDefault() == 2,
             x => x.RankID.HasValue && x.RankID.Value > 2,
             x => x.Joined == date,
-            x => x.Joined > date && x.Joined <= Start.AddHours(9).AddTicks(5),
+            x => x.Joined > date && x.Joined <= end,
             x => x.ProviderKey == key,
             x => x.Rights == UserFlags.Guest,
             x => (x.Rights & UserFlags.Host) == UserFlags.Host,

@@ -14,8 +14,8 @@ namespace SlimRow.Tests;
 /// <summary>
 /// Transactions.
 /// </summary>
-[TestFixtureSource(typeof(Driver), nameof(Driver.Fixtures))]
-public class TransactionTests(Driver driver) : DatabaseTest(driver)
+[TestFixtureSource(typeof(Drivers), nameof(Drivers.Fixtures))]
+public class TransactionTests(TestDriver driver) : DatabaseTest(driver)
 {
     [Test]
     public async Task Commit_Keeps_And_Dispose_Takes_Back()
@@ -58,7 +58,7 @@ public class TransactionTests(Driver driver) : DatabaseTest(driver)
             await transaction.RollbackAsync();
         }
 
-        Assert.That(this.Db.Column<string>("SELECT Name FROM yaf_User ORDER BY Name"), Is.EqualTo(new[] { "a", "b", "c" }));
+        Assert.That(this.Db.Column<string>(this.Quote("SELECT Name FROM yaf_User ORDER BY Name")), Is.EqualTo(new[] { "a", "b", "c" }));
     }
 
     [Test]
@@ -68,11 +68,20 @@ public class TransactionTests(Driver driver) : DatabaseTest(driver)
         {
             this.Db.Insert(new UserRole { UserID = 1, RoleID = 1 });
             Assert.That(() => this.Db.Insert(new UserRole { UserID = 1, RoleID = 1 }), Throws.Exception);
-            this.Db.Insert(new UserRole { UserID = 1, RoleID = 2 });
-            transaction.Commit();
+
+            if (this.Driver.AbortsTransactions)
+            {
+                Assert.That(() => this.Db.Insert(new UserRole { UserID = 1, RoleID = 2 }), Throws.Exception);
+                Assert.That(() => transaction.Commit(), Throws.Exception, "nothing would be stored");
+            }
+            else
+            {
+                this.Db.Insert(new UserRole { UserID = 1, RoleID = 2 });
+                transaction.Commit();
+            }
         }
 
-        Assert.That(this.Db.Count<UserRole>(), Is.EqualTo(2));
+        Assert.That(this.Db.Count<UserRole>(), Is.EqualTo(this.Driver.AbortsTransactions ? 0 : 2));
     }
 
     [Test]
@@ -101,7 +110,7 @@ public class TransactionTests(Driver driver) : DatabaseTest(driver)
 
             // these use the open one
             this.Db.InsertAll([NewUser("a"), NewUser("b")]);
-            this.Db.BulkInsert(SampleData.CreateUsers());
+            this.Db.BulkInsert(this.CreateUsers());
             Assert.That(this.Db.CurrentTransaction, Is.SameAs(transaction));
         }
 
@@ -131,7 +140,7 @@ public class TransactionTests(Driver driver) : DatabaseTest(driver)
         using (var transaction = ((IDbConnection)this.Db).BeginTransaction())
         {
             using var command = ((IDbConnection)this.Db).CreateCommand();
-            command.CommandText = "INSERT INTO UserRole VALUES (1, 1)";
+            command.CommandText = this.Quote("INSERT INTO UserRole VALUES (1, 1)");
             command.ExecuteNonQuery();
             Assert.That(this.Db.Count<UserRole>(), Is.EqualTo(1));
             Assert.That(transaction, Is.InstanceOf<DatabaseTransaction>());
@@ -179,8 +188,10 @@ public class TransactionTests(Driver driver) : DatabaseTest(driver)
         Assert.That(() => db.BeginTransaction(), Throws.InvalidOperationException);
         transaction.Rollback();
 
-        Assert.That(db.CurrentTransaction, Is.Null);
-        Assert.That(db.Count<User>(), Is.Zero);
+        using var again = this.Database.Wrap(raw);
+        Assert.That(again.CurrentTransaction, Is.Null);
+        Assert.That(again.Count<User>(), Is.Zero);
+        again.BeginTransaction().Commit();
     }
 
     [Test]

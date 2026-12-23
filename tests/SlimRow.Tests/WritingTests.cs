@@ -14,8 +14,8 @@ namespace SlimRow.Tests;
 /// <summary>
 /// The writing methods, each one synchronous and asynchronous.
 /// </summary>
-[TestFixtureSource(typeof(Driver), nameof(Driver.Fixtures))]
-public class WritingTests(Driver driver) : DatabaseTest(driver)
+[TestFixtureSource(typeof(Drivers), nameof(Drivers.Fixtures))]
+public class WritingTests(TestDriver driver) : DatabaseTest(driver)
 {
     [Test]
     public async Task Insert_Returns_The_Key_Or_The_Number_Of_Rows()
@@ -41,7 +41,7 @@ public class WritingTests(Driver driver) : DatabaseTest(driver)
     [Test]
     public async Task InsertAll_And_BulkInsert()
     {
-        var users = SampleData.CreateUsers();
+        var users = this.CreateUsers();
 
         var counts = new[]
         {
@@ -75,7 +75,7 @@ public class WritingTests(Driver driver) : DatabaseTest(driver)
         var roles = Enumerable.Range(0, 1000).Select(i => new Role { Id = new Guid(i, 0, 0, new byte[8]) }).ToList();
 
         Assert.That(this.Db.BulkInsert(roles), Is.EqualTo(1000));
-        Assert.That(this.Commands, Has.Count.EqualTo(7));
+        Assert.That(this.Commands, Has.Count.EqualTo(Math.Ceiling(1000m / (this.Driver.PreferredParameters / 2))));
 
         this.Db.DeleteAll<Role>();
         roles.Add(roles[0]);
@@ -100,13 +100,13 @@ public class WritingTests(Driver driver) : DatabaseTest(driver)
 
         var first = this.Db.Update(users[0]);
         var second = await this.Db.UpdateAsync(users[1]);
-        var none = this.Db.Update(new User { ID = 99, Name = "x" });
+        var none = this.Db.Update(new User { ID = 99, Name = "x", Joined = Start });
         var many = this.Db.Update(new Forum { Name = "x" }, x => x.ID > 0) + await this.Db.UpdateAsync(new Forum { Name = "x" }, x => x.ID > 0);
 
         Assert.Multiple(() =>
         {
             Assert.That((first, second, none, many), Is.EqualTo((1, 1, 0, 0)));
-            Assert.That(this.Db.Select<User>(), Is.EqualTo(users).UsingPropertiesComparer());
+            Assert.That(this.Db.Select(this.Db.From<User>().OrderBy(x => x.ID)), Is.EqualTo(users).UsingPropertiesComparer());
         });
     }
 
@@ -172,7 +172,7 @@ public class WritingTests(Driver driver) : DatabaseTest(driver)
         Assert.Multiple(() =>
         {
             Assert.That(timeouts, Is.EqualTo(new[] { 77, 2, 1, 2 }));
-            Assert.That(this.Db.Select<(int, int?)>(this.Db.From<Topic>().Select(x => new { x.Views, x.PollID })), Is.EqualTo(new[] { (4, (int?)null), (8, 4), (0, null) }));
+            Assert.That(this.Db.Select<(int, int?)>(this.Db.From<Topic>().OrderBy(x => x.ID).Select(x => new { x.Views, x.PollID })), Is.EqualTo(new[] { (4, (int?)null), (8, 4), (0, null) }));
         });
     }
 
@@ -194,7 +194,7 @@ public class WritingTests(Driver driver) : DatabaseTest(driver)
         Assert.Multiple(() =>
         {
             Assert.That((updated, inserted), Is.EqualTo((false, true)));
-            Assert.That(this.Db.Column<int>(this.Db.From<User>().Where(x => x.Name == "upsert").Select(x => x.ID)), Is.EqualTo(new[] { 3, 4, 41, 42 }));
+            Assert.That(this.Db.Column<int>(this.Db.From<User>().Where(x => x.Name == "upsert").OrderBy(x => x.ID).Select(x => x.ID)), Is.EqualTo(new[] { 3, 4, 41, 42 }));
         });
     }
 
@@ -224,7 +224,7 @@ public class WritingTests(Driver driver) : DatabaseTest(driver)
         Assert.Multiple(() =>
         {
             Assert.That(this.Db.Single<User>()!.Name, Is.EqualTo("changed"));
-            Assert.That(this.Db.Column<int>("SELECT AccessMaskID FROM yaf_UserForum ORDER BY ForumID"), Is.EqualTo(new[] { 7, 2 }));
+            Assert.That(this.Db.Column<int>(this.Quote("SELECT AccessMaskID FROM yaf_UserForum ORDER BY ForumID")), Is.EqualTo(new[] { 7, 2 }));
             Assert.That(this.Db.Count<UserRole>(), Is.EqualTo(1));
         });
     }
@@ -261,18 +261,18 @@ public class WritingTests(Driver driver) : DatabaseTest(driver)
     {
         this.AddUsers();
 
-        var count = this.Db.Execute("UPDATE yaf_User SET Name = @name WHERE UserID < @id", new { id = 4, name = "it's @id" });
-        var asyncCount = await this.Db.ExecuteAsync("UPDATE yaf_User SET Email = @value WHERE UserID < 3", new { value = DBNull.Value });
-        var level = this.Db.Execute("UPDATE yaf_User SET Rights = @rights WHERE UserID = 1", new { rights = UserFlags.Guest });
-        var asyncLevel = await this.Db.ExecuteAsync("UPDATE yaf_User SET Rights = @rights WHERE UserID = 2", new { rights = UserFlags.Host });
+        var count = this.Db.Execute(this.Quote("UPDATE yaf_User SET Name = @name WHERE UserID < @id"), new { id = 4, name = "it's @id" });
+        var asyncCount = await this.Db.ExecuteAsync(this.Quote("UPDATE yaf_User SET Email = @value WHERE UserID < 3"), new { value = DBNull.Value });
+        var level = this.Db.Execute(this.Quote("UPDATE yaf_User SET Rights = @rights WHERE UserID = 1"), new { rights = UserFlags.Guest });
+        var asyncLevel = await this.Db.ExecuteAsync(this.Quote("UPDATE yaf_User SET Rights = @rights WHERE UserID = 2"), new { rights = UserFlags.Host });
 
         Assert.Multiple(() =>
         {
             Assert.That((count, asyncCount, level, asyncLevel), Is.EqualTo((3, 2, 1, 1)));
             Assert.That(this.Db.SingleById<User>(3)!.Name, Is.EqualTo("it's @id"));
-            Assert.That(this.Db.Column<string>("SELECT Email FROM yaf_User WHERE UserID < 4"), Is.EqualTo(new[] { null, null, "3@example.com" }));
-            Assert.That(this.Db.Column<UserFlags>("SELECT Rights FROM yaf_User WHERE UserID < 3"), Is.EqualTo(new[] { UserFlags.Guest, UserFlags.Host }));
-            Assert.That(this.Db.Execute("DROP TABLE yaf_Duel"), Is.Zero.Or.Positive);
+            Assert.That(this.Db.Column<string>(this.Quote("SELECT Email FROM yaf_User WHERE UserID < 4 ORDER BY UserID")), Is.EqualTo(new[] { null, null, "3@example.com" }));
+            Assert.That(this.Db.Column<UserFlags>(this.Quote("SELECT Rights FROM yaf_User WHERE UserID < 3 ORDER BY UserID")), Is.EqualTo(new[] { UserFlags.Guest, UserFlags.Host }));
+            Assert.That(this.Db.Execute(this.Quote("DROP TABLE yaf_Duel")), Is.Zero.Or.Positive);
         });
     }
 }

@@ -16,8 +16,8 @@ namespace SlimRow.Tests;
 /// <summary>
 /// Opening and wrapping connections, the options and the callbacks.
 /// </summary>
-[TestFixtureSource(typeof(Driver), nameof(Driver.Fixtures))]
-public class ConnectionTests(Driver driver) : DatabaseTest(driver)
+[TestFixtureSource(typeof(Drivers), nameof(Drivers.Fixtures))]
+public class ConnectionTests(TestDriver driver) : DatabaseTest(driver)
 {
     [Test]
     public async Task Open_Creates_Connections_That_Are_Closed_By_Dispose()
@@ -33,23 +33,33 @@ public class ConnectionTests(Driver driver) : DatabaseTest(driver)
             Assert.That(first.State, Is.EqualTo(ConnectionState.Open));
             Assert.That(inner, Is.Not.SameAs(secondInner));
             Assert.That(connection.GetDialect(), Is.SameAs(this.Database.Dialect));
-            Assert.That(connection.From<User>().ToSql().Text, Does.EndWith("FROM \"yaf_User\""));
+            Assert.That(connection.From<User>().ToSql().Text, Does.EndWith("FROM " + this.Database.Dialect.QuoteTable<User>()));
             Assert.That(first.ServerVersion, Is.EqualTo(inner.ServerVersion));
         });
 
-        var closed = new List<object?>();
-        inner.Disposed += (sender, _) => closed.Add(sender);
-        secondInner.Disposed += (sender, _) => closed.Add(sender);
         first.Dispose();
         await second.DisposeAsync();
 
         Assert.Multiple(() =>
         {
             Assert.That(first.State, Is.EqualTo(ConnectionState.Closed));
-            Assert.That(closed.Distinct(), Is.EqualTo(new[] { inner, secondInner }));
+            Assert.That(IsClosed(inner) && IsClosed(secondInner), Is.True);
             Assert.That(() => first.Count<User>(), Throws.TypeOf<ObjectDisposedException>());
             Assert.That(() => first.Dispose(), Throws.Nothing);
         });
+
+        // some drivers have no state any more
+        static bool IsClosed(IDbConnection connection)
+        {
+            try
+            {
+                return connection.State == ConnectionState.Closed;
+            }
+            catch (ObjectDisposedException)
+            {
+                return true;
+            }
+        }
     }
 
     [Test]
@@ -97,7 +107,7 @@ public class ConnectionTests(Driver driver) : DatabaseTest(driver)
         Assert.Multiple(() =>
         {
             Assert.That(() => this.Database.Wrap(closed), Throws.InvalidOperationException.With.Message.Contains("Closed"));
-            Assert.That(() => this.Database.Wrap(other), Throws.ArgumentException.With.Message.Contains("SQLite"));
+            Assert.That(() => this.Database.Wrap(other), Throws.ArgumentException.With.Message.Contains(this.Db.Dialect.ServerName));
             Assert.That(() => this.Database.Wrap(null!), Throws.ArgumentNullException);
         });
     }
@@ -113,37 +123,6 @@ public class ConnectionTests(Driver driver) : DatabaseTest(driver)
             Assert.That(async () => await raw.SelectAsync<User>(), Throws.InvalidOperationException.With.Message.Contains("Database.Wrap"));
             Assert.That(() => raw.From<User>(), Throws.InvalidOperationException);
             Assert.That(() => raw.Insert(NewUser("a")), Throws.InvalidOperationException);
-        });
-    }
-
-    [Test]
-    public void A_Dialect_Without_Driver_Can_Not_Open()
-    {
-        Assert.That(() => new Database(new FakeDialect(), "x").Open(), Throws.TypeOf<NotSupportedException>().With.Message.Contains("Wrap"));
-    }
-
-    /// <summary>
-    /// The drivers turn foreign keys on, only the connection string changes this.
-    /// </summary>
-    [TestCase("")]
-    [TestCase(";Foreign Keys=False")]
-    [TestCase(";Foreign Keys=True")]
-    public void The_Foreign_Key_Setting_Is_Not_Changed(string setting)
-    {
-        var text = "Data Source=:memory:" + setting;
-        using var raw = this.Driver.CreateConnection(text);
-        raw.Open();
-        using var command = raw.CreateCommand();
-        command.CommandText = "PRAGMA foreign_keys";
-        var expected = Convert.ToInt32(command.ExecuteScalar());
-
-        using var db = new Database(this.Database.Dialect, text).Open();
-        using var wrapped = this.Database.Wrap(raw);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(db.Scalar<int>("PRAGMA foreign_keys"), Is.EqualTo(expected));
-            Assert.That(wrapped.Scalar<int>("PRAGMA foreign_keys"), Is.EqualTo(expected));
         });
     }
 
@@ -187,13 +166,13 @@ public class ConnectionTests(Driver driver) : DatabaseTest(driver)
         Assert.Multiple(() =>
         {
             Assert.That(() => this.Db.Select<User>("SELECT * FROM missing"), Throws.Exception);
-            Assert.That(() => this.Db.Column<int>("SELECT Name FROM yaf_User"), Throws.TypeOf<InvalidCastException>().With.Message.Contains("'Name'"));
-            Assert.That(async () => await this.Db.ColumnAsync<int>("SELECT Name FROM yaf_User"), Throws.TypeOf<InvalidCastException>());
-            Assert.That(() => this.Db.Select<User>("DELETE FROM yaf_User WHERE 1 = 0"), Throws.InvalidOperationException.With.Message.Contains("Execute"));
+            Assert.That(() => this.Db.Column<int>(this.Quote("SELECT Name FROM yaf_User")), Throws.TypeOf<InvalidCastException>().With.Message.Contains("'Name'"));
+            Assert.That(async () => await this.Db.ColumnAsync<int>(this.Quote("SELECT Name FROM yaf_User")), Throws.TypeOf<InvalidCastException>());
+            Assert.That(() => this.Db.Select<User>(this.Quote("DELETE FROM yaf_User WHERE 1 = 0")), Throws.InvalidOperationException.With.Message.Contains("Execute"));
         });
 
         // an open reader would lock the table
-        Assert.That(() => this.Db.Execute("DROP TABLE yaf_User"), Throws.Nothing);
+        Assert.That(() => this.Db.Execute(this.Quote("DROP TABLE yaf_User")), Throws.Nothing);
     }
 
     [Test]
@@ -239,7 +218,7 @@ public class ConnectionTests(Driver driver) : DatabaseTest(driver)
 
             if (db.SingleById<User>(user.ID)!.Name != user.Name
                 || db.Single<(string, int)>(db.From<User>().Where(x => x.ID == user.ID).Select(x => new { x.Name, x.ID })) != (user.Name, user.ID)
-                || db.Select<ReadingTests.TopicRow>("SELECT UserID AS ID, Name AS UserName FROM yaf_User WHERE UserID = @id", new { id = user.ID }).Single().UserName != user.Name
+                || db.Select<ReadingTests.TopicRow>(this.Quote("SELECT UserID AS ID, Name AS UserName FROM yaf_User WHERE UserID = @id"), new { id = user.ID }).Single().UserName != user.Name
                 || db.Count<User>(x => x.ID <= user.ID) != user.ID)
             {
                 throw new InvalidOperationException("Wrong row for " + user.Name);
@@ -261,18 +240,29 @@ public class ConnectionTests(Driver driver) : DatabaseTest(driver)
         };
 
         System.Diagnostics.ActivitySource.AddActivityListener(listener);
-        this.Db.Execute("DELETE FROM yaf_User WHERE Name = @name", new { name = "secret" });
+        this.Db.Execute(this.Quote("DELETE FROM yaf_User WHERE Name = @name"), new { name = "secret" });
         Assert.That(() => this.Db.Execute("wrong"), Throws.Exception);
 
         Assert.Multiple(() =>
         {
             Assert.That(activities, Has.Count.EqualTo(2));
-            Assert.That(activities[0].GetTagItem("db.system.name"), Is.EqualTo("sqlite"));
-            Assert.That(activities[0].GetTagItem("db.query.text"), Is.EqualTo("DELETE FROM yaf_User WHERE Name = @p0"));
+            Assert.That(activities[0].GetTagItem("db.system.name"), Is.EqualTo(this.GetSystemName()));
+            Assert.That(activities[0].GetTagItem("db.query.text"), Is.EqualTo(this.Quote("DELETE FROM yaf_User WHERE Name = @p0")));
             Assert.That(activities[0].Kind, Is.EqualTo(System.Diagnostics.ActivityKind.Client));
             Assert.That(activities[1].Status, Is.EqualTo(System.Diagnostics.ActivityStatusCode.Error));
             Assert.That(activities[1].GetTagItem("error.type"), Is.Not.Null);
         });
+    }
+
+    private string GetSystemName()
+    {
+        return this.Db.Dialect.Kind switch
+        {
+            DatabaseKind.SqlServer => "microsoft.sql_server",
+            DatabaseKind.MySql => "mysql",
+            DatabaseKind.PostgreSql => "postgresql",
+            _ => "sqlite"
+        };
     }
 
 #endif

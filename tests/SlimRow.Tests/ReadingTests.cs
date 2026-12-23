@@ -9,13 +9,16 @@ using System.Threading.Tasks;
 
 using NUnit.Framework;
 
+using SlimRow.MySql;
+using SlimRow.PostgreSQL;
+
 namespace SlimRow.Tests;
 
 /// <summary>
 /// The reading methods, each one synchronous and asynchronous.
 /// </summary>
-[TestFixtureSource(typeof(Driver), nameof(Driver.Fixtures))]
-public class ReadingTests(Driver driver) : DatabaseTest(driver)
+[TestFixtureSource(typeof(Drivers), nameof(Drivers.Fixtures))]
+public class ReadingTests(TestDriver driver) : DatabaseTest(driver)
 {
     private static readonly int[] FirstIds = [1, 2, 3];
 
@@ -46,9 +49,9 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
         var byCondition = await Same(this.Db.Select<User>(x => x.ID < 4), this.Db.SelectAsync<User>(x => x.ID < 4));
         var byQuery = await Same(this.Db.Select(query), this.Db.SelectAsync(query));
         var byText = await Same(
-            this.Db.Select<User>("SELECT * FROM yaf_User WHERE UserID = @id OR Name = @name ORDER BY UserID", new { id = 3, name = "User5" }),
+            this.Db.Select<User>(this.Quote("SELECT * FROM yaf_User WHERE UserID = @id OR Name = @name ORDER BY UserID"), new { id = 3, name = "User5" }),
             this.Db.SelectAsync<User>(
-                "SELECT * FROM yaf_User WHERE UserID = @id OR Name = @name ORDER BY UserID",
+                this.Quote("SELECT * FROM yaf_User WHERE UserID = @id OR Name = @name ORDER BY UserID"),
                 new Dictionary<string, object?> { ["id"] = 3, ["name"] = "User5" }));
 
         Assert.Multiple(() =>
@@ -108,9 +111,9 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
     [Test]
     public async Task Select_Dynamic()
     {
-        const string Sql = "SELECT UserID AS Id, Name, Points, NULL AS Missing FROM yaf_User WHERE UserID = @id";
-        var row = this.Db.Select<dynamic>(Sql, new { id = 5 }).Single();
-        var asyncRow = (IDictionary<string, object?>)(await this.Db.SelectAsync<dynamic>(Sql, new { id = 5 })).Single();
+        var sql = this.Quote("SELECT UserID AS Id, Name, Points, NULL AS Missing FROM yaf_User WHERE UserID = @id");
+        var row = this.Db.Select<dynamic>(sql, new { id = 5 }).Single();
+        var asyncRow = (IDictionary<string, object?>)(await this.Db.SelectAsync<dynamic>(sql, new { id = 5 })).Single();
 
         Assert.Multiple(() =>
         {
@@ -176,8 +179,8 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
         var byCondition = await Same(this.Db.Single<User>(x => x.Name == "User7"), this.Db.SingleAsync<User>(x => x.Name == "User7"));
         var byQuery = await Same(this.Db.Single(query), this.Db.SingleAsync(query));
         var byText = await Same(
-            this.Db.Single<TopicRow>("SELECT TopicID AS ID FROM yaf_Topic WHERE Views = @views", new { views = 7 }),
-            this.Db.SingleAsync<TopicRow>("SELECT TopicID AS ID FROM yaf_Topic WHERE Views = @views", new { views = 7 }));
+            this.Db.Single<TopicRow>(this.Quote("SELECT TopicID AS ID FROM yaf_Topic WHERE Views = @views"), new { views = 7 }),
+            this.Db.SingleAsync<TopicRow>(this.Quote("SELECT TopicID AS ID FROM yaf_Topic WHERE Views = @views"), new { views = 7 }));
         var missing = await Same(this.Db.Single<User>(x => x.ID == 99), this.Db.SingleAsync<User>(x => x.ID == 99));
 
         Assert.Multiple(() =>
@@ -186,7 +189,7 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
             Assert.That(byQuery!.ID, Is.EqualTo(8));
             Assert.That(byText!.ID, Is.EqualTo(2));
             Assert.That(missing, Is.Null);
-            Assert.That(this.Db.Single<User>("SELECT * FROM yaf_User WHERE 1 = 0"), Is.Null);
+            Assert.That(this.Db.Single<User>(this.Quote("SELECT * FROM yaf_User WHERE 1 = 0")), Is.Null);
             Assert.That(this.Db.Single(this.Db.From<User>().Take(0)), Is.Null);
             Assert.That(query.ToSql().Parameters, Has.Count.EqualTo(2), "the query is not changed");
         });
@@ -349,14 +352,14 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
     public async Task Column_And_ColumnDistinct()
     {
         var query = this.Db.From<User>().OrderBy(x => x.ID).Skip(1).Take(5).Select(x => x.BoardID);
-        const string Sql = "SELECT RankID FROM yaf_User WHERE UserID <= @id ORDER BY UserID";
+        var sql = this.Quote("SELECT RankID FROM yaf_User WHERE UserID <= @id ORDER BY UserID");
         this.Db.UpdateOnly(() => new User { RankID = null }, x => x.ID == 2);
 
         var values = await Same(this.Db.Column<int>(query), this.Db.ColumnAsync<int>(query));
-        var texts = await Same(this.Db.Column<int?>(Sql, new { id = 4 }), this.Db.ColumnAsync<int?>(Sql, new { id = 4 }));
-        var noNulls = await Same(this.Db.Column<int>(Sql, new { id = 4 }), this.Db.ColumnAsync<int>(Sql, new { id = 4 }));
+        var texts = await Same(this.Db.Column<int?>(sql, new { id = 4 }), this.Db.ColumnAsync<int?>(sql, new { id = 4 }));
+        var noNulls = await Same(this.Db.Column<int>(sql, new { id = 4 }), this.Db.ColumnAsync<int>(sql, new { id = 4 }));
         var distinct = await Same(this.Db.ColumnDistinct<int>(query), this.Db.ColumnDistinctAsync<int>(query));
-        var distinctText = await Same(this.Db.ColumnDistinct<int>(Sql, new { id = 40 }), this.Db.ColumnDistinctAsync<int>(Sql, new { id = 40 }));
+        var distinctText = await Same(this.Db.ColumnDistinct<int>(sql, new { id = 40 }), this.Db.ColumnDistinctAsync<int>(sql, new { id = 40 }));
 
         Assert.Multiple(() =>
         {
@@ -373,18 +376,18 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
     public async Task Dictionary_And_Lookup()
     {
         var names = this.Db.From<User>().OrderBy(x => x.ID).Take(2).Select(x => new { x.ID, x.Name });
-        const string NamesSql = "SELECT UserID, Name, Flags FROM yaf_User WHERE UserID <= @id";
+        var namesSql = this.Quote("SELECT UserID, Name, Flags FROM yaf_User WHERE UserID <= @id");
         var boards = this.Db.From<User>().Where(x => x.ID <= 4).OrderBy(x => x.ID).Select(x => new { x.BoardID, x.ID });
-        const string BoardsSql = "SELECT BoardID, UserID FROM yaf_User WHERE UserID <= @id ORDER BY UserID";
+        var boardsSql = this.Quote("SELECT BoardID, UserID FROM yaf_User WHERE UserID <= @id ORDER BY UserID");
 
         var byQuery = await Same(this.Db.Dictionary<int, string>(names), this.Db.DictionaryAsync<int, string>(names));
-        var byText = await Same(this.Db.Dictionary<int, string>(NamesSql, new { id = 2 }), this.Db.DictionaryAsync<int, string>(NamesSql, new { id = 2 }));
+        var byText = await Same(this.Db.Dictionary<int, string>(namesSql, new { id = 2 }), this.Db.DictionaryAsync<int, string>(namesSql, new { id = 2 }));
         var lookups = new[]
         {
             this.Db.Lookup<int, int>(boards),
             await this.Db.LookupAsync<int, int>(boards),
-            this.Db.Lookup<int, int>(BoardsSql, new { id = 4 }),
-            await this.Db.LookupAsync<int, int>(BoardsSql, new { id = 4 })
+            this.Db.Lookup<int, int>(boardsSql, new { id = 4 }),
+            await this.Db.LookupAsync<int, int>(boardsSql, new { id = 4 })
         };
 
         Assert.Multiple(() =>
@@ -413,8 +416,8 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
 
         var byQuery = await Same(this.Db.Scalar<string>(query), this.Db.ScalarAsync<string>(query));
         var byText = await Same(
-            this.Db.Scalar<int>("SELECT COUNT(*) FROM yaf_User WHERE UserID > @id", new { id = 30 }),
-            this.Db.ScalarAsync<int>("SELECT COUNT(*) FROM yaf_User WHERE UserID > @id", new { id = 30 }));
+            this.Db.Scalar<int>(this.Quote("SELECT COUNT(*) FROM yaf_User WHERE UserID > @id"), new { id = 30 }),
+            this.Db.ScalarAsync<int>(this.Quote("SELECT COUNT(*) FROM yaf_User WHERE UserID > @id"), new { id = 30 }));
         var highest = await Same(
             this.Db.Scalar<User, int>(x => Sql.Max(x.ID), x => x.BoardID == 1),
             this.Db.ScalarAsync<User, int>(x => Sql.Max(x.ID), x => x.BoardID == 1));
@@ -505,7 +508,9 @@ public class ReadingTests(Driver driver) : DatabaseTest(driver)
     [Test]
     public void A_Query_Of_Another_Database_Is_Rejected()
     {
-        Assert.That(() => this.Db.Select(Check.MySql.From<User>()), Throws.ArgumentException.With.Message.Contains("MySQL"));
+        Dialect other = this.Db.Dialect.Kind == DatabaseKind.MySql ? new PostgreSqlDialect() : new MySqlDialect();
+
+        Assert.That(() => this.Db.Select(other.From<User>()), Throws.ArgumentException.With.Message.Contains(other.ServerName));
     }
 
     public class TopicRow

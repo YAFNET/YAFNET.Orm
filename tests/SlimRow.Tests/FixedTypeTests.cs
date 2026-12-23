@@ -124,6 +124,12 @@ public class FixedTypeTests
     }
 
     [Test]
+    public void A_Dialect_Without_Driver_Can_Not_Open()
+    {
+        Assert.That(() => new Database(new FakeDialect(), "x").Open(), Throws.TypeOf<NotSupportedException>().With.Message.Contains("Wrap"));
+    }
+
+    [Test]
     public async Task Synchronous_And_Asynchronous_Calls_Stay_Apart()
     {
         this.connection.SetRow(("UserID", 5));

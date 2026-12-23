@@ -158,6 +158,24 @@ public class LikeAndListTests
         });
     }
 
+    [Test]
+    public void Very_Many_Integers_Are_A_Table_On_Sql_Server()
+    {
+        string Text(Dialect dialect, int count)
+        {
+            var ids = Enumerable.Range(1, count).ToArray();
+
+            return dialect.From<User>().Where(x => Sql.In(x.ID, ids)).ToSql().Text;
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Text(Check.SqlServer, 1000), Does.Contain(" IN (1, 2, 3, "));
+            Assert.That(Text(Check.SqlServer, 1001), Does.Contain(" IN (SELECT [number] FROM (VALUES (1), (2), ").And.EndsWith(", (1001)) AS [numbers] ([number]))"));
+            Assert.That(Text(Check.MySql, 1001), Does.Contain(" IN (1, 2, 3, "));
+        });
+    }
+
     [TestCaseSource(typeof(Check), nameof(Check.Dialects))]
     public void Too_Many_Texts_Are_An_Error(Dialect dialect)
     {
