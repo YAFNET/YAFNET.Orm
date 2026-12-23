@@ -3,7 +3,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Data.Common;
 using System.Globalization;
+#if NET481
+using System.Threading;
+using System.Threading.Tasks;
+#endif
+
+using Npgsql;
+using NpgsqlTypes;
 
 namespace SlimRow.PostgreSQL;
 
@@ -22,6 +30,17 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     /// <inheritdoc />
     public override int MaxParameters => 65535;
 
+    /// <summary>
+    /// Gets the number of parameters a statement should not exceed. More hardly make an INSERT faster.
+    /// </summary>
+    protected override int PreferredParameters => 1000;
+
+    /// <summary>
+    /// Gets a statement that fails if the transaction is aborted. After an error the server ignores all commands, and it answers a COMMIT with a
+    /// rollback that the driver does not report.
+    /// </summary>
+    protected override string TransactionCheck => "SELECT 1";
+
     /// <inheritdoc />
     public override string UtcNow => "(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')";
 
@@ -35,6 +54,53 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     /// Gets ILIKE: the other databases do not distinguish upper and lower case.
     /// </summary>
     protected override string LikeOperator => "ILIKE";
+
+    /// <inheritdoc />
+    protected override DbConnection CreateConnection(string connectionString)
+    {
+        return new NpgsqlConnection(connectionString);
+    }
+
+    /// <inheritdoc />
+    protected override bool IsSupported(DbConnection connection)
+    {
+        return connection is NpgsqlConnection;
+    }
+
+#if NET481
+
+    /// <summary>
+    /// Runs an asynchronous command and stops it after its timeout. The driver can't do this on .NET Framework, where a network stream does
+    /// not look at a token. A cancelled command is stopped by the driver.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="command">The command.</param>
+    /// <param name="run">The action that runs the command and reads its result.</param>
+    /// <param name="token">The token that cancels the command.</param>
+    /// <returns>The result.</returns>
+    protected override ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
+    {
+        return RunWatchedAsync(command, run, CancellationToken.None);
+    }
+
+#endif
+
+    /// <summary>
+    /// Sets the type of a parameter. The driver does not know it for NULL, and the one of a date depends on a switch of the driver.
+    /// </summary>
+    /// <param name="parameter">The new parameter.</param>
+    /// <param name="value">The name, the value and the type.</param>
+    protected override void SetParameter(DbParameter parameter, SqlParameterValue value)
+    {
+        base.SetParameter(parameter, value);
+
+        var type = GetParameterType(value);
+
+        if (type != typeof(object))
+        {
+            ((NpgsqlParameter)parameter).NpgsqlDbType = GetDatabaseType(type);
+        }
+    }
 
     /// <inheritdoc />
     protected override SqlFragment ReturnIdentity(SqlFragment insert, string column)
@@ -85,9 +151,19 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
         return value ? "TRUE" : "FALSE";
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Writes a date. The driver stores the smallest and the largest one as infinity, unless its switch for this is set.
+    /// </summary>
+    /// <param name="value">The date in UTC.</param>
+    /// <returns>The SQL.</returns>
     protected override string FormatDate(DateTime value)
     {
+        if ((value == DateTime.MinValue || value == DateTime.MaxValue)
+            && !(AppContext.TryGetSwitch("Npgsql.DisableDateTimeInfinityConversions", out var isDisabled) && isDisabled))
+        {
+            return value == DateTime.MinValue ? "TIMESTAMP '-infinity'" : "TIMESTAMP 'infinity'";
+        }
+
         return "TIMESTAMP '" + value.ToString("yyyy-MM-dd HH:mm:ss.ffffff", CultureInfo.InvariantCulture) + "'";
     }
 
@@ -101,5 +177,27 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     protected override string FormatBytes(byte[] value)
     {
         return @"BYTEA '\x" + ToHex(value) + "'";
+    }
+
+    private static NpgsqlDbType GetDatabaseType(Type type)
+    {
+        if (type == typeof(Guid))
+        {
+            return NpgsqlDbType.Uuid;
+        }
+
+        return type == typeof(byte[])
+            ? NpgsqlDbType.Bytea
+            : Type.GetTypeCode(type) switch
+            {
+                TypeCode.Int32 => NpgsqlDbType.Integer,
+                TypeCode.Int64 => NpgsqlDbType.Bigint,
+                TypeCode.Decimal => NpgsqlDbType.Numeric,
+                TypeCode.Double => NpgsqlDbType.Double,
+                TypeCode.Boolean => NpgsqlDbType.Boolean,
+                TypeCode.String => NpgsqlDbType.Text,
+                TypeCode.DateTime => NpgsqlDbType.Timestamp,
+                _ => throw new NotSupportedException($"A parameter with the type {type} is not known.")
+            };
     }
 }
