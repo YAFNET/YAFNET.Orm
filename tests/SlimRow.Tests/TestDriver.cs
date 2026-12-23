@@ -20,6 +20,11 @@ public abstract class TestDriver(string name)
     public abstract int PreferredParameters { get; }
 
     /// <summary>
+    /// Gets a setting that a connection has until it is closed: the statement that changes it, the one that reads it, and the new value.
+    /// </summary>
+    public abstract (string Change, string Read, string Value) SessionSetting { get; }
+
+    /// <summary>
     /// Gets a value indicating whether a transaction can't go on after an error.
     /// </summary>
     public virtual bool AbortsTransactions => false;

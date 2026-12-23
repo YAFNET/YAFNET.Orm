@@ -25,6 +25,9 @@ public sealed class SqlServerDriver() : ServerDriver(
 {
     public override int PreferredParameters => 500;
 
+    public override (string Change, string Read, string Value) SessionSetting { get; } =
+        ("SET LOCK_TIMEOUT 1234", "SELECT @@LOCK_TIMEOUT", "1234");
+
     public override string Sleep => "WAITFOR DELAY '00:00:10'";
 
     public override string SlowQuery =>

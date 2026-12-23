@@ -42,6 +42,9 @@ public sealed class MySqlDriver : ServerDriver
 
     public override int PreferredParameters => 1000;
 
+    public override (string Change, string Read, string Value) SessionSetting { get; } =
+        ("SET SESSION lock_wait_timeout = 1234", "SELECT @@SESSION.lock_wait_timeout", "1234");
+
     /// <summary>
     /// Gets a query that sleeps for each row. DO SLEEP(10) would give no error if it is stopped, see <see cref="MySqlTests"/>.
     /// </summary>

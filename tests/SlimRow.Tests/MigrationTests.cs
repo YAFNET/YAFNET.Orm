@@ -174,6 +174,39 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(this.Db.Exists<MigrationRecord>(x => x.Name == "MigrationWithoutTransaction" && x.CompletedDate != null), Is.True);
     }
 
+    /// <summary>
+    /// On SQLite PRAGMA synchronous has to be set before the transaction of the migration starts.
+    /// </summary>
+    [Test]
+    public void AfterOpen_Is_Called_For_The_Connections_Of_The_Migrator()
+    {
+        var (change, read, value) = this.Driver.SessionSetting;
+        var opened = 0;
+        string? found = null;
+        var database = new Database(this.Database.Dialect, this.ConnectionString)
+        {
+            AfterOpen = db =>
+            {
+                opened++;
+                db.Execute(change);
+            }
+        };
+        step = db => found = db.Scalar<string>(read);
+        var migrator = new Migrator(database, typeof(FailingMigration), typeof(Migration2));
+
+        migrator.InitializeTable();
+        Assert.That(opened, Is.EqualTo(1));
+        migrator.Run(true);
+        Assert.That((opened, found), Is.EqualTo((2, value)));
+        Assert.That(this.Db.Single<MigrationRecord>(x => x.Name == "FailingMigration")!.Log, Does.Contain(read).And.Not.Contain(change), "it does not belong to the migration");
+        migrator.Revert<Migration2>();
+        Assert.That(opened, Is.EqualTo(3));
+
+        var failing = new Database(this.Database.Dialect, this.ConnectionString) { AfterOpen = _ => throw new TimeoutException() };
+        Assert.That(() => new Migrator(failing, typeof(Migration2)).Run(), Throws.TypeOf<TimeoutException>());
+        Assert.That(this.Db.Exists<MigrationRecord>(x => x.Name == "Migration2"), Is.False);
+    }
+
     [Test]
     public void The_Classes_Are_Checked()
     {

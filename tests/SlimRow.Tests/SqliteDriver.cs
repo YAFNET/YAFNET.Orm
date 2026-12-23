@@ -49,6 +49,8 @@ public sealed class SqliteDriver : TestDriver
 
     public override int PreferredParameters => 300;
 
+    public override (string Change, string Read, string Value) SessionSetting { get; } = ("PRAGMA synchronous = NORMAL", "PRAGMA synchronous", "1");
+
     public override Dialect CreateDialect(DialectOptions options)
     {
         return this.createDialect(options);

@@ -26,6 +26,9 @@ public sealed class PostgreSqlDriver() : ServerDriver(
 {
     public override int PreferredParameters => 1000;
 
+    public override (string Change, string Read, string Value) SessionSetting { get; } =
+        ("SET lock_timeout = 1234", "SELECT setting FROM pg_settings WHERE name = 'lock_timeout'", "1234");
+
     public override bool AbortsTransactions => true;
 
     public override string Sleep => "SELECT pg_sleep(10)";

@@ -167,16 +167,36 @@ public sealed class DatabaseConnection : DbConnection
         this.InnerConnection.ChangeDatabase(databaseName);
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Opens the connection again after <see cref="Close"/>. <see cref="SlimRow.Database.AfterOpen"/> is called, but not for a connection that was
+    /// only wrapped.
+    /// </summary>
     public override void Open()
     {
+        var needsCall = this.NeedsAfterOpen();
         this.InnerConnection.Open();
+
+        if (needsCall)
+        {
+            this.OnAfterOpen();
+        }
     }
 
-    /// <inheritdoc />
-    public override Task OpenAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Opens the connection again after <see cref="Close"/>. <see cref="SlimRow.Database.AfterOpen"/> is called, but not for a connection that was
+    /// only wrapped.
+    /// </summary>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>The end of the operation.</returns>
+    public override async Task OpenAsync(CancellationToken cancellationToken)
     {
-        return this.InnerConnection.OpenAsync(cancellationToken);
+        var needsCall = this.NeedsAfterOpen();
+        await this.InnerConnection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        if (needsCall)
+        {
+            this.OnAfterOpen();
+        }
     }
 
     /// <summary>
@@ -340,6 +360,28 @@ public sealed class DatabaseConnection : DbConnection
         }
 
         base.Dispose(disposing);
+    }
+
+    /// <summary>
+    /// Some drivers ignore Open for a connection that is open already.
+    /// </summary>
+    private bool NeedsAfterOpen()
+    {
+        return this.isOwned && this.Source.AfterOpen != null && (this.InnerConnection.State & ConnectionState.Open) == 0;
+    }
+
+    private void OnAfterOpen()
+    {
+        try
+        {
+            this.Source.AfterOpen!(this);
+        }
+        catch
+        {
+            this.Close();
+
+            throw;
+        }
     }
 
     private void AddParameters(DbCommand command, SqlStatement statement)

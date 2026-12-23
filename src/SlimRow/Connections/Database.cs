@@ -50,6 +50,17 @@ public sealed class Database(Dialect dialect, string connectionString)
     public Action<DbCommand>? AfterExecute { get; init; }
 
     /// <summary>
+    /// Gets the action that is called with each connection directly after it was opened, for example to run a PRAGMA that the connection
+    /// string does not know. The connections of a migrator are opened in the same way. It is not called for <see cref="Wrap"/>.
+    /// </summary>
+    /// <remarks>
+    /// Its commands run before the connection is given to the caller, in <see cref="OpenAsync(CancellationToken)"/> too. If the action throws, the
+    /// connection is closed and the caller gets the exception. It is also called if the driver takes the connection from its pool. Several
+    /// threads can call it at the same time.
+    /// </remarks>
+    public Action<DatabaseConnection>? AfterOpen { get; init; }
+
+    /// <summary>
     /// Opens a new connection.
     /// </summary>
     /// <returns>The connection. The caller has to dispose it.</returns>
@@ -126,7 +137,10 @@ public sealed class Database(Dialect dialect, string connectionString)
                 connection.Open();
             }
 
-            return new DatabaseConnection(this, connection, true, null);
+            var result = new DatabaseConnection(this, connection, true, null);
+            this.AfterOpen?.Invoke(result);
+
+            return result;
         }
         catch
         {

@@ -47,19 +47,6 @@ public class ConnectionTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(() => first.Count<User>(), Throws.TypeOf<ObjectDisposedException>());
             Assert.That(() => first.Dispose(), Throws.Nothing);
         });
-
-        // some drivers have no state any more
-        static bool IsClosed(IDbConnection connection)
-        {
-            try
-            {
-                return connection.State == ConnectionState.Closed;
-            }
-            catch (ObjectDisposedException)
-            {
-                return true;
-            }
-        }
     }
 
     [Test]
@@ -69,6 +56,99 @@ public class ConnectionTests(TestDriver driver) : DatabaseTest(driver)
 
         Assert.That(() => database.Open(), Throws.Exception);
         Assert.That(async () => await database.OpenAsync(), Throws.Exception);
+    }
+
+    [Test]
+    public async Task AfterOpen_Is_Called_For_Each_Connection_The_Library_Opens()
+    {
+        var (change, read, value) = this.Driver.SessionSetting;
+        var opened = new List<DatabaseConnection>();
+        var commands = new List<string>();
+        var database = new Database(this.Database.Dialect, this.ConnectionString)
+        {
+            AfterOpen = connection =>
+            {
+                Assert.That(connection.State, Is.EqualTo(ConnectionState.Open));
+                opened.Add(connection);
+                connection.Execute(change);
+            },
+            BeforeExecute = command => commands.Add(command.CommandText)
+        };
+
+        Assert.That(this.Db.Scalar<string>(read), Is.Not.EqualTo(value), "without the callback");
+
+        using var first = database.Open();
+        await using var second = await database.OpenAsync();
+        Assert.That(opened, Is.EqualTo(new[] { first, second }));
+        Assert.That(commands, Is.EqualTo(new[] { change, change }), "a command like every other one");
+        Assert.That(first.Scalar<string>(read), Is.EqualTo(value));
+        Assert.That(await second.ScalarAsync<string>(read), Is.EqualTo(value));
+
+        using var raw = this.OpenRaw();
+        using var wrapped = database.Wrap(raw);
+        using var again = database.Wrap(first);
+        Assert.That(opened, Has.Count.EqualTo(2), "not for a wrapped connection");
+        Assert.That(wrapped.Scalar<string>(read), Is.Not.EqualTo(value));
+
+        first.Close();
+        first.Open();
+        Assert.That(first.Scalar<string>(read), Is.EqualTo(value));
+        first.Close();
+        await first.OpenAsync();
+        Assert.That(first.Scalar<string>(read), Is.EqualTo(value));
+        Assert.That(opened, Is.EqualTo(new[] { first, second, first, first }), "opened again");
+
+        // the application opens its own connection again
+        raw.Close();
+        wrapped.Open();
+        raw.Close();
+        await wrapped.OpenAsync();
+        Assert.That(opened, Has.Count.EqualTo(4));
+    }
+
+    [Test]
+    public async Task A_Connection_Is_Closed_If_AfterOpen_Throws()
+    {
+        var error = new TimeoutException("callback");
+        var isBroken = true;
+        DatabaseConnection? opened = null;
+        var database = new Database(this.Database.Dialect, this.ConnectionString)
+        {
+            AfterOpen = connection =>
+            {
+                opened = connection;
+                connection.Execute(this.Quote("DELETE FROM yaf_User"));
+
+                if (isBroken)
+                {
+                    throw error;
+                }
+            }
+        };
+
+        Assert.That(() => database.Open(), Throws.Exception.SameAs(error));
+        Assert.That(IsClosed(opened!), Is.True);
+        opened = null;
+        Assert.That(async () => await database.OpenAsync(), Throws.Exception.SameAs(error));
+        Assert.That(IsClosed(opened!), Is.True);
+
+        isBroken = false;
+        using var db = database.Open();
+        db.Close();
+        isBroken = true;
+        Assert.That(() => db.Open(), Throws.Exception.SameAs(error));
+        Assert.That(db.State, Is.EqualTo(ConnectionState.Closed));
+        Assert.That(async () => await db.OpenAsync(), Throws.Exception.SameAs(error));
+        Assert.That(db.State, Is.EqualTo(ConnectionState.Closed));
+
+        // a wrong statement is an error of the driver
+        var wrong = new Database(this.Database.Dialect, this.ConnectionString) { AfterOpen = connection => connection.Execute("wrong") };
+        Assert.That(() => wrong.Open(), Throws.InstanceOf<System.Data.Common.DbException>());
+        Assert.That(async () => await wrong.OpenAsync(), Throws.InstanceOf<System.Data.Common.DbException>());
+
+        isBroken = false;
+        await db.OpenAsync();
+        Assert.That(db.Count<User>(), Is.Zero);
     }
 
     [Test]
@@ -224,6 +304,21 @@ public class ConnectionTests(TestDriver driver) : DatabaseTest(driver)
                 throw new InvalidOperationException("Wrong row for " + user.Name);
             }
         });
+    }
+
+    /// <summary>
+    /// Some drivers have no state any more after Dispose.
+    /// </summary>
+    private static bool IsClosed(IDbConnection connection)
+    {
+        try
+        {
+            return connection.State == ConnectionState.Closed;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
     }
 
 #if !NET481
