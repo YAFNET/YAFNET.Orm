@@ -1,0 +1,223 @@
+// Copyright (c) Ingo Herbote
+// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: Apache-2.0
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+
+using NUnit.Framework;
+
+using SlimRow.Attributes;
+using SlimRow.Models;
+
+namespace SlimRow.Tests;
+
+[TestFixture]
+public class ModelTests
+{
+    [Test]
+    public void Columns_Are_The_Properties_With_Getter_And_Setter()
+    {
+        var model = EntityModel.For<User>();
+
+        Assert.That(
+            model.Columns.Select(column => column.Name),
+            Is.EqualTo(new[]
+            {
+                "UserID", "BoardID", "Name", "Email", "Flags", "IsActive", "IsDirty", "Joined", "LastVisit", "ProviderKey", "RankID", "Points", "Rights", "Level"
+            }));
+    }
+
+    [Test]
+    public void Attributes_Are_In_The_Model()
+    {
+        var model = EntityModel.For<User>();
+        var name = model.FindColumn("Name")!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.FindColumn("ID")!.IsAutoIncrement, Is.True);
+            Assert.That(model.FindColumn("ID")!.IsNullable, Is.False);
+            Assert.That(model.AutoIncrement!.Name, Is.EqualTo("UserID"));
+            Assert.That(model.PrimaryKey.Single().Name, Is.EqualTo("UserID"));
+            Assert.That(name.MaxLength, Is.EqualTo(255));
+            Assert.That(name.IsNullable, Is.False);
+            Assert.That(model.FindColumn("Email")!.IsNullable, Is.True);
+            Assert.That(model.FindColumn("RankID")!.IsNullable, Is.True);
+            Assert.That(model.FindColumn("RankID")!.ValueType, Is.EqualTo(typeof(int)));
+            Assert.That(model.FindColumn("Joined")!.IsNullable, Is.False);
+            Assert.That(model.FindColumn("Flags")!.DefaultValue, Is.EqualTo(0));
+            Assert.That(model.FindColumn("IsActive")!.DefaultValue, Is.True);
+            Assert.That(name.HasDefault, Is.False);
+            Assert.That(model.FindColumn("Display"), Is.Null);
+            Assert.That(EntityModel.For<Message>().FindColumn("Text")!.IsMaxText, Is.True);
+            Assert.That(EntityModel.For<Topic>().FindColumn("ForumID")!.ReferencedType, Is.EqualTo(typeof(Forum)));
+            Assert.That(EntityModel.For<Topic>().References.Single().Name, Is.EqualTo("Forum"));
+        });
+    }
+
+    [Test]
+    public void Composite_Key_Keeps_The_Index_Of_Its_First_Property()
+    {
+        var model = EntityModel.For<UserForum>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.PrimaryKey.Select(column => column.Name), Is.EqualTo(new[] { "UserID", "ForumID" }));
+            Assert.That(model.FindColumn("UserID")!.Index!.IsUnique, Is.False);
+            Assert.That(model.FindColumn("ForumID")!.Index!.IsUnique, Is.True);
+            Assert.That(model.UniqueConstraints.Single().Select(column => column.Name), Is.EqualTo(new[] { "ForumID", "AccessMaskID" }));
+        });
+    }
+
+    [Test]
+    public void Base_Columns_Come_First_And_An_Override_Is_One_Column()
+    {
+        var model = EntityModel.For<DerivedModel>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Columns.Select(column => column.Name), Is.EqualTo(new[] { "Id", "UserName", "Other", "Extra" }));
+            Assert.That(model.FindColumn("UserName")!.MaxLength, Is.EqualTo(50));
+            Assert.That(model.PrimaryKey.Single().Name, Is.EqualTo("Id"));
+            Assert.That(model.Name, Is.EqualTo("DerivedModel"));
+            Assert.That(model.TableName, Is.EqualTo("Derived"));
+            Assert.That(EntityModel.For<BaseModel<string>>().Name, Is.EqualTo("BaseModel"));
+            Assert.That(model.FindColumn("Other")!.GetValue(new DerivedModel()), Is.EqualTo(5));
+        });
+    }
+
+    [Test]
+    [SetCulture("tr-TR")]
+    public void Property_Named_Id_Is_The_Key_In_Every_Culture()
+    {
+        Assert.That(EntityModel.For<LowerCaseKey>().PrimaryKey.Single().Name, Is.EqualTo("id"));
+    }
+
+    [Test]
+    public void Defaults_Have_The_Type_Of_The_Column()
+    {
+        var model = EntityModel.For<Defaults>();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.FindColumn("Off")!.DefaultValue, Is.False);
+            Assert.That(model.FindColumn("Empty")!.DefaultValue, Is.EqualTo(string.Empty));
+            Assert.That(model.FindColumn("Nothing")!.HasDefault, Is.True);
+            Assert.That(model.FindColumn("Nothing")!.DefaultValue, Is.Null);
+            Assert.That(model.FindColumn("Small")!.DefaultValue, Is.EqualTo((short)3));
+        });
+    }
+
+    [Test]
+    public void Wrong_Models_Say_What_Is_Wrong()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => EntityModel.For<WrongKey>(), Throws.InvalidOperationException.With.Message.Contains("Missing"));
+            Assert.That(() => EntityModel.For<WrongType>(), Throws.InvalidOperationException.With.Message.Contains("WrongType.Value"));
+            Assert.That(() => EntityModel.For<WrongDefault>(), Throws.InvalidOperationException.With.Message.Contains("abc"));
+        });
+    }
+
+    [Test]
+    public void Model_Is_Built_Once_For_All_Threads()
+    {
+        var models = new EntityModel[200];
+        Parallel.For(0, models.Length, i => models[i] = EntityModel.For<UsedByThreads>());
+
+        Assert.That(models.Distinct().Count(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void Index_Names_Are_Lower_Case_In_Every_Culture()
+    {
+        var naming = new NamingStrategy();
+        Assert.That(naming.GetIndexName("Topic", "Flags", false), Is.EqualTo("idx_topic_flags"));
+
+        using (new CultureScope("tr-TR"))
+        {
+            Assert.That(naming.GetIndexName("UserIP", "ID", true), Is.EqualTo("uidx_userip_id"));
+        }
+    }
+
+    [Test]
+    public void Names_Are_Asked_For_Each_Time()
+    {
+        var naming = new TestNaming(null);
+        var dialect = new Sqlite.SqliteDialect(new DialectOptions { Naming = naming });
+        var query = dialect.From<Forum>().Where(x => x.ID == 1).Select(x => x.Name);
+        naming.Prefix = "other_";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(query.ToSql().Text, Is.EqualTo("SELECT \"other_Forum\".\"Name\" FROM \"other_Forum\" WHERE \"other_Forum\".\"ForumID\" = @p0"));
+            Assert.That(dialect.QuoteTable<UserRole>(), Is.EqualTo("\"UserRole\""));
+        });
+    }
+
+    public class BaseModel<TKey>
+    {
+        public virtual TKey? Id { get; set; }
+
+        public virtual string? UserName { get; set; }
+
+        public virtual int Other { get; set; }
+    }
+
+    [Alias("Derived")]
+    public class DerivedModel : BaseModel<string>
+    {
+        public string? Extra { get; set; }
+
+        [StringLength(50)]
+        public override string? UserName { get; set; }
+
+        public override int Other => 5;
+    }
+
+    public class LowerCaseKey
+    {
+        public string? Name { get; set; }
+
+        public int id { get; set; }
+    }
+
+    public class Defaults
+    {
+        [Default(typeof(bool), "0")]
+        public bool Off { get; set; }
+
+        [Default("")]
+        public string? Empty { get; set; }
+
+        [Default(null)]
+        public string? Nothing { get; set; }
+
+        [Default(3)]
+        public short Small { get; set; }
+    }
+
+    [CompositePrimaryKey("Missing")]
+    public class WrongKey
+    {
+        public int A { get; set; }
+    }
+
+    public class WrongType
+    {
+        public Version? Value { get; set; }
+    }
+
+    public class WrongDefault
+    {
+        [Default("abc")]
+        public int Value { get; set; }
+    }
+
+    public class UsedByThreads
+    {
+        public int Id { get; set; }
+    }
+}
