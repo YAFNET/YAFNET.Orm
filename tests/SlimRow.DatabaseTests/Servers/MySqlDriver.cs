@@ -5,7 +5,7 @@
 using System;
 using System.Data.Common;
 
-using MySql.Data.MySqlClient;
+using MySqlConnector;
 
 using SlimRow.MySql;
 
@@ -42,7 +42,10 @@ public sealed class MySqlDriver : ServerDriver
 
     public override int PreferredParameters => 1000;
 
-    public override string Sleep => "DO SLEEP(10)";
+    /// <summary>
+    /// Gets a query that sleeps for each row. DO SLEEP(10) would give no error if it is stopped, see <see cref="MySqlTests"/>.
+    /// </summary>
+    public override string Sleep => "SELECT 1 FROM information_schema.ENGINES WHERE SLEEP(10) = 1";
 
     public override string SlowQuery => "SELECT COUNT(*) FROM information_schema.columns a, information_schema.columns b, information_schema.columns c";
 

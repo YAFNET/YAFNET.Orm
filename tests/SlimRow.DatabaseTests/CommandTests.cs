@@ -54,9 +54,6 @@ public class CommandTests(TestDriver driver) : DatabaseTest(driver)
         Assert.That(this.Db.Scalar<int>("SELECT 2"), Is.EqualTo(2));
     }
 
-    /// <summary>
-    /// After this the driver of MySQL closes the connection, the others can use it again.
-    /// </summary>
     [Test]
     public void Timeout_Of_A_Synchronous_Command()
     {
@@ -65,14 +62,25 @@ public class CommandTests(TestDriver driver) : DatabaseTest(driver)
         Assert.That(() => this.Db.Execute(this.Server.Sleep), Throws.InstanceOf<DbException>());
         Assert.That(watch.Elapsed, Is.LessThan(Limit));
 
-        if (this.Db.Dialect.Kind == DatabaseKind.MySql)
+        // the connection can still be used
+        Assert.That(this.Db.Scalar<int>("SELECT 1"), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// The caller gets the task at once and not when the server has answered.
+    /// </summary>
+    [Test]
+    public async Task An_Asynchronous_Command_Does_Not_Block_The_Caller()
+    {
+        await this.CancelLater(token =>
         {
-            Assert.That(() => this.Db.Scalar<int>("SELECT 1"), Throws.InvalidOperationException);
-        }
-        else
-        {
-            Assert.That(this.Db.Scalar<int>("SELECT 1"), Is.EqualTo(1));
-        }
+            var watch = Stopwatch.StartNew();
+            var task = this.Db.ExecuteAsync(this.Server.Sleep, token: token);
+            Assert.That(task.IsCompleted, Is.False);
+            Assert.That(watch.ElapsedMilliseconds, Is.LessThan(350));
+
+            return task;
+        });
     }
 
     /// <summary>

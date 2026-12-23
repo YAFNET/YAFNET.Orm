@@ -6,11 +6,8 @@ using System;
 using System.Data.Common;
 using System.Globalization;
 using System.Linq.Expressions;
-using System.Threading;
-using System.Threading.Tasks;
 
-using MySql.Data.MySqlClient;
-using MySql.Data.Types;
+using MySqlConnector;
 
 using SlimRow.Schemas;
 
@@ -41,8 +38,7 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     public override string UtcNow => "UTC_TIMESTAMP()";
 
     /// <summary>
-    /// Gets a value indicating whether a parameter can be NULL. The driver writes the user variable @NULL for it, which has the collation of the
-    /// connection: the server rejects a comparison with a column of another collation.
+    /// Gets a value indicating whether a parameter can be NULL. NULL is written into the SQL.
     /// </summary>
     protected override bool AllowsNullParameters => false;
 
@@ -96,22 +92,9 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     }
 
     /// <summary>
-    /// Runs an asynchronous command and stops it if it is cancelled or takes too long. The driver does not do this: a token has no effect
-    /// on a command that runs, and a command never comes back after its timeout.
-    /// </summary>
-    /// <typeparam name="T">The type of the result.</typeparam>
-    /// <param name="command">The command.</param>
-    /// <param name="run">The action that runs the command and reads its result.</param>
-    /// <param name="token">The token that cancels the command.</param>
-    /// <returns>The result.</returns>
-    protected override ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
-    {
-        return RunWatchedAsync(command, run, token);
-    }
-
-    /// <summary>
-    /// Gets the expression that reads a value. The driver reports TINYINT(1) as bool, but it can have other numbers than 1; CHAR(36) as Guid,
-    /// but it can have other texts; and with the option AllowZeroDateTime a type of its own for dates.
+    /// Gets the expression that reads a value. The driver reports TINYINT(1) as bool, it can also be read as a number or a text: 1 for
+    /// every number but 0, the other ones are only known with the option TreatTinyAsBoolean=False. A date is in UTC, whatever kind the
+    /// option DateTimeKind gives it; with the option AllowZeroDateTime it has a type of its own.
     /// </summary>
     /// <param name="reader">The expression of the reader.</param>
     /// <param name="ordinal">The expression of the position of the column.</param>
@@ -122,18 +105,17 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     {
         if (fieldType == typeof(bool) && valueType != typeof(bool) && valueType != typeof(object))
         {
-            // the other methods of the driver change the number to 1; this one throws if it is negative
             return base.ReadValue(reader, ordinal, typeof(byte), valueType);
         }
 
-        if (fieldType == typeof(Guid) && valueType != typeof(Guid))
-        {
-            var value = base.ReadValue(reader, ordinal, typeof(object), valueType);
-
-            return valueType == typeof(string) ? Expression.Call(value, nameof(this.ToString), null) : value;
-        }
-
-        return base.ReadValue(reader, ordinal, fieldType == typeof(MySqlDateTime) ? typeof(DateTime) : fieldType, valueType);
+        return fieldType == typeof(DateTime) || fieldType == typeof(MySqlDateTime)
+            ? Expression.Call(
+                typeof(DateTime),
+                nameof(DateTime.SpecifyKind),
+                null,
+                Expression.Call(reader, nameof(DbDataReader.GetDateTime), null, ordinal),
+                Expression.Constant(DateTimeKind.Utc))
+            : base.ReadValue(reader, ordinal, fieldType, valueType);
     }
 
     /// <inheritdoc />
@@ -213,7 +195,8 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
 
     /// <summary>
     /// Converts a value for the driver. The type datetime has no fraction of a second: MySQL rounds it, MariaDB cuts it off. Without
-    /// the fraction both store the same, and a stored date is found again. A GUID is text.
+    /// the fraction both store the same, and a stored date is found again. It has no kind, because the driver rejects the ones that do not fit
+    /// to the option DateTimeKind. A GUID is text.
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>The value for the driver.</returns>
@@ -221,7 +204,7 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     {
         return value switch
         {
-            DateTime date => date.AddTicks(-(date.Ticks % TimeSpan.TicksPerSecond)),
+            DateTime date => new DateTime(date.Ticks - (date.Ticks % TimeSpan.TicksPerSecond)),
             Guid guid => guid.ToString("D"),
             _ => value
         };

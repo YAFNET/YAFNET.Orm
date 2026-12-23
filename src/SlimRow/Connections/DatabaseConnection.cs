@@ -271,6 +271,9 @@ public sealed class DatabaseConnection : DbConnection
             throw new InvalidOperationException("The connection has an open transaction already. A transaction inside of another one is not supported.");
         }
 
+        // not every driver looks at the token
+        token.ThrowIfCancellationRequested();
+
         var transaction = await AsyncAdoNet.BeginAsync(this.InnerConnection, isolationLevel, isAsync, token).ConfigureAwait(false);
 
         return new DatabaseTransaction(this, transaction);

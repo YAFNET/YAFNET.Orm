@@ -35,8 +35,6 @@ internal static class AsyncAdoNet
 
     public static ValueTask<DbTransaction> BeginAsync(DbConnection connection, IsolationLevel isolationLevel, bool isAsync, CancellationToken token)
     {
-        token.ThrowIfCancellationRequested();
-
         return new ValueTask<DbTransaction>(connection.BeginTransaction(isolationLevel));
     }
 

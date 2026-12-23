@@ -5,6 +5,7 @@
 using System;
 using System.Data;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using NUnit.Framework;
@@ -59,6 +60,25 @@ public class TransactionTests(TestDriver driver) : DatabaseTest(driver)
         }
 
         Assert.That(this.Db.Column<string>(this.Quote("SELECT Name FROM yaf_User ORDER BY Name")), Is.EqualTo(new[] { "a", "b", "c" }));
+    }
+
+    [Test]
+    public async Task A_Cancelled_Token_Does_Not_End_The_Transaction()
+    {
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            this.Db.Insert(NewUser("a"));
+
+            Assert.That(async () => await transaction.CommitAsync(source.Token), Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(async () => await transaction.RollbackAsync(source.Token), Throws.InstanceOf<OperationCanceledException>());
+            Assert.That(this.Db.CurrentTransaction, Is.SameAs(transaction));
+            await transaction.CommitAsync();
+        }
+
+        Assert.That(this.Db.Count<User>(), Is.EqualTo(1));
     }
 
     [Test]
