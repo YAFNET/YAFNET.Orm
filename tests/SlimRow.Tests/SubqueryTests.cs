@@ -56,7 +56,8 @@ public class SubqueryTests
             d => d.From<User>().Where(u => Sql.In(u.ID, d.From<Topic>().OrderBy(t => t.Views).Take(3).Select(t => t.UserID))).Select("1").ToSql().Text,
             "SELECT 1 FROM [dbo].[yaf_User] WHERE [yaf_User].[UserID] IN (SELECT [yaf_Topic].[UserID] FROM [dbo].[yaf_Topic] ORDER BY [yaf_Topic].[Views] LIMIT @p0)",
             sqlServer: "SELECT 1 FROM [dbo].[yaf_User] WHERE [yaf_User].[UserID] IN (SELECT TOP (@p0) [yaf_Topic].[UserID] FROM [dbo].[yaf_Topic] ORDER BY [yaf_Topic].[Views])",
-            mySql: "SELECT 1 FROM [dbo].[yaf_User] WHERE [yaf_User].[UserID] IN (SELECT * FROM (SELECT [yaf_Topic].[UserID] FROM [dbo].[yaf_Topic] ORDER BY [yaf_Topic].[Views] LIMIT @p0) AS [q])");
+            mySql: "SELECT 1 FROM [dbo].[yaf_User] WHERE [yaf_User].[UserID] IN (SELECT * FROM (SELECT [yaf_Topic].[UserID] FROM [dbo].[yaf_Topic] ORDER BY [yaf_Topic].[Views] LIMIT @p0) AS [q])",
+            sqlite: "SELECT 1 FROM [dbo].[yaf_User] WHERE [yaf_User].[UserID] IN (SELECT [yaf_Topic].[UserID] FROM [dbo].[yaf_Topic] ORDER BY [yaf_Topic].[Views] LIMIT 3)");
 
         Assert.That(
             Check.SqlServer.From<User>().Select(u => Sql.Query<int>(Check.SqlServer.From<Topic>().OrderBy(t => t.Views).Select(t => t.ID))).ToSql().Text,

@@ -223,15 +223,20 @@ public class QueryTests
     {
         const string Select = "SELECT [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name]";
 
-        Check.Sql(d => Names(d).Take(10).ToSql().Text, Select + " LIMIT @p0", sqlServer: "SELECT TOP (@p0) [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name]");
-        Check.Sql(d => Names(d).Limit(20, 10).ToSql().Text, Select + " LIMIT @p0 OFFSET @p1", sqlServer: Select + " OFFSET @p0 ROWS FETCH NEXT @p1 ROWS ONLY");
+        Check.Sql(d => Names(d).Take(10).ToSql().Text, Select + " LIMIT @p0", sqlServer: "SELECT TOP (@p0) [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name]", sqlite: Select + " LIMIT 10");
+        Check.Sql(d => Names(d).Take(1).ToSql().Text, Select + " LIMIT 1", sqlServer: "SELECT TOP (1) [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name]");
+        Check.Sql(
+            d => Names(d).Limit(20, 10).ToSql().Text,
+            Select + " LIMIT @p0 OFFSET @p1",
+            sqlServer: Select + " OFFSET @p0 ROWS FETCH NEXT @p1 ROWS ONLY",
+            sqlite: Select + " LIMIT 10 OFFSET 20");
         Check.Sql(
             d => Names(d).Skip(20).ToSql().Text,
             string.Empty,
             sqlServer: Select + " OFFSET @p0 ROWS",
             mySql: Select + " LIMIT 18446744073709551615 OFFSET @p0",
             postgreSql: Select + " OFFSET @p0",
-            sqlite: Select + " LIMIT -1 OFFSET @p0");
+            sqlite: Select + " LIMIT -1 OFFSET 20");
         Check.Sql(d => Names(d).Skip(0).ToSql().Text, Select);
         Check.Sql(
             d => Names(d).Skip(20).Take(0).ToInlineSql(),
@@ -240,7 +245,8 @@ public class QueryTests
         Check.Sql(
             d => Names(d).SelectDistinct().Limit(5).ToSql().Text,
             "SELECT DISTINCT [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name] LIMIT @p0",
-            sqlServer: "SELECT DISTINCT TOP (@p0) [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name]");
+            sqlServer: "SELECT DISTINCT TOP (@p0) [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name]",
+            sqlite: "SELECT DISTINCT [yaf_User].[Name]" + Users + " ORDER BY [yaf_User].[Name] LIMIT 5");
 
         Assert.That(() => Check.Sqlite.From<User>().Skip(-1), Throws.TypeOf<ArgumentOutOfRangeException>());
 
@@ -278,8 +284,8 @@ public class QueryTests
     {
         Check.Sql(
             d => d.From<Forum>().Tag("first\r\nDROP TABLE x").Take(1).Select(x => x.ID).ToSql().Text,
-            "-- first\n-- \n-- DROP TABLE x\nSELECT [yaf_Forum].[ForumID] FROM [dbo].[yaf_Forum] LIMIT @p0",
-            sqlServer: "-- first\n-- \n-- DROP TABLE x\nSELECT TOP (@p0) [yaf_Forum].[ForumID] FROM [dbo].[yaf_Forum]");
+            "-- first\n-- \n-- DROP TABLE x\nSELECT [yaf_Forum].[ForumID] FROM [dbo].[yaf_Forum] LIMIT 1",
+            sqlServer: "-- first\n-- \n-- DROP TABLE x\nSELECT TOP (1) [yaf_Forum].[ForumID] FROM [dbo].[yaf_Forum]");
     }
 
     [Test]
@@ -302,11 +308,14 @@ public class QueryTests
             "SELECT [yaf_User].[UserID] AS [ID], [yaf_User].[Name]" + Users + " WHERE [yaf_User].[UserID] = @p0 UNION ALL"
             + " SELECT [yaf_User].[UserID] AS [ID], [yaf_User].[Name]" + Users + " WHERE [yaf_User].[UserID] = @p1 ORDER BY 2 DESC LIMIT @p2",
             sqlServer: "SELECT [yaf_User].[UserID] AS [ID], [yaf_User].[Name]" + Users + " WHERE [yaf_User].[UserID] = @p0 UNION ALL"
-            + " SELECT [yaf_User].[UserID] AS [ID], [yaf_User].[Name]" + Users + " WHERE [yaf_User].[UserID] = @p1 ORDER BY 2 DESC OFFSET @p2 ROWS FETCH NEXT @p3 ROWS ONLY");
+            + " SELECT [yaf_User].[UserID] AS [ID], [yaf_User].[Name]" + Users + " WHERE [yaf_User].[UserID] = @p1 ORDER BY 2 DESC OFFSET @p2 ROWS FETCH NEXT @p3 ROWS ONLY",
+            sqlite: "SELECT [yaf_User].[UserID] AS [ID], [yaf_User].[Name]" + Users + " WHERE [yaf_User].[UserID] = @p0 UNION ALL"
+            + " SELECT [yaf_User].[UserID] AS [ID], [yaf_User].[Name]" + Users + " WHERE [yaf_User].[UserID] = @p1 ORDER BY 2 DESC LIMIT 3");
         Check.Sql(
             d => d.From<User>().Select(x => x.ID).UnionAll(d.From<User>().Select(x => x.ID).OrderBy(x => x.ID).Take(2)).ToSql().Text,
             "SELECT [yaf_User].[UserID]" + Users + " UNION ALL SELECT * FROM (SELECT [yaf_User].[UserID]" + Users + " ORDER BY [yaf_User].[UserID] LIMIT @p0) AS [q]",
-            sqlServer: "SELECT [yaf_User].[UserID]" + Users + " UNION ALL SELECT * FROM (SELECT TOP (@p0) [yaf_User].[UserID]" + Users + " ORDER BY [yaf_User].[UserID]) AS [q]");
+            sqlServer: "SELECT [yaf_User].[UserID]" + Users + " UNION ALL SELECT * FROM (SELECT TOP (@p0) [yaf_User].[UserID]" + Users + " ORDER BY [yaf_User].[UserID]) AS [q]",
+            sqlite: "SELECT [yaf_User].[UserID]" + Users + " UNION ALL SELECT * FROM (SELECT [yaf_User].[UserID]" + Users + " ORDER BY [yaf_User].[UserID] LIMIT 2) AS [q]");
 
         var union = Check.SqlServer.From<User>().Select(x => x.ID).UnionAll(Check.SqlServer.From<User>().Select(x => x.ID));
 
@@ -333,13 +342,16 @@ public class QueryTests
         Check.Sql(
             d => d.From<User>().Select(x => x.ID).Take(5).ToCountSql().Text,
             "SELECT COUNT(*) FROM (SELECT [yaf_User].[UserID]" + Users + " LIMIT @p0) AS [q]",
-            sqlServer: "SELECT COUNT(*) FROM (SELECT TOP (@p0) [yaf_User].[UserID]" + Users + ") AS [q]");
+            sqlServer: "SELECT COUNT(*) FROM (SELECT TOP (@p0) [yaf_User].[UserID]" + Users + ") AS [q]",
+            sqlite: "SELECT COUNT(*) FROM (SELECT [yaf_User].[UserID]" + Users + " LIMIT 5) AS [q]");
         Check.Sql(
             d => d.From<Forum>().Join<Forum>((a, b) => a.ID == b.ParentID, "b").Select<Forum, Forum>((a, b) => new { A = a.Name, B = b.Name, C = b.ParentID, b }).Take(5).ToCountSql().Text,
             "SELECT COUNT(*) FROM (SELECT [yaf_Forum].[Name] AS [A], [b].[Name] AS [B], [b].[ParentID] AS [C], [b].[ForumID], [b].[ParentID], [b].[Name] FROM [dbo].[yaf_Forum]"
             + " INNER JOIN [dbo].[yaf_Forum] AS [b] ON [yaf_Forum].[ForumID] = [b].[ParentID] LIMIT @p0) AS [q]",
             sqlServer: "SELECT COUNT(*) FROM (SELECT TOP (@p0) [yaf_Forum].[Name] AS [A], [b].[Name] AS [B], [b].[ParentID] AS [C], [b].[ForumID], [b].[ParentID], [b].[Name] FROM [dbo].[yaf_Forum]"
-            + " INNER JOIN [dbo].[yaf_Forum] AS [b] ON [yaf_Forum].[ForumID] = [b].[ParentID]) AS [q]");
+            + " INNER JOIN [dbo].[yaf_Forum] AS [b] ON [yaf_Forum].[ForumID] = [b].[ParentID]) AS [q]",
+            sqlite: "SELECT COUNT(*) FROM (SELECT [yaf_Forum].[Name] AS [A], [b].[Name] AS [B], [b].[ParentID] AS [C], [b].[ForumID], [b].[ParentID], [b].[Name] FROM [dbo].[yaf_Forum]"
+            + " INNER JOIN [dbo].[yaf_Forum] AS [b] ON [yaf_Forum].[ForumID] = [b].[ParentID] LIMIT 5) AS [q]");
     }
 
     [Test]
@@ -351,7 +363,8 @@ public class QueryTests
         Check.Sql(
             d => d.From<User>().Select(x => x.Name).UnionAll(d.From<User>().Select(x => x.Name)).OrderByDescending(x => x.Name).Take(3).ToCountSql().Text,
             "SELECT COUNT(*) FROM (SELECT * FROM (" + Names + " UNION ALL " + Names + ") AS [u] ORDER BY 1 DESC LIMIT @p0) AS [q]",
-            sqlServer: "SELECT COUNT(*) FROM (SELECT TOP (@p0) * FROM (" + Names + " UNION ALL " + Names + ") AS [u] ORDER BY 1 DESC) AS [q]");
+            sqlServer: "SELECT COUNT(*) FROM (SELECT TOP (@p0) * FROM (" + Names + " UNION ALL " + Names + ") AS [u] ORDER BY 1 DESC) AS [q]",
+            sqlite: "SELECT COUNT(*) FROM (SELECT * FROM (" + Names + " UNION ALL " + Names + ") AS [u] ORDER BY 1 DESC LIMIT 3) AS [q]");
     }
 
     [Test]

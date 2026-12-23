@@ -317,15 +317,26 @@ public abstract class Dialect
     /// <returns>The parts.</returns>
     protected internal virtual PagingClauses GetPaging(int skip, int? take, bool isUnion)
     {
-        var limit = take == null ? this.UnlimitedRows : SqlFragment.Of("LIMIT ", SqlFragment.Parameter(take.Value));
+        var limit = take == null ? this.UnlimitedRows : SqlFragment.Of("LIMIT ", this.ToRowCount(take.Value));
 
         if (skip > 0)
         {
-            var offset = SqlFragment.Of("OFFSET ", SqlFragment.Parameter(skip));
+            var offset = SqlFragment.Of("OFFSET ", this.ToRowCount(skip));
             limit = limit == null ? offset : SqlFragment.Of(limit, " ", offset);
         }
 
         return new PagingClauses(null, limit);
+    }
+
+    /// <summary>
+    /// Gets the SQL for a number of rows in the paging. It is a parameter, so that all pages have the same text. Only the number 1 is
+    /// written as it is: the first row is wanted often, and the database can plan for it.
+    /// </summary>
+    /// <param name="count">The number of rows.</param>
+    /// <returns>The SQL.</returns>
+    protected virtual SqlFragment ToRowCount(int count)
+    {
+        return count == 1 ? "1" : SqlFragment.Parameter(count);
     }
 
     /// <summary>

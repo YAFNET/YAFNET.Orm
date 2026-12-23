@@ -4,6 +4,7 @@
 
 using System;
 using System.Data.Common;
+using System.Globalization;
 using System.Linq.Expressions;
 
 using SlimRow.Schemas;
@@ -64,6 +65,17 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     protected override bool IsSupported(DbConnection connection)
     {
         return connection is DriverConnection;
+    }
+
+    /// <summary>
+    /// Gets the number itself. SQLite plans the statement a second time if a parameter of LIMIT gets its value, and it does not keep plans
+    /// for later commands.
+    /// </summary>
+    /// <param name="count">The number of rows.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment ToRowCount(int count)
+    {
+        return count.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <inheritdoc />

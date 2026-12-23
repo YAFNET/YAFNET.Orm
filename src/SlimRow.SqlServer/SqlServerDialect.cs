@@ -85,14 +85,14 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
 
         if (take != null && !isUnion && (skip == 0 || take == 0))
         {
-            return new PagingClauses(SqlFragment.Of("TOP (", SqlFragment.Parameter(take.Value), ")"), null);
+            return new PagingClauses(SqlFragment.Of("TOP (", this.ToRowCount(take.Value), ")"), null);
         }
 
-        var offset = SqlFragment.Of("OFFSET ", SqlFragment.Parameter(skip), " ROWS");
+        var offset = SqlFragment.Of("OFFSET ", this.ToRowCount(skip), " ROWS");
 
         return new PagingClauses(
             null,
-            take == null ? offset : SqlFragment.Of(offset, " FETCH NEXT ", SqlFragment.Parameter(take.Value), " ROWS ONLY"),
+            take == null ? offset : SqlFragment.Of(offset, " FETCH NEXT ", this.ToRowCount(take.Value), " ROWS ONLY"),
             true);
     }
 

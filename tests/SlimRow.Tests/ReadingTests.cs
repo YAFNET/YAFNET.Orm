@@ -177,6 +177,7 @@ public class ReadingTests(TestDriver driver) : DatabaseTest(driver)
         var query = this.Db.From<User>().Where(x => x.ID > 5).OrderBy(x => x.ID).Skip(2);
 
         var byCondition = await Same(this.Db.Single<User>(x => x.Name == "User7"), this.Db.SingleAsync<User>(x => x.Name == "User7"));
+        var queryText = query.ToInlineSql();
         var byQuery = await Same(this.Db.Single(query), this.Db.SingleAsync(query));
         var byText = await Same(
             this.Db.Single<TopicRow>(this.Quote("SELECT TopicID AS ID FROM yaf_Topic WHERE Views = @views"), new { views = 7 }),
@@ -191,7 +192,7 @@ public class ReadingTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(missing, Is.Null);
             Assert.That(this.Db.Single<User>(this.Quote("SELECT * FROM yaf_User WHERE 1 = 0")), Is.Null);
             Assert.That(this.Db.Single(this.Db.From<User>().Take(0)), Is.Null);
-            Assert.That(query.ToSql().Parameters, Has.Count.EqualTo(2), "the query is not changed");
+            Assert.That(query.ToInlineSql(), Is.EqualTo(queryText), "the query is not changed");
         });
     }
 
