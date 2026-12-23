@@ -18,6 +18,11 @@ internal static class EntityModelBuilder
 {
     public static EntityModel Build(Type type)
     {
+        if (typeof(Query).IsAssignableFrom(type))
+        {
+            throw new ArgumentException($"{type} is a query and no entity. Use Delete(query) to delete its rows, or Select(query) to read them.");
+        }
+
         var properties = FindProperties(type);
         var references = properties.Where(property => Attribute.IsDefined(property, typeof(ReferenceAttribute), true)).ToList();
         var columnProperties = properties.Except(references).Where(IsColumn).ToList();

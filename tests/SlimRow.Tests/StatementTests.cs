@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using NUnit.Framework;
+using NUnit.Framework.Constraints;
 
 namespace SlimRow.Tests;
 
@@ -290,6 +291,50 @@ public class StatementTests
         new StatementBuilder(Check.Sqlite).DeleteByQuery(query);
 
         Assert.That(query.ToSql().Text, Is.EqualTo(text));
+    }
+
+    [Test]
+    public void A_Query_Is_No_Entity()
+    {
+        var builder = new StatementBuilder(Check.Sqlite);
+        var query = Check.Sqlite.From<Topic>().Where(x => x.ID == 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => builder.Insert(query), ThrowsQuery());
+            Assert.That(() => builder.Update(query), ThrowsQuery());
+            Assert.That(() => builder.Update(query, null), ThrowsQuery());
+            Assert.That(() => builder.DeleteEntity(query), ThrowsQuery());
+            Assert.That(() => builder.DeleteEntity<Query>(query), ThrowsQuery());
+            Assert.That(() => builder.BulkInsert([query]), ThrowsQuery());
+        });
+
+        static IResolveConstraint ThrowsQuery()
+        {
+            return Throws.ArgumentException.With.Message.Contains("is a query and no entity");
+        }
+    }
+
+    /// <summary>
+    /// A call with a query prefers these overloads, and they are an error for the compiler. So the test can only look at their attributes.
+    /// </summary>
+    [TestCase("Insert")]
+    [TestCase("InsertAsync")]
+    [TestCase("Update")]
+    [TestCase("UpdateAsync")]
+    [TestCase("Upsert")]
+    [TestCase("UpsertAsync")]
+    public void A_Call_With_A_Query_Does_Not_Compile(string name)
+    {
+        var overload = typeof(ConnectionExtensions).GetMethods().Single(method => method.Name == name && !method.IsGenericMethod);
+        var priority = overload.CustomAttributes.Single(attribute => attribute.AttributeType.Name == "OverloadResolutionPriorityAttribute");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(overload.GetParameters()[1].ParameterType, Is.EqualTo(typeof(Query)));
+            Assert.That(overload.GetCustomAttributes(typeof(ObsoleteAttribute), false).Cast<ObsoleteAttribute>().Single().IsError, Is.True);
+            Assert.That(priority.ConstructorArguments.Single().Value, Is.EqualTo(1));
+        });
     }
 
     public class OnlyKey

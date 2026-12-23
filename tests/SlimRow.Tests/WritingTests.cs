@@ -345,6 +345,54 @@ public class WritingTests(TestDriver driver) : DatabaseTest(driver)
         });
     }
 
+    /// <summary>
+    /// Without the type argument the calls do not compile, except those with a list and Delete with the base class.
+    /// </summary>
+    [Test]
+    public void A_Query_Is_No_Entity()
+    {
+        this.AddUsers();
+        var query = this.Db.From<User>().Where(x => x.ID == 1);
+        Query untyped = query;
+
+        Assert.Multiple(() =>
+        {
+            foreach (var action in new Action[]
+            {
+                () => this.Db.Insert<Query<User>>(query),
+                () => this.Db.Insert<Query<User>>(query, true),
+                () => this.Db.InsertAll([query]),
+                () => this.Db.InsertAll(new List<Query<User>>()),
+                () => this.Db.BulkInsert([query]),
+                () => this.Db.Update<Query<User>>(query),
+                () => this.Db.Update(query, x => true),
+                () => this.Db.Upsert<Query<User>>(query),
+                () => this.Db.Upsert(query, x => true),
+                () => this.Db.Delete(untyped)
+            })
+            {
+                Assert.That(() => action(), Throws.ArgumentException.With.Message.Contains("is a query and no entity"));
+            }
+
+            foreach (var action in new Func<Task>[]
+            {
+                () => this.Db.InsertAsync<Query<User>>(query),
+                () => this.Db.InsertAllAsync([query]),
+                () => this.Db.BulkInsertAsync([query]),
+                () => this.Db.UpdateAsync<Query<User>>(query),
+                () => this.Db.UpdateAsync(query, x => true),
+                () => this.Db.UpsertAsync<Query<User>>(query),
+                () => this.Db.UpsertAsync(query, x => true),
+                () => this.Db.DeleteAsync(untyped)
+            })
+            {
+                Assert.That(async () => await action(), Throws.ArgumentException.With.Message.Contains("is a query and no entity"));
+            }
+
+            Assert.That(this.Commands, Is.Empty);
+        });
+    }
+
     [Test]
     public async Task Execute()
     {
