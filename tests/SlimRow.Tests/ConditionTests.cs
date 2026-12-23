@@ -64,6 +64,23 @@ public class ConditionTests
     }
 
     /// <summary>
+    /// The value of a null is an error like in C#, the null itself is a condition.
+    /// </summary>
+    [Test]
+    public void The_Value_Of_A_Nullable_Without_A_Value()
+    {
+        int? id = null;
+        var query = Check.Sqlite.From<User>();
+        var expected = Assert.Throws<InvalidOperationException>(() => _ = id!.Value);
+
+        Assert.That(
+            () => query.Where(x => x.ID == id!.Value),
+            Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo(expected!.Message));
+        Check.Where(q => q.Where(x => x.ID == id), "[UserID] IS NULL");
+        Check.Where(q => q.Where(x => x.RankID == id), "[RankID] IS NULL");
+    }
+
+    /// <summary>
     /// The nodes of small and large lambdas are searched in another way.
     /// </summary>
     [TestCase(2)]

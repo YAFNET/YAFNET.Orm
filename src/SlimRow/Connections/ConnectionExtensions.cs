@@ -17,6 +17,10 @@ namespace SlimRow;
 /// <remarks>
 /// NULL is read as the default value of the type. A number is converted if the database has another type; if it does not fit, an
 /// <see cref="System.OverflowException"/> is thrown.
+/// <para>
+/// A condition follows the rules of C#: x.ID == id.Value throws the <see cref="System.InvalidOperationException"/> of .NET if id is null, no
+/// command runs. With x.ID == id the condition is IS NULL then.
+/// </para>
 /// </remarks>
 public static partial class ConnectionExtensions
 {

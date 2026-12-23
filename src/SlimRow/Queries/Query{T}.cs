@@ -20,6 +20,10 @@ namespace SlimRow;
 /// A lambda parameter is the first table of its class in the query; if a lambda has two parameters of the same class, the second one is
 /// the second table of this class, and so on. In a join the last parameter is always the joined table. Sql.Alias selects a table by
 /// its alias.
+/// <para>
+/// A lambda follows the rules of C#: x.ID == id.Value throws the <see cref="InvalidOperationException"/> of .NET if id is null. This happens
+/// when the query is built, no command runs. With x.ID == id the condition is IS NULL then.
+/// </para>
 /// </remarks>
 /// <typeparam name="T">The class of the main table.</typeparam>
 public sealed partial class Query<T> : Query
