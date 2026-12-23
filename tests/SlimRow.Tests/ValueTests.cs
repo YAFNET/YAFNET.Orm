@@ -37,7 +37,8 @@ public class ValueTests
                 Assert.That(dialect.QuoteValue(Level.Moderator), Is.EqualTo("2"));
             }
 
-            Assert.That(Check.SqlServer.QuoteValue(Date.AddTicks(9760356)), Is.EqualTo("CAST('2026-12-02T05:28:40.976' AS DATETIME)"));
+            Assert.That(Check.SqlServer.QuoteValue(Date.AddTicks(9760356)), Is.EqualTo("CAST('2026-12-02T05:28:40.977' AS DATETIME)"));
+            Assert.That(Check.SqlServer.QuoteValue(Date.AddTicks(9789999)), Is.EqualTo("CAST('2026-12-02T05:28:40.980' AS DATETIME)"));
             Assert.That(Check.MySql.QuoteValue(Date.AddTicks(9760356)), Is.EqualTo("TIMESTAMP '2026-12-02 05:28:40'"));
             Assert.That(Check.PostgreSql.QuoteValue(Date.AddTicks(9760356)), Is.EqualTo("TIMESTAMP '2026-12-02 05:28:40.976035'"));
             Assert.That(Check.Sqlite.QuoteValue(Date.AddTicks(9760356)), Is.EqualTo("'2026-12-02 05:28:40.9760356Z'"));

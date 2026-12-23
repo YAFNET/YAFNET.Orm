@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Data.SqlTypes;
 using System.Globalization;
 
 namespace SlimRow.SqlServer;
@@ -145,13 +146,15 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
     }
 
     /// <summary>
-    /// Writes a date. The format with the T is read the same way with every language of the login.
+    /// Writes a date. It is rounded to the ticks of the type datetime like the driver does it with a parameter; the server would get another
+    /// tick if the digits behind the milliseconds were cut off before. The format with the T is read the same way with every language of the
+    /// login.
     /// </summary>
     /// <param name="value">The date in UTC.</param>
     /// <returns>The SQL.</returns>
     protected override string FormatDate(DateTime value)
     {
-        return "CAST('" + value.ToString("yyyy-MM-dd'T'HH:mm:ss.fff", CultureInfo.InvariantCulture) + "' AS DATETIME)";
+        return "CAST('" + new SqlDateTime(value).Value.ToString("yyyy-MM-dd'T'HH:mm:ss.fff", CultureInfo.InvariantCulture) + "' AS DATETIME)";
     }
 
     /// <inheritdoc />
