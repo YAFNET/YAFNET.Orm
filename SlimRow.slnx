@@ -5,6 +5,7 @@
     <Project Path="src/SlimRow.MySql/SlimRow.MySql.csproj" />
     <Project Path="src/SlimRow.PostgreSQL/SlimRow.PostgreSQL.csproj" />
     <Project Path="src/SlimRow.Sqlite/SlimRow.Sqlite.csproj" />
+    <Project Path="src/SlimRow.Sqlite.Data/SlimRow.Sqlite.Data.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SlimRow.Tests/SlimRow.Tests.csproj" />

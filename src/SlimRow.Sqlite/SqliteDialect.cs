@@ -3,12 +3,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
-using System.Globalization;
+using System.Data.Common;
+using System.Linq.Expressions;
 
 namespace SlimRow.Sqlite;
 
 /// <summary>
-/// The SQL of SQLite.
+/// The SQL of SQLite and its driver. Two packages have this class: one uses System.Data.SQLite, the other one Microsoft.Data.Sqlite. Both write
+/// and read the same formats.
 /// </summary>
 /// <param name="options">The options, or null for the defaults.</param>
 public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(options)
@@ -33,11 +35,73 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     /// </summary>
     protected override int PreferredParameters => 300;
 
+    /// <summary>
+    /// Gets false: the type belongs to each value, not to the column.
+    /// </summary>
+    protected override bool HasFixedColumnTypes => false;
+
     /// <inheritdoc />
     protected override SqlTextSyntax TextSyntax => SqlTextSyntax.BracketNames | SqlTextSyntax.BacktickNames;
 
     /// <inheritdoc />
     protected override SqlFragment? UnlimitedRows => "LIMIT -1";
+
+    /// <inheritdoc />
+    protected override DbConnection CreateConnection(string connectionString)
+    {
+        return new DriverConnection(connectionString);
+    }
+
+    /// <inheritdoc />
+    protected override bool IsSupported(DbConnection connection)
+    {
+        return connection is DriverConnection;
+    }
+
+    /// <summary>
+    /// Gets the expression that reads a value by the type it is stored with.
+    /// </summary>
+    /// <param name="reader">The expression of the reader.</param>
+    /// <param name="ordinal">The expression of the position of the column.</param>
+    /// <param name="fieldType">Not used, the type of a column is not reliable.</param>
+    /// <param name="valueType">The wanted type.</param>
+    /// <returns>The expression.</returns>
+    protected override Expression ReadValue(Expression reader, Expression ordinal, Type fieldType, Type valueType)
+    {
+        if (valueType == typeof(Guid))
+        {
+            return Call(nameof(SqliteValueReader.ReadGuid), reader, ordinal);
+        }
+
+        if (valueType == typeof(byte[]))
+        {
+            return Call(nameof(SqliteValueReader.ReadBytes), reader, ordinal);
+        }
+
+        if (valueType == typeof(DateTimeOffset))
+        {
+            return Call(nameof(SqliteValueReader.ReadDate), reader, ordinal);
+        }
+
+        var method = Type.GetTypeCode(valueType) switch
+        {
+            TypeCode.Boolean => nameof(SqliteValueReader.ReadBoolean),
+            TypeCode.DateTime => nameof(SqliteValueReader.ReadDate),
+            TypeCode.Decimal => nameof(SqliteValueReader.ReadDecimal),
+            TypeCode.Double or TypeCode.Single => nameof(SqliteValueReader.ReadReal),
+            TypeCode.String or TypeCode.Char => nameof(SqliteValueReader.ReadText),
+            TypeCode.Object => nameof(SqliteValueReader.ReadObject),
+            _ => nameof(SqliteValueReader.ReadInteger)
+        };
+
+        return Call(method, reader, ordinal);
+    }
+
+    /// <inheritdoc />
+    protected override Expression IsText(Expression reader, Expression ordinal, Type fieldType)
+    {
+        return Call(nameof(SqliteValueReader.IsText), reader, ordinal);
+    }
 
     /// <inheritdoc />
     protected override SqlFragment ReturnIdentity(SqlFragment insert, string column)
@@ -122,7 +186,7 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     {
         return value switch
         {
-            DateTime date => ToText(date),
+            DateTime date => SqliteDate.Format(date),
             Guid guid => guid.ToByteArray(),
             bool flag => flag ? 1 : 0,
             decimal number => (double)number,
@@ -133,7 +197,7 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     /// <inheritdoc />
     protected override string FormatDate(DateTime value)
     {
-        return "'" + ToText(value) + "'";
+        return "'" + SqliteDate.Format(value) + "'";
     }
 
     /// <inheritdoc />
@@ -142,8 +206,8 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
         return this.FormatBytes(value.ToByteArray());
     }
 
-    private static string ToText(DateTime value)
+    private static MethodCallExpression Call(string method, Expression reader, Expression ordinal)
     {
-        return value.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
+        return Expression.Call(typeof(SqliteValueReader), method, null, reader, ordinal);
     }
 }
