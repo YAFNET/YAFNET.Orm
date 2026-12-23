@@ -5,6 +5,14 @@
 using System;
 using System.Globalization;
 
+#if MICROSOFT_DATA_SQLITE
+using System.Text;
+
+using DateText = System.ReadOnlySpan<char>;
+#else
+using DateText = System.String;
+#endif
+
 namespace SlimRow.Sqlite;
 
 /// <summary>
@@ -14,6 +22,10 @@ internal static class SqliteDate
 {
     private const int LengthWithoutFraction = 19;
 
+#if MICROSOFT_DATA_SQLITE
+    private const int MaxLength = 28;
+
+#endif
     private static readonly string[] OtherFormats =
     [
         "yyyy-MM-dd",
@@ -48,10 +60,30 @@ internal static class SqliteDate
             : throw new FormatException($"'{text}' is no date.");
     }
 
+#if MICROSOFT_DATA_SQLITE
+    /// <summary>
+    /// Reads the bytes of a date without a text.
+    /// </summary>
+    public static bool TryParseStored(ReadOnlySpan<byte> bytes, out DateTime date)
+    {
+        date = default;
+
+        if (bytes.Length > MaxLength)
+        {
+            return false;
+        }
+
+        Span<char> text = stackalloc char[MaxLength];
+        Encoding.Latin1.GetChars(bytes, text);
+
+        return TryParseStored(text[..bytes.Length], out date);
+    }
+
+#endif
     /// <summary>
     /// The fast way for the format this library writes.
     /// </summary>
-    private static bool TryParseStored(string text, out DateTime date)
+    private static bool TryParseStored(DateText text, out DateTime date)
     {
         date = default;
 
@@ -78,7 +110,7 @@ internal static class SqliteDate
         return true;
     }
 
-    private static bool TryReadFraction(string text, out int ticks)
+    private static bool TryReadFraction(DateText text, out int ticks)
     {
         ticks = 0;
         var end = text[text.Length - 1] == 'Z' ? text.Length - 1 : text.Length;
@@ -103,7 +135,7 @@ internal static class SqliteDate
         return true;
     }
 
-    private static bool TryReadNumber(string text, int start, int length, out int number)
+    private static bool TryReadNumber(DateText text, int start, int length, out int number)
     {
         number = 0;
 

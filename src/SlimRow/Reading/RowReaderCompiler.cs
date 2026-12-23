@@ -17,22 +17,43 @@ namespace SlimRow.Reading;
 /// <summary>
 /// Builds and compiles the delegate that reads the rows of a layout.
 /// </summary>
-internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
+internal sealed class RowReaderCompiler
 {
     private static readonly ConstructorInfo InvalidCast = typeof(InvalidCastException).GetConstructor([typeof(string)])!;
 
+    private readonly Dialect dialect;
+
+    private readonly RowLayout layout;
+
     private readonly ParameterExpression reader = Expression.Parameter(typeof(DbDataReader), "reader");
+
+    private readonly Expression openRow;
+
+    private readonly ParameterExpression row;
 
     private readonly ParameterExpression current = Expression.Parameter(typeof(int).MakeByRefType(), "ordinal");
 
+    public RowReaderCompiler(Dialect dialect, RowLayout layout)
+    {
+        this.dialect = dialect;
+        this.layout = layout;
+        this.openRow = dialect.OpenRow(this.reader);
+        this.row = this.openRow == this.reader ? this.reader : Expression.Variable(this.openRow.Type, "row");
+    }
+
     public RowReader<T> Compile<T>()
     {
-        var body = layout.Shape switch
+        var body = this.layout.Shape switch
         {
             RowShape.Entities => this.ReadEntities(),
             RowShape.FirstColumns => this.ReadFirstColumns(),
             _ => this.ReadRow()
         };
+
+        if (this.row != this.reader)
+        {
+            body = Expression.Block([this.row], Expression.Assign(this.row, this.openRow), body);
+        }
 
         return new RowReader<T>(Expression.Lambda<ReadRow<T>>(body, this.reader, this.current).Compile());
     }
@@ -68,7 +89,7 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
 
     private Expression ReadRow()
     {
-        var type = layout.ResultType;
+        var type = this.layout.ResultType;
 
         if (type == typeof(object))
         {
@@ -79,9 +100,9 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
         {
             var count = GetTupleTypes(type).Count();
 
-            return count == layout.Names.Length
+            return count == this.layout.Names.Length
                 ? this.ReadFirstColumns()
-                : throw new InvalidOperationException($"The result has {layout.Names.Length} columns, {type} has {count} values. They are matched by position.");
+                : throw new InvalidOperationException($"The result has {this.layout.Names.Length} columns, {type} has {count} values. They are matched by position.");
         }
 
         return IsValue(type) ? this.ReadFirstColumns() : this.ReadClass(type);
@@ -89,7 +110,7 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
 
     private Expression ReadFirstColumns()
     {
-        var type = layout.ResultType;
+        var type = this.layout.ResultType;
 
         if (!IsTuple(type))
         {
@@ -98,20 +119,20 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
 
         Type[] types = [.. GetTupleTypes(type)];
 
-        return types.Length <= layout.Names.Length
+        return types.Length <= this.layout.Names.Length
             ? CreateTuple(type, [.. types.Select((valueType, ordinal) => this.ReadColumn(ordinal, valueType))])
-            : throw new InvalidOperationException($"The result has {layout.Names.Length} columns, {types.Length} are needed.");
+            : throw new InvalidOperationException($"The result has {this.layout.Names.Length} columns, {types.Length} are needed.");
     }
 
     private Expression ReadEntities()
     {
-        EntityModel[] models = [.. GetTupleTypes(layout.ResultType).Select(EntityModel.For)];
+        EntityModel[] models = [.. GetTupleTypes(this.layout.ResultType).Select(EntityModel.For)];
         var count = models.Sum(model => model.Columns.Count);
 
-        if (count != layout.Names.Length)
+        if (count != this.layout.Names.Length)
         {
             throw new InvalidOperationException(
-                $"The result has {layout.Names.Length} columns, {string.Join(", ", models.Select(model => model.Name))} have {count}. The query has to select all columns of each entity.");
+                $"The result has {this.layout.Names.Length} columns, {string.Join(", ", models.Select(model => model.Name))} have {count}. The query has to select all columns of each entity.");
         }
 
         var entities = new Expression[models.Length];
@@ -124,13 +145,13 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
                 [.. models[i].Columns.Select(column => Expression.Bind(column.Property, this.ReadColumn(ordinal++, column.Property.PropertyType)))]);
         }
 
-        return CreateTuple(layout.ResultType, entities);
+        return CreateTuple(this.layout.ResultType, entities);
     }
 
     private MemberInitExpression ReadClass(Type type)
     {
         var instance = CreateInstance(type);
-        var properties = ResultProperties.Match(type, layout.Names, dialect.Naming);
+        var properties = ResultProperties.Match(type, this.layout.Names, this.dialect.Naming);
         var bindings = new List<MemberBinding>();
 
         for (var i = 0; i < properties.Length; i++)
@@ -157,8 +178,8 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
             typeof(DynamicRow),
             nameof(DynamicRow.Create),
             null,
-            Expression.Constant(layout.Names),
-            Expression.NewArrayInit(typeof(object), layout.Names.Select((_, ordinal) => this.ReadColumn(ordinal, typeof(object)))));
+            Expression.Constant(this.layout.Names),
+            Expression.NewArrayInit(typeof(object), this.layout.Names.Select((_, ordinal) => this.ReadColumn(ordinal, typeof(object)))));
     }
 
     /// <summary>
@@ -171,7 +192,7 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
         return Expression.Block(
             Expression.Assign(this.current, position),
             Expression.Condition(
-                Expression.Call(this.reader, nameof(DbDataReader.IsDBNull), null, position),
+                this.dialect.IsNullValue(this.row, position),
                 Expression.Default(type),
                 this.ReadValue(position, ordinal, type)));
     }
@@ -182,10 +203,10 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
 
         if (valueType != typeof(object) && !IsValue(valueType))
         {
-            throw new InvalidOperationException($"The column '{layout.Names[ordinal]}' can't be read as {type}.");
+            throw new InvalidOperationException($"The column '{this.layout.Names[ordinal]}' can't be read as {type}.");
         }
 
-        var fieldType = layout.GetFieldType(ordinal);
+        var fieldType = this.layout.GetFieldType(ordinal);
         Expression value;
 
         try
@@ -205,12 +226,12 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
 
     private Expression ReadValue(Expression position, Type fieldType, Type valueType)
     {
-        return ValueConversion.Convert(dialect.ReadValue(this.reader, position, fieldType, valueType), valueType);
+        return ValueConversion.Convert(this.dialect.ReadValue(this.row, position, fieldType, valueType), valueType);
     }
 
     private Expression ReadEnum(Expression position, Type fieldType, Type type)
     {
-        var isText = dialect.IsText(this.reader, position, fieldType);
+        var isText = this.dialect.IsText(this.row, position, fieldType);
 
         return isText is ConstantExpression { Value: bool known }
             ? known ? ReadName() : ReadNumber()

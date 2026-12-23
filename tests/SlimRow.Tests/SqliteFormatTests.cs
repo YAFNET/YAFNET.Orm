@@ -237,6 +237,55 @@ public class SqliteFormatTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
+    /// The texts of a file can be UTF-16, their bytes are not those of the known formats then.
+    /// </summary>
+    [Test]
+    public void A_File_With_Another_Encoding()
+    {
+        using var db = new Database(this.Driver.CreateDialect(), "Data Source=:memory:").Open();
+        db.Execute("PRAGMA encoding = 'UTF-16'");
+        db.Execute("CREATE TABLE Texts (Joined TEXT, Name TEXT, ProviderKey BLOB)");
+        db.Execute("INSERT INTO Texts VALUES (@date, @name, @key)", new { date = Date, name = "Ärger 😀", key = Key });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(db.Scalar<string>("PRAGMA encoding"), Does.StartWith("UTF-16"));
+            Assert.That(db.Single<(DateTime, string, Guid)>("SELECT * FROM Texts"), Is.EqualTo((Date, "Ärger 😀", Key)));
+        });
+    }
+
+    /// <summary>
+    /// The type is asked for again in each row and column.
+    /// </summary>
+    [Test]
+    public void The_Type_Of_A_Value_Is_Not_The_One_Before()
+    {
+        const string Sql = "SELECT 1 AS a, '2' AS b, x'03' AS c UNION ALL SELECT 'x', NULL, NULL UNION ALL SELECT NULL, 1.5, x'' UNION ALL SELECT 2.0, 7, NULL";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                this.Db.Select<(string?, string?, byte[]?)>(Sql),
+                Is.EqualTo(new (string?, string?, byte[]?)[] { ("1", "2", [3]), ("x", null, null), (null, "1.5", []), ("2", "7", null) }));
+            Assert.That(
+                this.Db.Select<(object?, object?)>("SELECT 1, NULL UNION ALL SELECT NULL, 'a'"),
+                Is.EqualTo(new (object?, object?)[] { (1L, null), (null, "a") }));
+            Assert.That(
+                () => this.Db.Select<(string?, long)>("SELECT 'a', 1 UNION ALL SELECT 'b', 'c'"),
+                Throws.TypeOf<InvalidCastException>());
+        });
+    }
+
+    [TestCase(15)]
+    [TestCase(17)]
+    public void A_Blob_With_Another_Length_Is_No_Guid(int length)
+    {
+        Assert.That(
+            () => this.Db.Scalar<Guid>("SELECT @bytes", new { bytes = new byte[length] }),
+            Throws.TypeOf<InvalidCastException>().With.Message.Contains($"{length} bytes"));
+    }
+
+    /// <summary>
     /// In SQLite each value has its own type, also in one column.
     /// </summary>
     [Test]

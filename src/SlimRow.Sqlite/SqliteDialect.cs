@@ -66,49 +66,61 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
         return connection is DriverConnection;
     }
 
+    /// <inheritdoc />
+    protected override Expression OpenRow(Expression reader)
+    {
+        return Expression.New(typeof(SqliteRow).GetConstructor([typeof(DbDataReader)])!, reader);
+    }
+
+    /// <inheritdoc />
+    protected override Expression IsNullValue(Expression row, Expression ordinal)
+    {
+        return Call(nameof(SqliteRow.IsNull), row, ordinal);
+    }
+
     /// <summary>
     /// Gets the expression that reads a value by the type it is stored with.
     /// </summary>
-    /// <param name="reader">The expression of the reader.</param>
+    /// <param name="row">The expression of the row.</param>
     /// <param name="ordinal">The expression of the position of the column.</param>
     /// <param name="fieldType">Not used, the type of a column is not reliable.</param>
     /// <param name="valueType">The wanted type.</param>
     /// <returns>The expression.</returns>
-    protected override Expression ReadValue(Expression reader, Expression ordinal, Type fieldType, Type valueType)
+    protected override Expression ReadValue(Expression row, Expression ordinal, Type fieldType, Type valueType)
     {
         if (valueType == typeof(Guid))
         {
-            return Call(nameof(SqliteValueReader.ReadGuid), reader, ordinal);
+            return Call(nameof(SqliteRow.ReadGuid), row, ordinal);
         }
 
         if (valueType == typeof(byte[]))
         {
-            return Call(nameof(SqliteValueReader.ReadBytes), reader, ordinal);
+            return Call(nameof(SqliteRow.ReadBytes), row, ordinal);
         }
 
         if (valueType == typeof(DateTimeOffset))
         {
-            return Call(nameof(SqliteValueReader.ReadDate), reader, ordinal);
+            return Call(nameof(SqliteRow.ReadDate), row, ordinal);
         }
 
         var method = Type.GetTypeCode(valueType) switch
         {
-            TypeCode.Boolean => nameof(SqliteValueReader.ReadBoolean),
-            TypeCode.DateTime => nameof(SqliteValueReader.ReadDate),
-            TypeCode.Decimal => nameof(SqliteValueReader.ReadDecimal),
-            TypeCode.Double or TypeCode.Single => nameof(SqliteValueReader.ReadReal),
-            TypeCode.String or TypeCode.Char => nameof(SqliteValueReader.ReadText),
-            TypeCode.Object => nameof(SqliteValueReader.ReadObject),
-            _ => nameof(SqliteValueReader.ReadInteger)
+            TypeCode.Boolean => nameof(SqliteRow.ReadBoolean),
+            TypeCode.DateTime => nameof(SqliteRow.ReadDate),
+            TypeCode.Decimal => nameof(SqliteRow.ReadDecimal),
+            TypeCode.Double or TypeCode.Single => nameof(SqliteRow.ReadReal),
+            TypeCode.String or TypeCode.Char => nameof(SqliteRow.ReadText),
+            TypeCode.Object => nameof(SqliteRow.ReadObject),
+            _ => nameof(SqliteRow.ReadInteger)
         };
 
-        return Call(method, reader, ordinal);
+        return Call(method, row, ordinal);
     }
 
     /// <inheritdoc />
-    protected override Expression IsText(Expression reader, Expression ordinal, Type fieldType)
+    protected override Expression IsText(Expression row, Expression ordinal, Type fieldType)
     {
-        return Call(nameof(SqliteValueReader.IsText), reader, ordinal);
+        return Expression.Property(row, nameof(SqliteRow.IsText));
     }
 
     /// <inheritdoc />
@@ -214,8 +226,8 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
         return this.FormatBytes(value.ToByteArray());
     }
 
-    private static MethodCallExpression Call(string method, Expression reader, Expression ordinal)
+    private static MethodCallExpression Call(string method, Expression row, Expression ordinal)
     {
-        return Expression.Call(typeof(SqliteValueReader), method, null, reader, ordinal);
+        return Expression.Call(row, method, null, ordinal);
     }
 }

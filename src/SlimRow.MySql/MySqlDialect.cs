@@ -91,16 +91,16 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     /// every number but 0, the other ones are only known with the option TreatTinyAsBoolean=False. A date is in UTC, whatever kind the
     /// option DateTimeKind gives it; with the option AllowZeroDateTime it has a type of its own.
     /// </summary>
-    /// <param name="reader">The expression of the reader.</param>
+    /// <param name="row">The expression of the row.</param>
     /// <param name="ordinal">The expression of the position of the column.</param>
     /// <param name="fieldType">The type the driver reports for the column.</param>
     /// <param name="valueType">The wanted type.</param>
     /// <returns>The expression.</returns>
-    protected override Expression ReadValue(Expression reader, Expression ordinal, Type fieldType, Type valueType)
+    protected override Expression ReadValue(Expression row, Expression ordinal, Type fieldType, Type valueType)
     {
         if (fieldType == typeof(bool) && valueType != typeof(bool) && valueType != typeof(object))
         {
-            return base.ReadValue(reader, ordinal, typeof(byte), valueType);
+            return base.ReadValue(row, ordinal, typeof(byte), valueType);
         }
 
         return fieldType == typeof(DateTime) || fieldType == typeof(MySqlDateTime)
@@ -108,9 +108,9 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
                 typeof(DateTime),
                 nameof(DateTime.SpecifyKind),
                 null,
-                Expression.Call(reader, nameof(DbDataReader.GetDateTime), null, ordinal),
+                Expression.Call(row, nameof(DbDataReader.GetDateTime), null, ordinal),
                 Expression.Constant(DateTimeKind.Utc))
-            : base.ReadValue(reader, ordinal, fieldType, valueType);
+            : base.ReadValue(row, ordinal, fieldType, valueType);
     }
 
     /// <inheritdoc />

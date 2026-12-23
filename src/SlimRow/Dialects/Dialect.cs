@@ -440,26 +440,48 @@ public abstract class Dialect
     }
 
     /// <summary>
-    /// Gets the expression that reads a value that is not NULL. It is compiled into the row reader.
+    /// Gets the expression of the object the values of a row are read from. It is evaluated once for each row, the result is given to
+    /// <see cref="IsNullValue"/>, <see cref="ReadValue"/> and <see cref="IsText"/>.
     /// </summary>
     /// <param name="reader">The expression of the <see cref="DbDataReader"/>.</param>
+    /// <returns>The expression, the reader itself if the dialect needs nothing else.</returns>
+    protected internal virtual Expression OpenRow(Expression reader)
+    {
+        return reader;
+    }
+
+    /// <summary>
+    /// Gets the expression that says if a value is NULL. It is evaluated once for each value, before the value is read.
+    /// </summary>
+    /// <param name="row">The expression of <see cref="OpenRow"/>.</param>
+    /// <param name="ordinal">The expression of the position of the column.</param>
+    /// <returns>An expression of the type bool.</returns>
+    protected internal virtual Expression IsNullValue(Expression row, Expression ordinal)
+    {
+        return Expression.Call(row, nameof(DbDataReader.IsDBNull), null, ordinal);
+    }
+
+    /// <summary>
+    /// Gets the expression that reads a value that is not NULL. It is compiled into the row reader.
+    /// </summary>
+    /// <param name="row">The expression of <see cref="OpenRow"/>.</param>
     /// <param name="ordinal">The expression of the position of the column.</param>
     /// <param name="fieldType">The type the driver reports for the column, or object if <see cref="HasFixedColumnTypes"/> is false.</param>
     /// <param name="valueType">The wanted type: not nullable and no enum, or object for any type.</param>
     /// <returns>The expression. If it has another type than the wanted one, the value is converted afterwards.</returns>
-    protected internal virtual Expression ReadValue(Expression reader, Expression ordinal, Type fieldType, Type valueType)
+    protected internal virtual Expression ReadValue(Expression row, Expression ordinal, Type fieldType, Type valueType)
     {
-        return ColumnGetter.Read(reader, ordinal, fieldType);
+        return ColumnGetter.Read(row, ordinal, fieldType);
     }
 
     /// <summary>
     /// Gets the expression that says if a value that is not NULL is a text. An enum is read by its name then.
     /// </summary>
-    /// <param name="reader">The expression of the <see cref="DbDataReader"/>.</param>
+    /// <param name="row">The expression of <see cref="OpenRow"/>.</param>
     /// <param name="ordinal">The expression of the position of the column.</param>
     /// <param name="fieldType">The type the driver reports for the column, or object if <see cref="HasFixedColumnTypes"/> is false.</param>
     /// <returns>An expression of the type bool.</returns>
-    protected internal virtual Expression IsText(Expression reader, Expression ordinal, Type fieldType)
+    protected internal virtual Expression IsText(Expression row, Expression ordinal, Type fieldType)
     {
         return Expression.Constant(fieldType == typeof(string));
     }
