@@ -311,7 +311,7 @@ public sealed partial class Query<T>
         return this.AddWhere(this.Translate(condition).ToCondition(), isOr);
     }
 
-    private Query<T> AddWhere(Operand condition, bool isOr)
+    internal Query<T> AddWhere(Operand condition, bool isOr)
     {
         this.EnsureNoUnion();
 

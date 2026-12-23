@@ -223,7 +223,7 @@ public sealed partial class Query<T>
         return this.SetSelect(columns, true);
     }
 
-    private Query<T> SetSelect(LambdaExpression columns, bool isDistinct)
+    internal Query<T> SetSelect(LambdaExpression columns, bool isDistinct)
     {
         this.EnsureNoUnion();
         var translator = this.Translate(columns);
