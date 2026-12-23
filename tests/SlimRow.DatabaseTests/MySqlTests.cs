@@ -214,6 +214,30 @@ public class MySqlTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
+    /// The fraction of a second is also cut off from a date that is only compared. A stored date is equal to itself, and only &lt;= finds a row of the
+    /// current second.
+    /// </summary>
+    [Test]
+    public void Dates_In_Conditions_Have_No_Fraction()
+    {
+        var saved = Start.AddMilliseconds(300);
+        var now = Start.AddMilliseconds(700);
+        this.Db.Insert(new User { Name = "a", Joined = saved });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Single<User>()!.Joined, Is.EqualTo(Start));
+            Assert.That(this.Db.Exists<User>(x => x.Joined == saved), Is.True);
+            Assert.That(this.Db.Exists<User>(x => x.Joined < now), Is.False);
+            Assert.That(this.Db.Exists<User>(x => x.Joined <= now), Is.True);
+            Assert.That(this.Db.Exists<User>(x => x.Joined < now.AddSeconds(1)), Is.True);
+            Assert.That(this.Db.Column<int>(this.Db.From<User>().Where(x => x.Joined < now).Select(x => x.ID).ToInlineSql()), Is.Empty);
+            Assert.That(this.Db.Column<int>(this.Db.From<User>().Where(x => x.Joined <= now).Select(x => x.ID).ToInlineSql()), Has.Count.EqualTo(1));
+            Assert.That(this.Db.Column<int>("SELECT UserID FROM yaf_User WHERE Joined < @now", new { now }), Is.Empty);
+        });
+    }
+
+    /// <summary>
     /// The driver doubles the backslash of a parameter, unless the option says that the server takes it literally.
     /// </summary>
     [Test]

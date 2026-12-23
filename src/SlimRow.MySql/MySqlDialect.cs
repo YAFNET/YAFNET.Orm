@@ -16,6 +16,10 @@ namespace SlimRow.MySql;
 /// <summary>
 /// The SQL of MySQL and MariaDB.
 /// </summary>
+/// <remarks>
+/// The type datetime has no fraction of a second. It is cut off from every date, also from one that is only compared: a saved date and the same date in a
+/// condition are equal. So a condition "before now" has to use &lt;=, with &lt; it does not find a row of the current second.
+/// </remarks>
 /// <param name="options">The options, or null for the defaults.</param>
 public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(options)
 {
@@ -193,7 +197,7 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
 
     /// <summary>
     /// Converts a value for the driver. The type datetime has no fraction of a second: MySQL rounds it, MariaDB cuts it off. Without
-    /// the fraction both store the same, and a stored date is found again. It has no kind, because the driver rejects the ones that do not fit
+    /// the fraction both store the same, and a stored date is found again. This is also done for a date that is only compared. It has no kind, because the driver rejects the ones that do not fit
     /// to the option DateTimeKind. A GUID is text.
     /// </summary>
     /// <param name="value">The value.</param>
