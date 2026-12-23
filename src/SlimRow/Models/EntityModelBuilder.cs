@@ -57,7 +57,7 @@ internal static class EntityModelBuilder
     /// <summary>
     /// Gets the public properties, those of the base classes first. An override keeps the place of the property it overrides.
     /// </summary>
-    private static List<PropertyInfo> FindProperties(Type type)
+    public static List<PropertyInfo> FindProperties(Type type)
     {
         var hierarchy = new Stack<Type>();
 

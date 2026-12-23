@@ -50,7 +50,7 @@ internal static class ValueNormalizer
         return value is int or long or short or byte or sbyte or ushort or uint or ulong or Enum;
     }
 
-    private static DateTime ToUtc(DateTime date)
+    public static DateTime ToUtc(DateTime date)
     {
         return date.Kind switch
         {

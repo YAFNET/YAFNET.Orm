@@ -4,12 +4,14 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Text;
 
 using SlimRow.Expressions;
 using SlimRow.Models;
+using SlimRow.Reading;
 using SlimRow.Text;
 
 namespace SlimRow;
@@ -54,6 +56,11 @@ public abstract class Dialect
     /// Gets the SQL for the current time in UTC.
     /// </summary>
     public abstract string UtcNow { get; }
+
+    /// <summary>
+    /// Gets the compiled row readers. They depend on the names of the naming strategy, so they belong to the dialect.
+    /// </summary>
+    internal RowReaderCache RowReaders { get; } = new();
 
     /// <summary>
     /// Gets the largest number of rows of one INSERT.
@@ -306,6 +313,69 @@ public abstract class Dialect
     /// <param name="column">The quoted name of the generated column.</param>
     /// <returns>The SQL.</returns>
     protected internal abstract SqlFragment ReturnIdentity(SqlFragment insert, string column);
+
+    /// <summary>
+    /// Gets a value indicating whether a column of a result has the same type in every row. If not, the type is not part of the key for
+    /// the cached row readers and must not be used by <see cref="ReadValue"/>.
+    /// </summary>
+    protected internal virtual bool HasFixedColumnTypes => true;
+
+    /// <summary>
+    /// Creates a connection of the driver. It is not opened.
+    /// </summary>
+    /// <param name="connectionString">The connection string.</param>
+    /// <returns>The connection.</returns>
+    /// <exception cref="NotSupportedException">The dialect only knows the SQL and has no driver.</exception>
+    protected internal virtual DbConnection CreateConnection(string connectionString)
+    {
+        throw new NotSupportedException($"The dialect {this.GetType().Name} has no driver that opens connections. Use Database.Wrap with an open connection.");
+    }
+
+    /// <summary>
+    /// Checks if a connection belongs to the driver of the dialect.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <returns>True if the dialect can work with it.</returns>
+    protected internal virtual bool IsSupported(DbConnection connection)
+    {
+        return true;
+    }
+
+    /// <summary>
+    /// Sets the name and the value of a parameter.
+    /// </summary>
+    /// <param name="parameter">The new parameter of the driver.</param>
+    /// <param name="value">The name, the value as <see cref="ToParameterValue"/> returned it, and the type it had before.</param>
+    protected internal virtual void SetParameter(DbParameter parameter, SqlParameterValue value)
+    {
+        Guard.NotNull(parameter, nameof(parameter)).ParameterName = Guard.NotNull(value, nameof(value)).Name;
+        parameter.Value = value.Value ?? DBNull.Value;
+    }
+
+    /// <summary>
+    /// Gets the expression that reads a value that is not NULL. It is compiled into the row reader.
+    /// </summary>
+    /// <param name="reader">The expression of the <see cref="DbDataReader"/>.</param>
+    /// <param name="ordinal">The expression of the position of the column.</param>
+    /// <param name="fieldType">The type the driver reports for the column, or object if <see cref="HasFixedColumnTypes"/> is false.</param>
+    /// <param name="valueType">The wanted type: not nullable and no enum, or object for any type.</param>
+    /// <returns>The expression. If it has another type than the wanted one, the value is converted afterwards.</returns>
+    protected internal virtual Expression ReadValue(Expression reader, Expression ordinal, Type fieldType, Type valueType)
+    {
+        return ColumnGetter.Read(reader, ordinal, fieldType);
+    }
+
+    /// <summary>
+    /// Gets the expression that says if a value that is not NULL is a text. An enum is read by its name then.
+    /// </summary>
+    /// <param name="reader">The expression of the <see cref="DbDataReader"/>.</param>
+    /// <param name="ordinal">The expression of the position of the column.</param>
+    /// <param name="fieldType">The type the driver reports for the column, or object if <see cref="HasFixedColumnTypes"/> is false.</param>
+    /// <returns>An expression of the type bool.</returns>
+    protected internal virtual Expression IsText(Expression reader, Expression ordinal, Type fieldType)
+    {
+        return Expression.Constant(fieldType == typeof(string));
+    }
 
     /// <summary>
     /// Gets the SQL for two texts behind each other.
