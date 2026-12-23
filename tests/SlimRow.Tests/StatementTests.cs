@@ -191,7 +191,11 @@ public class StatementTests
         Check.Sql(d => new StatementBuilder(d).DeleteByIds<User>(new[] { 5, 6 }).Text, "DELETE FROM [dbo].[yaf_User] WHERE [UserID] IN (@p0, @p1)");
         Check.Sql(d => new StatementBuilder(d).DeleteByIds<User>(new List<int>()).Text, "DELETE FROM [dbo].[yaf_User] WHERE 1 = 0");
 
-        Assert.That(() => new StatementBuilder(Check.Sqlite).DeleteById<UserForum>(5), Throws.InvalidOperationException);
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => new StatementBuilder(Check.Sqlite).DeleteById<UserForum>(5), Throws.InvalidOperationException);
+            Assert.That(() => new StatementBuilder(Check.Sqlite).DeleteByIds<User>(new int?[] { 1, null }), Throws.ArgumentException.With.Message.Contains("UserID"));
+        });
     }
 
     public class OnlyKey

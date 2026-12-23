@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 
 using SlimRow.Models;
 
@@ -31,6 +33,24 @@ internal static class SqlArguments
             }
 
             return result;
+        }
+
+        if (parameters is IDictionary dictionary)
+        {
+            foreach (DictionaryEntry entry in dictionary)
+            {
+                var name = entry.Key as string ?? throw new ArgumentException("The keys of the parameters have to be strings.", nameof(parameters));
+                Add(result, name.TrimStart('@'), entry.Value, entry.Value?.GetType() ?? typeof(object));
+            }
+
+            return result;
+        }
+
+        if (parameters is string or CancellationToken or IEnumerable || ValueNormalizer.IsSupported(parameters.GetType()))
+        {
+            throw new ArgumentException(
+                $"The parameters of a SQL text are an object with a property for each name, or a dictionary, not a {parameters.GetType().Name}.",
+                nameof(parameters));
         }
 
         foreach (var property in Properties.GetOrAdd(parameters.GetType(), FindProperties))

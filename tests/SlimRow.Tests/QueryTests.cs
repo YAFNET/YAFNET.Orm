@@ -341,6 +341,36 @@ public class QueryTests
         Assert.That(statement.Text, Does.Contain("\"b\".\"ForumID\" AS \"c3\", \"b\".\"ParentID\" AS \"c4\", \"b\".\"Name\" AS \"c5\""));
     }
 
+    [Test]
+    public void Parameters_Of_A_Text_Are_Not_A_Single_Value()
+    {
+        object[] values = [5, "a", new[] { 1, 2 }, Guid.Empty, default(System.Threading.CancellationToken)];
+
+        Assert.Multiple(() =>
+        {
+            foreach (var value in values)
+            {
+                Assert.That(() => Check.Sqlite.From<User>().Where("1 = @p", value), Throws.ArgumentException, value.ToString());
+            }
+        });
+    }
+
+    [Test]
+    public void Parameters_Of_A_Text_From_Dictionaries()
+    {
+        object[] dictionaries =
+        [
+            new Dictionary<string, object?> { ["p"] = 5 },
+            new Dictionary<string, int> { ["@p"] = 5 },
+            new System.Collections.Hashtable { ["P"] = 5 }
+        ];
+
+        foreach (var dictionary in dictionaries)
+        {
+            Assert.That(Check.Values(Check.Sqlite.From<User>().Where("1 = @p", dictionary).ToSql()), Is.EqualTo(new[] { 5 }));
+        }
+    }
+
     public class NoKey
     {
         public string? Name { get; set; }

@@ -153,9 +153,8 @@ public sealed class StatementBuilder(Dialect dialect)
     {
         Guard.NotNull(id, nameof(id));
         var model = EntityModel.For<T>();
-        var key = GetSingleKey(model);
 
-        return this.Delete(model, SqlFragment.Of(" WHERE ", this.dialect.QuoteColumn(key), " = ", ToParameter(key, id)));
+        return this.Delete(model, SqlFragment.Of(" WHERE ", KeyCondition.Match(this.dialect, KeyCondition.GetSingleKey(model), id)));
     }
 
     /// <summary>
@@ -168,18 +167,9 @@ public sealed class StatementBuilder(Dialect dialect)
     {
         Guard.NotNull(ids, nameof(ids));
         var model = EntityModel.For<T>();
-        var key = GetSingleKey(model);
+        var key = KeyCondition.GetSingleKey(model);
 
-        SqlFragment[] values =
-        [
-            .. ids.Cast<object>().Select(id => new ParameterFragment(key.ToStoredValue(id), id.GetType(), isListItem: true))
-        ];
-
-        return this.Delete(
-            model,
-            values.Length == 0
-                ? " WHERE 1 = 0"
-                : SqlFragment.Of(" WHERE ", this.dialect.QuoteColumn(key), " IN (", new CompositeFragment(values, ", "), ")"));
+        return this.Delete(model, SqlFragment.Of(" WHERE ", KeyCondition.MatchAny(this.dialect, key, ids)));
     }
 
     /// <summary>
@@ -192,23 +182,11 @@ public sealed class StatementBuilder(Dialect dialect)
         return this.Delete(EntityModel.For<T>(), string.Empty);
     }
 
-    private static ParameterFragment ToParameter(ColumnModel column, object? value)
-    {
-        return new ParameterFragment(value, column.IsEnumText ? typeof(string) : column.ValueType);
-    }
-
     private static SqlFragment ToRow(EntityModel model, object entity)
     {
-        SqlFragment[] values = [.. model.InsertColumns.Select(column => ToParameter(column, column.GetValue(entity)))];
+        SqlFragment[] values = [.. model.InsertColumns.Select(column => KeyCondition.ToParameter(column, column.GetValue(entity)))];
 
         return SqlFragment.Of("(", new CompositeFragment(values, ", "), ")");
-    }
-
-    private static ColumnModel GetSingleKey(EntityModel model)
-    {
-        return model.PrimaryKey.Count == 1
-            ? model.PrimaryKey[0]
-            : throw new InvalidOperationException($"{model.Name} has a primary key with {model.PrimaryKey.Count} columns, one is needed.");
     }
 
     private IEnumerable<SqlStatement> BulkInsert<T>(EntityModel model, IEnumerable<T> entities)
@@ -242,19 +220,7 @@ public sealed class StatementBuilder(Dialect dialect)
 
     private SqlFragment MatchKey(EntityModel model, object entity)
     {
-        if (model.PrimaryKey.Count == 0)
-        {
-            throw new InvalidOperationException($"{model.Name} has no primary key.");
-        }
-
-        return SqlFragment.Of(
-            " WHERE ",
-            new CompositeFragment([.. model.PrimaryKey.Select(column => this.Assign(column, entity))], " AND "));
-    }
-
-    private SqlFragment Assign(ColumnModel column, object entity)
-    {
-        return SqlFragment.Of(this.dialect.QuoteColumn(column), " = ", ToParameter(column, column.GetValue(entity)));
+        return SqlFragment.Of(" WHERE ", KeyCondition.MatchEntity(this.dialect, model, entity));
     }
 
     private SqlFragment ToAddition(ColumnModel column, Expression value, ExpressionTranslator translator)
@@ -276,7 +242,7 @@ public sealed class StatementBuilder(Dialect dialect)
     {
         return model.UpdateColumns.Count == 0
             ? null
-            : this.Update(model, [.. model.UpdateColumns.Select(column => this.Assign(column, entity))], where);
+            : this.Update(model, [.. model.UpdateColumns.Select(column => KeyCondition.Match(this.dialect, column, column.GetValue(entity)))], where);
     }
 
     private SqlStatement Update<T>(
