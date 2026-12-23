@@ -1,0 +1,278 @@
+// Copyright (c) Ingo Herbote
+// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: Apache-2.0
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+using NUnit.Framework;
+
+namespace SlimRow.Tests;
+
+/// <summary>
+/// The writing methods, each one synchronous and asynchronous.
+/// </summary>
+[TestFixtureSource(typeof(Driver), nameof(Driver.Fixtures))]
+public class WritingTests(Driver driver) : DatabaseTest(driver)
+{
+    [Test]
+    public async Task Insert_Returns_The_Key_Or_The_Number_Of_Rows()
+    {
+        var user = NewUser("a");
+        var results = new[]
+        {
+            this.Db.Insert(user),
+            await this.Db.InsertAsync(user),
+            this.Db.Insert(user, true),
+            await this.Db.InsertAsync(user, true),
+            this.Db.Insert(new UserForum { UserID = 1, ForumID = 2 }, true)
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(results, Is.EqualTo(new long[] { 1, 1, 3, 4, 1 }));
+            Assert.That(user.ID, Is.Zero, "the entity is not changed");
+            Assert.That(this.Commands, Has.Count.EqualTo(5), "one statement each, nothing is read before");
+        });
+    }
+
+    [Test]
+    public async Task InsertAll_And_BulkInsert()
+    {
+        var users = SampleData.CreateUsers();
+
+        var counts = new[]
+        {
+            this.Db.InsertAll(users),
+            await this.Db.InsertAllAsync(users),
+            this.Db.BulkInsert(users),
+            await this.Db.BulkInsertAsync(users),
+            this.Db.InsertAll(new List<User>()),
+            this.Db.BulkInsert(new List<User>())
+        };
+
+        var rows = this.Db.Select<User>();
+
+        for (var i = 0; i < rows.Count; i++)
+        {
+            Assert.That(rows[i].ID, Is.EqualTo(i + 1));
+            rows[i].ID = (i % 40) + 1;
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(counts, Is.EqualTo(new[] { 40, 40, 40, 40, 0, 0 }));
+            Assert.That(rows, Is.EqualTo(users.Concat(users).Concat(users).Concat(users)).UsingPropertiesComparer());
+            Assert.That(this.Db.CurrentTransaction, Is.Null);
+        });
+    }
+
+    [Test]
+    public void BulkInsert_Is_Split_And_Takes_Back_Everything_On_An_Error()
+    {
+        var roles = Enumerable.Range(0, 1000).Select(i => new Role { Id = new Guid(i, 0, 0, new byte[8]) }).ToList();
+
+        Assert.That(this.Db.BulkInsert(roles), Is.EqualTo(1000));
+        Assert.That(this.Commands, Has.Count.EqualTo(7));
+
+        this.Db.DeleteAll<Role>();
+        roles.Add(roles[0]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => this.Db.BulkInsert(roles), Throws.Exception);
+            Assert.That(() => this.Db.InsertAll(roles), Throws.Exception);
+            Assert.That(async () => await this.Db.BulkInsertAsync(roles), Throws.Exception);
+            Assert.That(async () => await this.Db.InsertAllAsync(roles), Throws.Exception);
+            Assert.That(this.Db.Count<Role>(), Is.Zero);
+            Assert.That(this.Db.CurrentTransaction, Is.Null);
+        });
+    }
+
+    [Test]
+    public async Task Update()
+    {
+        var users = this.AddUsers();
+        users[0].Name = "changed";
+        users[1].LastVisit = null;
+
+        var first = this.Db.Update(users[0]);
+        var second = await this.Db.UpdateAsync(users[1]);
+        var none = this.Db.Update(new User { ID = 99, Name = "x" });
+        var many = this.Db.Update(new Forum { Name = "x" }, x => x.ID > 0) + await this.Db.UpdateAsync(new Forum { Name = "x" }, x => x.ID > 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((first, second, none, many), Is.EqualTo((1, 1, 0, 0)));
+            Assert.That(this.Db.Select<User>(), Is.EqualTo(users).UsingPropertiesComparer());
+        });
+    }
+
+    [Test]
+    public void Update_And_Delete_Use_The_Whole_Key()
+    {
+        this.Db.InsertAll([new UserForum { UserID = 1, ForumID = 1 }, new UserForum { UserID = 1, ForumID = 2 }, new UserForum { UserID = 2, ForumID = 2 }]);
+
+        var updated = this.Db.Update(new UserForum { UserID = 1, ForumID = 2, AccessMaskID = 5 });
+        var deleted = this.Db.Delete(new UserForum { UserID = 1, ForumID = 1 });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((updated, deleted), Is.EqualTo((1, 1)));
+            Assert.That(
+                this.Db.Select<(int, int, int)>(this.Db.From<UserForum>().OrderBy(x => x.UserID)),
+                Is.EqualTo(new[] { (1, 2, 5), (2, 2, 0) }));
+        });
+    }
+
+    [Test]
+    public async Task Nothing_To_Update_Runs_No_Statement()
+    {
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            Assert.That(this.Db.Update(new UserRole { UserID = 1, RoleID = 2 }), Is.Zero);
+            Assert.That(await this.Db.UpdateAsync(new UserRole { UserID = 1, RoleID = 2 }), Is.Zero);
+            transaction.Commit();
+        }
+
+        Assert.That(this.Commands, Is.Empty);
+        Assert.That(this.Db.CurrentTransaction, Is.Null);
+    }
+
+    [Test]
+    public async Task UpdateOnly()
+    {
+        this.AddUsers();
+        this.Db.UpdateOnly(() => new User { Email = "new", Flags = 0, RankID = null }, x => x.ID == 5);
+        await this.Db.UpdateOnlyAsync(() => new User { Email = "async", Level = Level.Moderator }, x => x.ID == 6);
+        var changed = this.Db.SelectByIds<User>(new[] { 5, 6 }).OrderBy(x => x.ID).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((changed[0].Email, changed[0].Flags, changed[0].RankID, changed[0].Name), Is.EqualTo(("new", 0, (int?)null, "User5")));
+            Assert.That((changed[1].Email, changed[1].Level, changed[1].RankID), Is.EqualTo(("async", Level.Moderator, (int?)2)));
+            Assert.That(this.Db.UpdateOnly(() => new User { BoardID = 9 }), Is.EqualTo(40), "no condition is all rows");
+            Assert.That(this.Db.UpdateOnly(() => new User { BoardID = 9 }, null), Is.EqualTo(40));
+        });
+    }
+
+    [Test]
+    public async Task UpdateAdd_And_The_Command_Callback()
+    {
+        this.AddTopics();
+        var timeouts = new List<int>();
+
+        this.Db.UpdateAdd(() => new Topic { Views = 1, PollID = 1 }, x => x.ID <= 2, command => timeouts.Add(command.CommandTimeout = 77));
+        await this.Db.UpdateAddAsync(() => new Topic { Views = -2 }, x => x.ID == 1, command => timeouts.Add(command.Parameters.Count));
+        this.Db.UpdateOnly(() => new Topic { Flags = 3 }, null, command => timeouts.Add(1));
+        await this.Db.UpdateOnlyAsync(() => new Topic { Flags = 3 }, null, command => timeouts.Add(2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(timeouts, Is.EqualTo(new[] { 77, 2, 1, 2 }));
+            Assert.That(this.Db.Select<(int, int?)>(this.Db.From<Topic>().Select(x => new { x.Views, x.PollID })), Is.EqualTo(new[] { (4, (int?)null), (8, 4), (0, null) }));
+        });
+    }
+
+    [Test]
+    public async Task Upsert_With_Condition()
+    {
+        this.AddUsers();
+        var user = NewUser("upsert");
+
+        var updated = this.Db.Upsert(user, x => x.ID == 3);
+        Assert.That(this.Commands, Has.Count.EqualTo(1));
+        Assert.That(await this.Db.UpsertAsync(user, x => x.ID == 4), Is.False);
+        this.Commands.Clear();
+
+        var inserted = this.Db.Upsert(user, x => x.Name == "nobody");
+        Assert.That(this.Commands, Has.Count.EqualTo(2), "an UPDATE and an INSERT");
+        Assert.That(await this.Db.UpsertAsync(user, x => x.Name == "nobody"), Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((updated, inserted), Is.EqualTo((false, true)));
+            Assert.That(this.Db.Column<int>(this.Db.From<User>().Where(x => x.Name == "upsert").Select(x => x.ID)), Is.EqualTo(new[] { 3, 4, 41, 42 }));
+        });
+    }
+
+    [Test]
+    public async Task Upsert_By_The_Key()
+    {
+        var user = NewUser("new");
+        Assert.That(this.Db.Upsert(user), Is.True);
+        Assert.That(this.Commands, Has.Count.EqualTo(1), "a new row needs only the INSERT");
+        user.ID = 1;
+        user.Name = "changed";
+        Assert.That(await this.Db.UpsertAsync(user), Is.False);
+        this.Commands.Clear();
+
+        var access = new UserForum { UserID = 1, ForumID = 1, AccessMaskID = 1 };
+        Assert.That(this.Db.Upsert(access), Is.True);
+        Assert.That(this.Db.Upsert(new UserForum { UserID = 1, ForumID = 2, AccessMaskID = 2 }), Is.True);
+        access.AccessMaskID = 7;
+        Assert.That(this.Db.Upsert(access), Is.False);
+        Assert.That(this.Commands, Has.Count.EqualTo(5));
+
+        // a class with only key columns has nothing to update
+        Assert.That(this.Db.Upsert(new UserRole { UserID = 1, RoleID = 1 }), Is.True);
+        Assert.That(this.Db.Upsert(new UserRole { UserID = 1, RoleID = 1 }), Is.False);
+        Assert.That(await this.Db.UpsertAsync(new UserRole { UserID = 1, RoleID = 1 }, x => x.RoleID == 1), Is.False);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Single<User>()!.Name, Is.EqualTo("changed"));
+            Assert.That(this.Db.Column<int>("SELECT AccessMaskID FROM yaf_UserForum ORDER BY ForumID"), Is.EqualTo(new[] { 7, 2 }));
+            Assert.That(this.Db.Count<UserRole>(), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public async Task Delete()
+    {
+        var users = this.AddUsers();
+
+        var counts = new[]
+        {
+            this.Db.Delete<User>(x => x.ID == 1),
+            await this.Db.DeleteAsync<User>(x => x.ID == 2 || x.ID == 99),
+            this.Db.Delete(users[2]),
+            await this.Db.DeleteAsync(users[3]),
+            this.Db.DeleteById<User>(5),
+            await this.Db.DeleteByIdAsync<User>(5),
+            this.Db.DeleteByIds<User>(new[] { 6, 7, 99 }),
+            await this.Db.DeleteByIdsAsync<User>(Enumerable.Range(1, 8)),
+            this.Db.DeleteByIds<User>(new int[0]),
+            this.Db.DeleteAll<User>(),
+            await this.Db.DeleteAllAsync<User>()
+        };
+
+        Assert.That(counts, Is.EqualTo(new[] { 1, 1, 1, 1, 1, 0, 2, 1, 0, 32, 0 }));
+
+        this.AddUsers();
+        System.Linq.Expressions.Expression<Func<User, bool>>? all = null;
+        Assert.That(this.Db.Delete(all), Is.EqualTo(40), "null is all rows");
+    }
+
+    [Test]
+    public async Task Execute()
+    {
+        this.AddUsers();
+
+        var count = this.Db.Execute("UPDATE yaf_User SET Name = @name WHERE UserID < @id", new { id = 4, name = "it's @id" });
+        var asyncCount = await this.Db.ExecuteAsync("UPDATE yaf_User SET Email = @value WHERE UserID < 3", new { value = DBNull.Value });
+        var level = this.Db.Execute("UPDATE yaf_User SET Rights = @rights WHERE UserID = 1", new { rights = UserFlags.Guest });
+        var asyncLevel = await this.Db.ExecuteAsync("UPDATE yaf_User SET Rights = @rights WHERE UserID = 2", new { rights = UserFlags.Host });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((count, asyncCount, level, asyncLevel), Is.EqualTo((3, 2, 1, 1)));
+            Assert.That(this.Db.SingleById<User>(3)!.Name, Is.EqualTo("it's @id"));
+            Assert.That(this.Db.Column<string>("SELECT Email FROM yaf_User WHERE UserID < 4"), Is.EqualTo(new[] { null, null, "3@example.com" }));
+            Assert.That(this.Db.Column<UserFlags>("SELECT Rights FROM yaf_User WHERE UserID < 3"), Is.EqualTo(new[] { UserFlags.Guest, UserFlags.Host }));
+            Assert.That(this.Db.Execute("DROP TABLE yaf_Duel"), Is.Zero.Or.Positive);
+        });
+    }
+}

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 
-using Microsoft.Data.Sqlite;
+using System.Data.SQLite;
 
 namespace SlimRow.Tests;
 
@@ -16,24 +16,12 @@ namespace SlimRow.Tests;
 /// </summary>
 internal sealed class SqliteDatabase : IDisposable
 {
-    private readonly SqliteConnection connection = new("Data Source=:memory:;Foreign Keys=False");
+    private readonly SQLiteConnection connection = new("Data Source=:memory:;Foreign Keys=False");
 
     public SqliteDatabase()
     {
         this.connection.Open();
-        this.Execute("""
-            CREATE TABLE "yaf_User" ("UserID" INTEGER PRIMARY KEY AUTOINCREMENT, "BoardID" INTEGER NOT NULL, "Name" NVARCHAR(255) NOT NULL,
-              "Email" NVARCHAR(255), "Flags" INTEGER NOT NULL, "IsActive" INTEGER NOT NULL, "IsDirty" INTEGER, "Joined" VARCHAR(8000) NOT NULL,
-              "LastVisit" VARCHAR(8000), "ProviderKey" CHAR(36) NOT NULL, "RankID" INTEGER, "Points" DECIMAL(18,2), "Rights" INTEGER NOT NULL,
-              "Level" NVARCHAR(20));
-            CREATE TABLE "yaf_Forum" ("ForumID" INTEGER PRIMARY KEY AUTOINCREMENT, "ParentID" INTEGER, "Name" NVARCHAR(50) NOT NULL);
-            CREATE TABLE "yaf_Topic" ("TopicID" INTEGER PRIMARY KEY AUTOINCREMENT, "ForumID" INTEGER NOT NULL, "UserID" INTEGER NOT NULL,
-              "PollID" INTEGER, "Topic" NVARCHAR(100), "Views" INTEGER NOT NULL, "Flags" INTEGER NOT NULL, "LastPosted" VARCHAR(8000));
-            CREATE TABLE "yaf_Message" ("MessageID" INTEGER PRIMARY KEY AUTOINCREMENT, "TopicID" INTEGER NOT NULL, "UserID" INTEGER NOT NULL,
-              "Text" NVARCHAR(1000000));
-            CREATE TABLE "yaf_UserForum" ("UserID" INTEGER NOT NULL, "ForumID" INTEGER NOT NULL, "AccessMaskID" INTEGER NOT NULL,
-              PRIMARY KEY ("UserID", "ForumID"));
-            """);
+        this.Execute(TestSchema.Sql);
     }
 
     public StatementBuilder Build { get; } = new(Check.Sqlite);
@@ -81,7 +69,7 @@ internal sealed class SqliteDatabase : IDisposable
 
             for (var i = 0; i < row.Length; i++)
             {
-                row[i] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                row[i] = ReadValue(reader, i);
             }
 
             result.Add(row);
@@ -113,7 +101,30 @@ internal sealed class SqliteDatabase : IDisposable
         return [.. this.ReadColumn(Check.Sqlite.From<User>().Where(condition).OrderBy(x => x.ID).Select(x => x.ID)).Select(Convert.ToInt32)];
     }
 
-    private SqliteCommand CreateCommand(SqlStatement statement)
+    /// <summary>
+    /// Gets the value as it is stored, the driver converts it to the type of the column.
+    /// </summary>
+    private static object? ReadValue(SQLiteDataReader reader, int ordinal)
+    {
+        switch (reader.GetFieldAffinity(ordinal))
+        {
+            case TypeAffinity.Int64:
+                return reader.GetInt64(ordinal);
+            case TypeAffinity.Double:
+                return reader.GetDouble(ordinal);
+            case TypeAffinity.Text:
+                return reader.GetString(ordinal);
+            case TypeAffinity.Blob:
+                var bytes = new byte[reader.GetBytes(ordinal, 0, null, 0, 0)];
+                reader.GetBytes(ordinal, 0, bytes, 0, bytes.Length);
+
+                return bytes;
+            default:
+                return null;
+        }
+    }
+
+    private SQLiteCommand CreateCommand(SqlStatement statement)
     {
         var command = this.connection.CreateCommand();
         command.CommandText = statement.Text;

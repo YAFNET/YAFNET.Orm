@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Collections.Generic;
 
 using SlimRow.Attributes;
 
@@ -150,4 +151,82 @@ public class UserRole
     public int UserID { get; set; }
 
     public int RoleID { get; set; }
+}
+
+public class Attachment
+{
+    [AutoIncrement]
+    [Alias("AttachmentID")]
+    public int ID { get; set; }
+
+    public byte[]? FileData { get; set; }
+
+    public Guid? FileKey { get; set; }
+
+    public double? Size { get; set; }
+
+    public long Bytes { get; set; }
+
+    public short Small { get; set; }
+
+    public byte? Tiny { get; set; }
+
+    [EnumAsText]
+    public Level? Level { get; set; }
+
+    public UserFlags? Rights { get; set; }
+}
+
+public class Duel
+{
+    [AutoIncrement]
+    [Alias("DuelID")]
+    public int ID { get; set; }
+
+    [References(typeof(User))]
+    public int UserID { get; set; }
+
+    [References(typeof(User))]
+    public int? OpponentID { get; set; }
+
+    [Reference]
+    public User? User { get; set; }
+
+    [Reference]
+    public User? Opponent { get; set; }
+}
+
+public class Role
+{
+    public Guid Id { get; set; }
+
+    public string? Name { get; set; }
+}
+
+[Alias("Forum")]
+public class ForumWithTopics
+{
+    [AutoIncrement]
+    [Alias("ForumID")]
+    public int ID { get; set; }
+
+    [Required]
+    public string Name { get; set; } = string.Empty;
+
+    [Reference]
+    public List<TopicOfForum> Topics { get; set; } = [];
+}
+
+[Alias("Topic")]
+public class TopicOfForum
+{
+    [AutoIncrement]
+    [Alias("TopicID")]
+    public int ID { get; set; }
+
+    [References(typeof(ForumWithTopics))]
+    public int ForumID { get; set; }
+
+    [Alias("Topic")]
+    public string? TopicName { get; set; }
 }
