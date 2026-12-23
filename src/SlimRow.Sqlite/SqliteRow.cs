@@ -219,17 +219,26 @@ internal struct SqliteRow(DbDataReader reader)
 
     private readonly Guid GetGuid(int ordinal)
     {
-        var buffer = guidBuffer ??= new byte[16];
-        var length = this.reader.GetBytes(ordinal, 0, null, 0, 0);
+        // the driver gives the number of bytes it copied, so a blob that is too long needs one byte more
+        var bytes = guidBuffer ??= new byte[17];
 
-        if (length != buffer.Length)
+        if (this.reader.GetBytes(ordinal, 0, bytes, 0, bytes.Length) != 16)
         {
-            throw NoGuid(length);
+            throw NoGuid(this.reader.GetBytes(ordinal, 0, null, 0, 0));
         }
 
-        this.reader.GetBytes(ordinal, 0, buffer, 0, buffer.Length);
-
-        return new Guid(buffer);
+        return new Guid(
+            BitConverter.ToInt32(bytes, 0),
+            BitConverter.ToInt16(bytes, 4),
+            BitConverter.ToInt16(bytes, 6),
+            bytes[8],
+            bytes[9],
+            bytes[10],
+            bytes[11],
+            bytes[12],
+            bytes[13],
+            bytes[14],
+            bytes[15]);
     }
 
     private readonly DateTime GetDate(int ordinal)
