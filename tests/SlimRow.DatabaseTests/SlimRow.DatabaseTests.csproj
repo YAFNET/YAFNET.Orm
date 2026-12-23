@@ -21,6 +21,7 @@
     <Compile Include="../SlimRow.Tests/FakeConnection.cs" Link="Shared/FakeConnection.cs" />
     <Compile Include="../SlimRow.Tests/MappingTests.cs" Link="Shared/MappingTests.cs" />
     <Compile Include="../SlimRow.Tests/Models.cs" Link="Shared/Models.cs" />
+    <Compile Include="../SlimRow.Tests/MigrationTests.cs" Link="Shared/MigrationTests.cs" />
     <Compile Include="../SlimRow.Tests/ReadingTests.cs" Link="Shared/ReadingTests.cs" />
     <Compile Include="../SlimRow.Tests/RowTests.cs" Link="Shared/RowTests.cs" />
     <Compile Include="../SlimRow.Tests/SampleData.cs" Link="Shared/SampleData.cs" />
