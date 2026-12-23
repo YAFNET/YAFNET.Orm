@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/SlimRow.Benchmarks/SlimRow.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/SlimRow/SlimRow.csproj" />
     <Project Path="src/SlimRow.SqlServer/SlimRow.SqlServer.csproj" />
