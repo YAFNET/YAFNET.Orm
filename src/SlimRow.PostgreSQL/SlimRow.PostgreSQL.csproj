@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).PostgreSQL</AssemblyName>
+    <PackageId>YAFNET.$(LibraryName).PostgreSQL</PackageId>
+    <Description>The PostgreSQL dialect</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SlimRow/SlimRow.csproj" />
+  </ItemGroup>
+
+</Project>

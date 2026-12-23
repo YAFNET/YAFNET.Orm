@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName)</AssemblyName>
+    <PackageId>YAFNET.$(LibraryName)</PackageId>
+    <Description>Typed queries and SQL text from lambda expressions, the core without a database driver</Description>
+  </PropertyGroup>
+
+</Project>

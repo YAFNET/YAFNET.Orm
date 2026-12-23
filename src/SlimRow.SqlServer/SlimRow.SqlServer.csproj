@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).SqlServer</AssemblyName>
+    <PackageId>YAFNET.$(LibraryName).SqlServer</PackageId>
+    <Description>The SQL Server dialect</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SlimRow/SlimRow.csproj" />
+  </ItemGroup>
+
+</Project>

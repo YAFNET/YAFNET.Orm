@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).Sqlite</AssemblyName>
+    <PackageId>YAFNET.$(LibraryName).Sqlite</PackageId>
+    <Description>The SQLite dialect</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SlimRow/SlimRow.csproj" />
+  </ItemGroup>
+
+</Project>

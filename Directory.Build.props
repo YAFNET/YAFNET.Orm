@@ -1,0 +1,30 @@
+<Project>
+
+  <!-- The name of the library: package prefix, assembly names and root namespace. A rename changes this property and the namespace in the sources. -->
+  <PropertyGroup>
+    <LibraryName>SlimRow</LibraryName>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <TargetFrameworks>net481;net10.0</TargetFrameworks>
+    <RootNamespace>$(LibraryName)</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- a new advisory about a package must be visible, but must not break the build of an unchanged source -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <Deterministic>true</Deterministic>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)StrongName.snk</AssemblyOriginatorKeyFile>
+    <Version>0.1.0</Version>
+    <Authors>Ingo Herbote</Authors>
+    <Copyright>Copyright (c) Ingo Herbote</Copyright>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net481'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

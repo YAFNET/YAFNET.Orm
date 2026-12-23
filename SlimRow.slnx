@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SlimRow/SlimRow.csproj" />
+    <Project Path="src/SlimRow.SqlServer/SlimRow.SqlServer.csproj" />
+    <Project Path="src/SlimRow.MySql/SlimRow.MySql.csproj" />
+    <Project Path="src/SlimRow.PostgreSQL/SlimRow.PostgreSQL.csproj" />
+    <Project Path="src/SlimRow.Sqlite/SlimRow.Sqlite.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SlimRow.Tests/SlimRow.Tests.csproj" />
+  </Folder>
+</Solution>

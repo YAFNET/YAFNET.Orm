@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).MySql</AssemblyName>
+    <PackageId>YAFNET.$(LibraryName).MySql</PackageId>
+    <Description>The MySQL and MariaDB dialect</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SlimRow/SlimRow.csproj" />
+  </ItemGroup>
+
+</Project>
