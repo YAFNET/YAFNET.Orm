@@ -13,12 +13,7 @@ internal sealed class QueryFragment(QueryState query, bool isCount) : SqlFragmen
 {
     internal override void WriteTo(SqlWriter writer)
     {
-        foreach (var line in query.Tags)
-        {
-            writer.Write("-- ");
-            writer.Write(line);
-            writer.Write("\n");
-        }
+        QueryRenderer.WriteTags(writer, query);
 
         if (isCount)
         {

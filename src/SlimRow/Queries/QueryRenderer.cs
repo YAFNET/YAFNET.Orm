@@ -30,6 +30,39 @@ internal static class QueryRenderer
     }
 
     /// <summary>
+    /// Writes the comments in front of a statement.
+    /// </summary>
+    public static void WriteTags(SqlWriter writer, QueryState query)
+    {
+        foreach (var line in query.Tags)
+        {
+            writer.Write("-- ");
+            writer.Write(line);
+            writer.Write("\n");
+        }
+    }
+
+    /// <summary>
+    /// Writes the DELETE for the rows of a query that has only conditions.
+    /// </summary>
+    public static void WriteDelete(SqlWriter writer, QueryState query)
+    {
+        writer.Scope = CreateScope(query, null);
+        writer.Write("DELETE ");
+
+        if (query.Main.Alias != null && writer.Dialect.DeletesByAlias)
+        {
+            writer.Write(writer.Dialect.QuoteName(query.Main.Alias));
+            writer.Write(" ");
+        }
+
+        writer.Write("FROM ");
+        query.Main.WriteTo(writer);
+        WriteCondition(writer, " WHERE ", query.Where);
+        writer.Scope = null;
+    }
+
+    /// <summary>
     /// Writes a query with its order and paging.
     /// </summary>
     /// <param name="writer">The writer.</param>

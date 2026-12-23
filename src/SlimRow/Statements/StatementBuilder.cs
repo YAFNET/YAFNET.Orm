@@ -9,6 +9,8 @@ using System.Linq.Expressions;
 
 using SlimRow.Expressions;
 using SlimRow.Models;
+using SlimRow.Queries;
+using SlimRow.Reading;
 using SlimRow.Text;
 
 namespace SlimRow;
@@ -129,6 +131,30 @@ public sealed class StatementBuilder(Dialect dialect)
     }
 
     /// <summary>
+    /// Builds a DELETE for the rows of a query. The query can have conditions, comments and an alias, and nothing else.
+    /// </summary>
+    /// <typeparam name="T">The class of the table.</typeparam>
+    /// <param name="query">The query. It is not changed.</param>
+    /// <returns>The SQL.</returns>
+    /// <exception cref="NotSupportedException">The query has another part, for example a join or an order, or it has no condition.</exception>
+    public SqlStatement DeleteByQuery<T>(Query<T> query)
+    {
+        ReadStatements.EnsureSameDatabase(this.dialect, query);
+
+        if (FindOtherPart(query.State) is { } part)
+        {
+            throw new NotSupportedException($"The query for a DELETE can only have conditions, this one has {part}. A condition can use another query with Sql.In.");
+        }
+
+        if (query.State.Where == null)
+        {
+            throw new NotSupportedException("The query for a DELETE has no condition. Use DeleteAll to delete all rows.");
+        }
+
+        return this.Build(new DeleteFragment(query.State));
+    }
+
+    /// <summary>
     /// Builds a DELETE for one entity. The row is found by the whole primary key.
     /// </summary>
     /// <typeparam name="T">The class of the table.</typeparam>
@@ -210,6 +236,25 @@ public sealed class StatementBuilder(Dialect dialect)
 
             yield return new SqlStatement(first.Text, values);
         }
+    }
+
+    /// <summary>
+    /// Finds a part of a query that is no condition.
+    /// </summary>
+    private static string? FindOtherPart(QueryState query)
+    {
+        return query switch
+        {
+            { Joins.Count: > 0 } => "a join",
+            { Unions.Count: > 0 } => "a UNION ALL",
+            { GroupBy.Count: > 0 } => "a GROUP BY",
+            { Having: not null } => "a HAVING",
+            { IsDistinct: true } => "a DISTINCT",
+            { Select: not null } => "selected columns",
+            { OrderBy.Count: > 0 } => "an ORDER BY",
+            { HasPaging: true } => "a limit of the rows",
+            _ => null
+        };
     }
 
     private static SqlFragment ToRow(EntityModel model, object entity)

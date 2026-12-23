@@ -18,6 +18,9 @@ public class StatementTests
 {
     private const string InsertForum = "INSERT INTO [dbo].[yaf_Forum] ([ParentID], [Name]) VALUES (@p0, @p1)";
 
+    private const string HasNewerTopics =
+        "(SELECT COUNT(1) FROM [dbo].[yaf_Topic] WHERE [yaf_Topic].[ForumID] = [t].[ForumID] AND [yaf_Topic].[TopicID] > [t].[TopicID]) >= @p0";
+
     [Test]
     public void Insert()
     {
@@ -196,6 +199,97 @@ public class StatementTests
             Assert.That(() => new StatementBuilder(Check.Sqlite).DeleteById<UserForum>(5), Throws.InvalidOperationException);
             Assert.That(() => new StatementBuilder(Check.Sqlite).DeleteByIds<User>(new int?[] { 1, null }), Throws.ArgumentException.With.Message.Contains("UserID"));
         });
+    }
+
+    [Test]
+    public void Delete_By_Query()
+    {
+        var type = 1;
+        int? nothing = null;
+        var ids = new List<int> { 5, 6 };
+
+        Check.Sql(
+            d => new StatementBuilder(d).DeleteByQuery(d.From<Topic>().Where(x => x.Flags == type).And(x => x.ForumID == 5)).Text,
+            "DELETE FROM [dbo].[yaf_Topic] WHERE [yaf_Topic].[Flags] = @p0 AND [yaf_Topic].[ForumID] = @p1");
+        Check.Sql(
+            d => new StatementBuilder(d).DeleteByQuery(d.From<Topic>().Where(x => x.PollID == nothing).Or(x => ids.Contains(x.ID)).And("Views > @views", new { views = 3 })).Text,
+            "DELETE FROM [dbo].[yaf_Topic] WHERE ([yaf_Topic].[PollID] IS NULL OR [yaf_Topic].[TopicID] IN (@p0, @p1)) AND (Views > @p2)");
+        Check.Sql(
+            d => new StatementBuilder(d).DeleteByQuery(d.From<Topic>().Where(x => Sql.In(x.UserID, d.From<User>().Where(u => u.Name == "a").Select(u => u.ID))).And(x => x.Views < 2)).Text,
+            "DELETE FROM [dbo].[yaf_Topic] WHERE [yaf_Topic].[UserID] IN (SELECT [yaf_User].[UserID] FROM [dbo].[yaf_User] WHERE [yaf_User].[Name] = @p0) AND [yaf_Topic].[Views] < @p1");
+        Check.Sql(
+            d => new StatementBuilder(d).DeleteByQuery(d.From<Topic>().Tag("why\nnow").Where(x => new List<int>().Contains(x.ID))).Text,
+            "-- why\n-- now\nDELETE FROM [dbo].[yaf_Topic] WHERE 1 = 0");
+    }
+
+    [Test]
+    public void Delete_By_Query_With_An_Alias()
+    {
+        Check.Sql(
+            d =>
+            {
+                var newer = d.From<Topic>().Where<Topic, Topic>((x, o) => x.ForumID == Sql.Outer(Sql.Alias(o.ForumID, "t")) && x.ID > Sql.Outer(Sql.Alias(o.ID, "t"))).Select(x => Sql.Count("1"));
+
+                return new StatementBuilder(d).DeleteByQuery(d.From<Topic>("t").Where(x => Sql.Query<int>(newer) >= 10)).Text;
+            },
+            "DELETE FROM [dbo].[yaf_Topic] AS [t] WHERE " + HasNewerTopics,
+            sqlServer: "DELETE [t] FROM [dbo].[yaf_Topic] AS [t] WHERE " + HasNewerTopics,
+            mySql: "DELETE [t] FROM [dbo].[yaf_Topic] AS [t] WHERE " + HasNewerTopics);
+    }
+
+    [Test]
+    public void Delete_By_Query_Takes_Only_Conditions()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var dialect in Check.All)
+            {
+                Rejects(query => query.Join<User>((t, u) => u.ID == t.UserID), "a join");
+                Rejects(query => query.RawJoin("INNER JOIN x ON 1 = 1"), "a join");
+                Rejects(query => query.UnionAll(dialect.From<Topic>()), "a UNION ALL");
+                Rejects(query => query.GroupBy(x => x.UserID), "a GROUP BY");
+                Rejects(query => query.Having(x => x.UserID == 1), "a HAVING");
+                Rejects(query => query.SelectDistinct(x => x.UserID), "a DISTINCT");
+                Rejects(query => query.Select(x => x.UserID), "selected columns");
+                Rejects(query => query.Select("1"), "selected columns");
+                Rejects(query => query.OrderBy(x => x.UserID), "an ORDER BY");
+                Rejects(query => query.Take(5), "a limit");
+                Rejects(query => query.Skip(5), "a limit");
+
+                Assert.That(
+                    () => new StatementBuilder(dialect).DeleteByQuery(dialect.From<Topic>()),
+                    Throws.TypeOf<NotSupportedException>().With.Message.Contains("DeleteAll"));
+
+                void Rejects(Func<Query<Topic>, Query<Topic>> change, string part)
+                {
+                    Assert.That(
+                        () => new StatementBuilder(dialect).DeleteByQuery(change(dialect.From<Topic>().Where(x => x.ID == 1))),
+                        Throws.TypeOf<NotSupportedException>().With.Message.Contains(part));
+                }
+            }
+
+            Assert.That(() => new StatementBuilder(Check.Sqlite).DeleteByQuery(Check.MySql.From<Topic>().Where(x => x.ID == 1)), Throws.ArgumentException);
+            Assert.That(() => new StatementBuilder(Check.Sqlite).DeleteByQuery<Topic>(null!), Throws.ArgumentNullException);
+        });
+    }
+
+    [TestCaseSource(typeof(Check), nameof(Check.Dialects))]
+    public void Delete_By_Query_With_More_Values_Than_Parameters(Dialect dialect)
+    {
+        var ids = Enumerable.Range(1, Check.PreferredParameters(dialect) + 1).ToList();
+        var statement = new StatementBuilder(dialect).DeleteByQuery(dialect.From<Topic>().Where(x => ids.Contains(x.ID) && x.Views == 7));
+
+        Assert.That(Check.Values(statement), Is.EqualTo(new object[] { 7 }));
+    }
+
+    [Test]
+    public void A_Query_Is_Not_Changed_By_A_Delete()
+    {
+        var query = Check.Sqlite.From<Topic>("t").Where(x => x.ID == 1);
+        var text = query.ToSql().Text;
+        new StatementBuilder(Check.Sqlite).DeleteByQuery(query);
+
+        Assert.That(query.ToSql().Text, Is.EqualTo(text));
     }
 
     public class OnlyKey

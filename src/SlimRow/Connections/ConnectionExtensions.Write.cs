@@ -377,6 +377,41 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
+    /// Deletes the rows of a query. The query can have conditions, comments and an alias, and nothing else.
+    /// </summary>
+    /// <typeparam name="T">The class of the table.</typeparam>
+    /// <param name="db">The connection.</param>
+    /// <param name="query">The query, for example db.From&lt;User&gt;().Where(x =&gt; x.BoardID == 5). It is not changed.</param>
+    /// <returns>The number of rows.</returns>
+    /// <exception cref="NotSupportedException">
+    /// The query has another part, for example a join or an order, or it has no condition. <see cref="DeleteAll{T}"/> deletes all rows.
+    /// </exception>
+    public static int Delete<T>(this IDbConnection db, Query<T> query)
+    {
+        var executor = CommandExecutor.Sync(db);
+
+        return executor.ExecuteAsync(new StatementBuilder(executor.Dialect).DeleteByQuery(query)).GetResult();
+    }
+
+    /// <summary>
+    /// Deletes the rows of a query. The query can have conditions, comments and an alias, and nothing else.
+    /// </summary>
+    /// <typeparam name="T">The class of the table.</typeparam>
+    /// <param name="db">The connection.</param>
+    /// <param name="query">The query, for example db.From&lt;User&gt;().Where(x =&gt; x.BoardID == 5). It is not changed.</param>
+    /// <param name="token">The token that cancels the operation.</param>
+    /// <returns>The number of rows.</returns>
+    /// <exception cref="NotSupportedException">
+    /// The query has another part, for example a join or an order, or it has no condition. <see cref="DeleteAllAsync{T}"/> deletes all rows.
+    /// </exception>
+    public static async Task<int> DeleteAsync<T>(this IDbConnection db, Query<T> query, CancellationToken token = default)
+    {
+        var executor = CommandExecutor.Async(db, token);
+
+        return await executor.ExecuteAsync(new StatementBuilder(executor.Dialect).DeleteByQuery(query)).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Deletes the row with the key of the entity.
     /// </summary>
     /// <typeparam name="T">The class of the table.</typeparam>

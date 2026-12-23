@@ -282,6 +282,70 @@ public class WritingTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     [Test]
+    public async Task Delete_By_Query()
+    {
+        this.AddUsers();
+        this.AddTopics();
+        var board = 1;
+        int? nothing = null;
+        var ids = new List<int> { 3, 6, 7, 99 };
+
+        // users 3, 6 and 9 belong to the first board
+        Assert.That(this.Db.Delete(this.Db.From<User>().Where(x => x.BoardID == board).And(x => ids.Contains(x.ID))), Is.EqualTo(2));
+        board = 2;
+        Assert.That(await this.Db.DeleteAsync(this.Db.From<User>().Where(x => x.BoardID == board).And(x => ids.Contains(x.ID))), Is.EqualTo(1));
+        Assert.That(this.Db.SelectByIds<User>(ids), Is.Empty);
+        Assert.That(this.Db.Count<User>(), Is.EqualTo(37));
+
+        // NULL
+        Assert.That(this.Db.Delete(this.Db.From<Topic>().Where(x => x.PollID == nothing).And(x => x.ForumID == 2)), Is.EqualTo(1));
+        Assert.That(await this.Db.DeleteAsync(this.Db.From<Topic>().Where(x => x.PollID != nothing)), Is.EqualTo(1));
+        Assert.That(this.Db.Column<string>(this.Db.From<Topic>().Select(x => x.TopicName)), Is.EqualTo(new[] { "a" }));
+
+        // the condition comes from another table
+        var authors = this.Db.From<Topic>().Where(x => x.ForumID == 1).Select(x => x.UserID);
+        Assert.That(this.Db.Delete(this.Db.From<User>().Where(x => !Sql.In(x.ID, authors)).And(x => x.ID < 5).Tag("not an author")), Is.EqualTo(2));
+        Assert.That(this.Commands.Last(), Does.StartWith("-- not an author\nDELETE "));
+        Assert.That(await this.Db.DeleteAsync(this.Db.From<User>().Where(x => Sql.In(x.ID, authors))), Is.EqualTo(1));
+        Assert.That(this.Db.Exists<User>(x => x.ID < 5), Is.False);
+
+        Assert.That(this.Db.Delete(this.Db.From<User>().Where(x => new List<int>().Contains(x.ID))), Is.Zero);
+        Assert.That(this.Db.Delete(this.Db.From<User>().Where(this.Quote("UserID = @id"), new { id = 5 }).Or(x => x.Name == "User8")), Is.EqualTo(2));
+        Assert.That(this.Db.Count<User>(), Is.EqualTo(32));
+    }
+
+    [Test]
+    public async Task Delete_By_Query_With_An_Alias_And_Many_Values()
+    {
+        this.AddUsers();
+        this.AddTopics();
+        var topics = this.Db.From<Topic>().Where<Topic, User>((t, u) => t.UserID == Sql.Outer(Sql.Alias(u.ID, "u"))).Select(t => Sql.Count("1"));
+
+        Assert.That(this.Db.Delete(this.Db.From<User>("u").Where(u => Sql.Query<int>(topics) == 1)), Is.EqualTo(2));
+        Assert.That(await this.Db.DeleteAsync(this.Db.From<User>("u").Where(u => u.ID == 3)), Is.EqualTo(1));
+
+        var ids = Enumerable.Range(11, 3000).ToList();
+        Assert.That(this.Db.Delete(this.Db.From<User>().Where(x => ids.Contains(x.ID))), Is.EqualTo(30));
+        Assert.That(this.Db.Column<int>(this.Db.From<User>().OrderBy(x => x.ID).Select(x => x.ID)), Is.EqualTo(new[] { 4, 5, 6, 7, 8, 9, 10 }));
+    }
+
+    [Test]
+    public void Delete_By_Query_With_Another_Part_Runs_No_Statement()
+    {
+        this.AddUsers();
+        var limited = this.Db.From<User>().Where(x => x.ID > 1).OrderBy(x => x.ID).Take(1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => this.Db.Delete(limited), Throws.TypeOf<NotSupportedException>());
+            Assert.That(async () => await this.Db.DeleteAsync(limited), Throws.TypeOf<NotSupportedException>());
+            Assert.That(() => this.Db.Delete(this.Db.From<User>()), Throws.TypeOf<NotSupportedException>());
+            Assert.That(async () => await this.Db.DeleteAsync(this.Db.From<User>()), Throws.TypeOf<NotSupportedException>());
+            Assert.That(this.Commands, Is.Empty);
+        });
+    }
+
+    [Test]
     public async Task Execute()
     {
         this.AddUsers();

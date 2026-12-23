@@ -40,6 +40,9 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
     public override string UtcNow => "GETUTCDATE()";
 
     /// <inheritdoc />
+    protected override bool DeletesByAlias => true;
+
+    /// <inheritdoc />
     protected override int MaxInsertRows => 1000;
 
     /// <summary>

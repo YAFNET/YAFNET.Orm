@@ -111,6 +111,11 @@ public abstract class Dialect
     protected internal virtual bool AllowsLimitInList => true;
 
     /// <summary>
+    /// Gets a value indicating whether a DELETE of a table with an alias names the alias in front of FROM: DELETE a FROM Table AS a.
+    /// </summary>
+    protected internal virtual bool DeletesByAlias => false;
+
+    /// <summary>
     /// Gets the VALUES part of an INSERT without columns.
     /// </summary>
     protected internal virtual string EmptyInsertValues => "DEFAULT VALUES";

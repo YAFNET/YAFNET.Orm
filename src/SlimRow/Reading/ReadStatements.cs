@@ -148,19 +148,19 @@ internal static class ReadStatements
         return query.ToCountSql();
     }
 
-    private static QueryState GetState(Dialect dialect, Query query)
-    {
-        EnsureSameDatabase(dialect, query);
-
-        return query.State.Clone();
-    }
-
-    private static void EnsureSameDatabase(Dialect dialect, Query query)
+    public static void EnsureSameDatabase(Dialect dialect, Query query)
     {
         if (Guard.NotNull(query, nameof(query)).Dialect.Kind != dialect.Kind)
         {
             throw new ArgumentException($"A query for {query.Dialect.ServerName} can't be used with a connection for {dialect.ServerName}.", nameof(query));
         }
+    }
+
+    private static QueryState GetState(Dialect dialect, Query query)
+    {
+        EnsureSameDatabase(dialect, query);
+
+        return query.State.Clone();
     }
 
     private static SqlStatement Build(Dialect dialect, QueryState state)
