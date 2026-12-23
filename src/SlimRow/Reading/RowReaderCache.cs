@@ -17,13 +17,20 @@ internal sealed class RowReaderCache
     private readonly ConcurrentDictionary<RowLayout, Lazy<object>> readers = new();
 
     /// <summary>
-    /// Gets the reader for the columns of a result.
+    /// Gets the reader for the columns of a result. Without columns it throws, unless the shape allows this.
     /// </summary>
     public RowReader<T> Get<T>(Dialect dialect, DbDataReader reader, RowShape shape, string[]? names)
     {
         if (reader.FieldCount == 0)
         {
-            throw new InvalidOperationException("The statement returns no columns. Use Execute for a statement without a result.");
+            return shape == RowShape.FirstColumnsIfAny
+                ? RowReader<T>.WithoutColumns
+                : throw new InvalidOperationException("The statement returns no columns. Use Execute for a statement without a result.");
+        }
+
+        if (shape == RowShape.FirstColumnsIfAny)
+        {
+            shape = RowShape.FirstColumns;
         }
 
         var layout = RowLayout.Read(dialect, reader, typeof(T), shape, names);

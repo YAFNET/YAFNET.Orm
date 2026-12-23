@@ -20,6 +20,11 @@ internal enum RowShape
     FirstColumns,
 
     /// <summary>
+    /// The same as <see cref="FirstColumns"/>, but the statement can also have no result.
+    /// </summary>
+    FirstColumnsIfAny,
+
+    /// <summary>
     /// A tuple of entities. Each entity has all its columns, one entity behind the other.
     /// </summary>
     Entities

@@ -23,6 +23,11 @@ internal delegate T ReadRow<out T>(DbDataReader reader, ref int ordinal);
 internal sealed class RowReader<T>(ReadRow<T> read)
 {
     /// <summary>
+    /// The reader for a statement without a result. The drivers have no row then; if there is one, it has no value.
+    /// </summary>
+    public static readonly RowReader<T> WithoutColumns = new((DbDataReader _, ref int _) => default!);
+
+    /// <summary>
     /// Reads the current row. If a value can't be converted, the exception names the column.
     /// </summary>
     public T Read(DbDataReader reader)

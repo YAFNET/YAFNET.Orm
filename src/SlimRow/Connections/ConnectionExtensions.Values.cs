@@ -332,12 +332,14 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="sql">The SQL. A value is written as @name.</param>
     /// <param name="parameters">The values: an object with a property for each name, or a dictionary.</param>
-    /// <returns>The value, or the default value of the type if it is NULL or if there is no row.</returns>
+    /// <returns>
+    /// The value, or the default value of the type if it is NULL, if there is no row, or if the statement has no result, for example ALTER DATABASE.
+    /// </returns>
     public static T? Scalar<T>(this IDbConnection db, string sql, object? parameters = null)
     {
         var executor = CommandExecutor.Sync(db);
 
-        return executor.ReadFirstOrDefaultAsync<T>(ReadStatements.ForText(executor.Dialect, sql, parameters), RowShape.FirstColumns).GetResult();
+        return executor.ReadFirstOrDefaultAsync<T>(ReadStatements.ForText(executor.Dialect, sql, parameters), RowShape.FirstColumnsIfAny).GetResult();
     }
 
     /// <summary>
@@ -348,7 +350,9 @@ public static partial class ConnectionExtensions
     /// <param name="sql">The SQL. A value is written as @name.</param>
     /// <param name="parameters">The values: an object with a property for each name, or a dictionary.</param>
     /// <param name="token">The token that cancels the operation.</param>
-    /// <returns>The value, or the default value of the type if it is NULL or if there is no row.</returns>
+    /// <returns>
+    /// The value, or the default value of the type if it is NULL, if there is no row, or if the statement has no result, for example ALTER DATABASE.
+    /// </returns>
     public static async Task<T?> ScalarAsync<T>(
         this IDbConnection db,
         string sql,
@@ -357,7 +361,7 @@ public static partial class ConnectionExtensions
     {
         var executor = CommandExecutor.Async(db, token);
 
-        return await executor.ReadFirstOrDefaultAsync<T>(ReadStatements.ForText(executor.Dialect, sql, parameters), RowShape.FirstColumns).ConfigureAwait(false);
+        return await executor.ReadFirstOrDefaultAsync<T>(ReadStatements.ForText(executor.Dialect, sql, parameters), RowShape.FirstColumnsIfAny).ConfigureAwait(false);
     }
 
     /// <summary>

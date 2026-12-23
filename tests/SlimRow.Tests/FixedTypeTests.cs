@@ -180,6 +180,26 @@ public class FixedTypeTests
     }
 
     [Test]
+    public async Task Scalar_Without_Columns()
+    {
+        this.connection.Result = new System.Data.DataTable();
+
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.That(this.db.Scalar<int>("x"), Is.Zero);
+            Assert.That(await this.db.ScalarAsync<int>("x"), Is.Zero);
+            Assert.That(this.db.Scalar<string>("x"), Is.Null);
+            Assert.That(await this.db.ScalarAsync<DateTime?>("x"), Is.Null);
+
+            // PostgreSQL can have rows without columns
+            this.connection.Result.Rows.Add();
+        }
+
+        Assert.That(() => this.db.Column<int>("x"), Throws.InvalidOperationException.With.Message.Contains("Execute"));
+        this.EnsureClosed();
+    }
+
+    [Test]
     public void Parameters_Of_The_Driver()
     {
         this.db.Execute("a = @a AND b = @b AND a <> @a", new Dictionary<string, object?> { ["a"] = Level.Member, ["b"] = null });

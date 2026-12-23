@@ -474,6 +474,53 @@ public class ReadingTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     [Test]
+    public async Task Scalar_Of_A_Statement_Without_A_Result()
+    {
+        var name = this.Db.Dialect.QuoteName(this.Db.Database);
+        var alterDatabase = this.Db.Dialect.Kind switch
+        {
+            DatabaseKind.SqlServer => "ALTER DATABASE CURRENT SET AUTO_CLOSE OFF",
+            DatabaseKind.MySql => $"ALTER DATABASE {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci",
+            DatabaseKind.PostgreSql => $"ALTER DATABASE {name} SET lock_timeout = 0",
+            _ => "VACUUM"
+        };
+        var update = this.Quote("UPDATE yaf_User SET Flags = Flags + 100 WHERE UserID = @id");
+        var id = new { id = 1 };
+
+        Assert.That(this.Db.Scalar<int>(alterDatabase), Is.Zero);
+        Assert.That(await this.Db.ScalarAsync<int>(alterDatabase), Is.Zero);
+        Assert.That(this.Db.Scalar<int?>(update, id), Is.Null);
+        Assert.That(await this.Db.ScalarAsync<int?>(update, id), Is.Null);
+        Assert.That(this.Db.Scalar<string>(update, id), Is.Null);
+        Assert.That(await this.Db.ScalarAsync<object>(update, id), Is.Null);
+        Assert.That(this.Db.Scalar<Guid>(this.Quote("CREATE INDEX idx_scalar ON yaf_Topic (Views)")), Is.EqualTo(Guid.Empty));
+        Assert.That(this.Db.SingleById<User>(1)!.Flags, Is.EqualTo(this.users[0].Flags + 400), "each statement ran once");
+
+        var none = this.Quote("DELETE FROM yaf_User WHERE 1 = 0");
+
+        Assert.Multiple(() =>
+        {
+            foreach (var read in new Action[]
+            {
+                () => this.Db.Select<int>(none),
+                () => this.Db.Select<User>(none),
+                () => this.Db.Single<int>(none),
+                () => this.Db.Column<int>(none),
+                () => this.Db.ColumnDistinct<int>(none),
+                () => this.Db.Dictionary<int, int>(none),
+                () => this.Db.Lookup<int, int>(none)
+            })
+            {
+                Assert.That(() => read(), Throws.InvalidOperationException.With.Message.Contains("Execute"));
+            }
+
+            Assert.That(async () => await this.Db.ColumnAsync<int>(none), Throws.InvalidOperationException.With.Message.Contains("Execute"));
+            Assert.That(() => this.Db.Scalar<int>("wrong"), Throws.InstanceOf<System.Data.Common.DbException>());
+            Assert.That(this.Db.Count<User>(), Is.EqualTo(40));
+        });
+    }
+
+    [Test]
     public async Task Count_Exists_And_RowCount()
     {
         var page = this.Db.From<User>().OrderBy(x => x.ID).Skip(38).Take(10);
