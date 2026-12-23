@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Reflection;
 
 using SlimRow.Models;
 using SlimRow.Text;
@@ -18,6 +19,8 @@ namespace SlimRow.Reading;
 /// </summary>
 internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
 {
+    private static readonly ConstructorInfo InvalidCast = typeof(InvalidCastException).GetConstructor([typeof(string)])!;
+
     private readonly ParameterExpression reader = Expression.Parameter(typeof(DbDataReader), "reader");
 
     private readonly ParameterExpression current = Expression.Parameter(typeof(int).MakeByRefType(), "ordinal");
@@ -193,7 +196,8 @@ internal sealed class RowReaderCompiler(Dialect dialect, RowLayout layout)
         }
         catch (InvalidCastException exception)
         {
-            throw new InvalidCastException($"The column '{layout.Names[ordinal]}' can't be read. {exception.Message}", exception);
+            // a NULL can be read as any type, and a driver has to give it some type
+            value = Expression.Throw(Expression.New(InvalidCast, Expression.Constant(exception.Message)), valueType);
         }
 
         return value.Type == type ? value : Expression.Convert(value, type);

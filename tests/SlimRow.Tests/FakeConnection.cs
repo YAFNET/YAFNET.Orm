@@ -54,6 +54,16 @@ internal sealed class FakeConnection : DbConnection
         this.Result.Rows.Add([.. columns.Select(column => column.Value)]);
     }
 
+    /// <summary>
+    /// Sets a result with a NULL in a column of a type.
+    /// </summary>
+    public void SetNull(string name, Type type)
+    {
+        this.Result = new DataTable();
+        this.Result.Columns.Add(name, type);
+        this.Result.Rows.Add(DBNull.Value);
+    }
+
     public override void ChangeDatabase(string databaseName)
     {
     }

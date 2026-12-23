@@ -119,7 +119,7 @@ public class ConnectionTests(Driver driver) : DatabaseTest(driver)
     [Test]
     public void A_Dialect_Without_Driver_Can_Not_Open()
     {
-        Assert.That(() => new Database(Check.MySql, "x").Open(), Throws.TypeOf<NotSupportedException>().With.Message.Contains("Wrap"));
+        Assert.That(() => new Database(new FakeDialect(), "x").Open(), Throws.TypeOf<NotSupportedException>().With.Message.Contains("Wrap"));
     }
 
     /// <summary>

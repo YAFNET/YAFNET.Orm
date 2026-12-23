@@ -25,7 +25,7 @@ public class FixedTypeTests
     public void Open()
     {
         this.connection = new FakeConnection();
-        this.db = new Database(Check.MySql, string.Empty).Wrap(this.connection);
+        this.db = new Database(new FakeDialect(), string.Empty).Wrap(this.connection);
     }
 
     [TearDown]
@@ -86,6 +86,26 @@ public class FixedTypeTests
             Assert.That(this.Read<DateTime>(DateTime.SpecifyKind(date, DateTimeKind.Unspecified)).Kind, Is.EqualTo(DateTimeKind.Utc));
             Assert.That(((DateTime)this.Read<object>(DateTime.SpecifyKind(date, DateTimeKind.Unspecified))!).Kind, Is.EqualTo(DateTimeKind.Utc));
             Assert.That(this.Read<DateTime>(new DateTimeOffset(date).ToOffset(TimeSpan.FromHours(2))), Is.EqualTo(date));
+        });
+    }
+
+    /// <summary>
+    /// SELECT NULL has a type as well, most drivers say string.
+    /// </summary>
+    [TestCase(typeof(string))]
+    [TestCase(typeof(int))]
+    public void Null_Is_Read_From_A_Column_Of_Any_Type(Type type)
+    {
+        this.connection.SetNull("Joined", type);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.db.Scalar<int>("x"), Is.Zero);
+            Assert.That(this.db.Scalar<Guid?>("x"), Is.Null);
+            Assert.That(this.db.Scalar<byte[]>("x"), Is.Null);
+            Assert.That(this.db.Scalar<Level>("x"), Is.EqualTo(Level.New));
+            Assert.That(this.db.Single<User>("x")!.Joined, Is.EqualTo(default(DateTime)));
+            Assert.That(this.db.Scalar<object>("x"), Is.Null);
         });
     }
 
