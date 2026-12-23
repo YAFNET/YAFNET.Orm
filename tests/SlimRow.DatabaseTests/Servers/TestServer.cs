@@ -66,6 +66,27 @@ internal sealed class TestServer(ServerImage image, Func<string, DbConnection> c
     }
 
     /// <summary>
+    /// Creates another database.
+    /// </summary>
+    /// <returns>The connection string. It has no pool, an open connection would prevent that the database is deleted.</returns>
+    public string CreateDatabase()
+    {
+        var name = $"slimrow_{Guid.NewGuid():N}";
+        var builder = new DbConnectionStringBuilder { ConnectionString = this.GetConnectionString(), ["Database"] = name, ["Pooling"] = "False" };
+        this.Execute(string.Format(image.CreateDatabase, name));
+
+        return builder.ConnectionString;
+    }
+
+    /// <summary>
+    /// Deletes a database of <see cref="CreateDatabase"/>.
+    /// </summary>
+    public void DeleteDatabase(string database)
+    {
+        this.Execute(string.Format(image.DropDatabase, new DbConnectionStringBuilder { ConnectionString = database }["Database"]));
+    }
+
+    /// <summary>
     /// Deletes the database or the container.
     /// </summary>
     public void Stop()

@@ -59,6 +59,16 @@ public abstract class ServerDriver : TestDriver
         return connectionString;
     }
 
+    public override string CreateEmptyDatabase()
+    {
+        return this.server.CreateDatabase();
+    }
+
+    public override void DeleteEmptyDatabase(string connectionString)
+    {
+        this.server.DeleteDatabase(connectionString);
+    }
+
     /// <summary>
     /// Stops the server if it was started.
     /// </summary>

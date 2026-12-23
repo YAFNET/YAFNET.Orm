@@ -13,6 +13,8 @@ using System.Threading.Tasks;
 using Npgsql;
 using NpgsqlTypes;
 
+using SlimRow.Schemas;
+
 namespace SlimRow.PostgreSQL;
 
 /// <summary>
@@ -54,6 +56,12 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     /// Gets ILIKE: the other databases do not distinguish upper and lower case.
     /// </summary>
     protected override string LikeOperator => "ILIKE";
+
+    /// <inheritdoc />
+    protected override SchemaDialect CreateSchemaDialect()
+    {
+        return new PostgreSqlSchema(this);
+    }
 
     /// <inheritdoc />
     protected override DbConnection CreateConnection(string connectionString)

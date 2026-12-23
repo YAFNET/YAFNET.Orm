@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Linq.Expressions;
 
 using SlimRow.Models;
@@ -22,6 +24,18 @@ internal static class PropertyExpression
                && StripConversions(instance) == property.Parameters[0]
             ? GetColumn(EntityModel.For(property.Parameters[0].Type), member)
             : throw new NotSupportedException($"'{property}' does not name a property of {property.Parameters[0].Type.Name}.");
+    }
+
+    /// <summary>
+    /// Reads one property, or several in an anonymous object: x => new { x.A, x.B }.
+    /// </summary>
+    public static IReadOnlyList<ColumnModel> FindColumns(LambdaExpression properties)
+    {
+        Guard.NotNull(properties, nameof(properties));
+
+        return StripConversions(properties.Body) is NewExpression { Arguments.Count: > 0 } list
+            ? [.. list.Arguments.Select(argument => FindColumn(Expression.Lambda(argument, properties.Parameters)))]
+            : [FindColumn(properties)];
     }
 
     public static ColumnModel GetColumn(EntityModel model, MemberExpression member)

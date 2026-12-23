@@ -49,9 +49,9 @@ public sealed class SqliteDriver : TestDriver
 
     public override int PreferredParameters => 300;
 
-    public override Dialect CreateDialect()
+    public override Dialect CreateDialect(DialectOptions options)
     {
-        return this.createDialect(new DialectOptions { Naming = new TestNaming(null) });
+        return this.createDialect(options);
     }
 
     public override DbConnection CreateConnection(string connectionString)
@@ -61,12 +61,22 @@ public sealed class SqliteDriver : TestDriver
 
     public override string CreateDatabase()
     {
-        var connectionString = $"Data Source={Path.Combine(Path.GetTempPath(), $"SlimRow-{Guid.NewGuid():N}.db")};Foreign Keys=False";
+        var connectionString = this.CreateEmptyDatabase();
         using var db = new Database(this.CreateDialect(), connectionString).Open();
         db.Execute("PRAGMA synchronous = OFF");
         db.Execute(TestSchema.Sql);
 
         return connectionString;
+    }
+
+    public override string CreateEmptyDatabase()
+    {
+        return $"Data Source={Path.Combine(Path.GetTempPath(), $"SlimRow-{Guid.NewGuid():N}.db")};Foreign Keys=False";
+    }
+
+    public override void DeleteEmptyDatabase(string connectionString)
+    {
+        this.DeleteDatabase(connectionString);
     }
 
     /// <summary>

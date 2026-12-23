@@ -24,7 +24,20 @@ public abstract class TestDriver(string name)
     /// </summary>
     public virtual bool AbortsTransactions => false;
 
-    public abstract Dialect CreateDialect();
+    /// <summary>
+    /// Gets the schema of the tables.
+    /// </summary>
+    protected virtual string? Schema => null;
+
+    /// <summary>
+    /// Creates the dialect with the names of the tests.
+    /// </summary>
+    public Dialect CreateDialect()
+    {
+        return this.CreateDialect(new DialectOptions { Naming = new TestNaming(this.Schema) });
+    }
+
+    public abstract Dialect CreateDialect(DialectOptions options);
 
     /// <summary>
     /// Creates a connection without the library.
@@ -36,6 +49,14 @@ public abstract class TestDriver(string name)
     /// </summary>
     /// <returns>The connection string.</returns>
     public abstract string CreateDatabase();
+
+    /// <summary>
+    /// Creates a new database without tables, for the tests that change the schema.
+    /// </summary>
+    /// <returns>The connection string.</returns>
+    public abstract string CreateEmptyDatabase();
+
+    public abstract void DeleteEmptyDatabase(string connectionString);
 
     public virtual void DeleteDatabase(string connectionString)
     {

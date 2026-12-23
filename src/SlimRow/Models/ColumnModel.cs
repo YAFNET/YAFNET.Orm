@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Linq;
 using System.Reflection;
 
 using SlimRow.Attributes;
@@ -132,6 +133,16 @@ public sealed class ColumnModel
     public object? GetValue(object entity)
     {
         return this.ToStoredValue(this.reader(entity));
+    }
+
+    /// <summary>
+    /// Gets the type a <see cref="ColumnTypeAttribute"/> gives for a database.
+    /// </summary>
+    /// <param name="database">The database.</param>
+    /// <returns>The type, or null for the usual one.</returns>
+    public string? GetDeclaredType(DatabaseKind database)
+    {
+        return this.Property.GetCustomAttributes<ColumnTypeAttribute>(true).FirstOrDefault(attribute => attribute.Database == database)?.Type;
     }
 
     /// <inheritdoc />

@@ -15,6 +15,7 @@ using SlimRow.Execution;
 using SlimRow.Expressions;
 using SlimRow.Models;
 using SlimRow.Reading;
+using SlimRow.Schemas;
 using SlimRow.Text;
 
 namespace SlimRow;
@@ -25,6 +26,8 @@ namespace SlimRow;
 public abstract class Dialect
 {
     private readonly ConcurrentDictionary<string, string> quotedNames = new(StringComparer.Ordinal);
+
+    private SchemaDialect? schema;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Dialect"/> class.
@@ -54,6 +57,11 @@ public abstract class Dialect
     /// Gets the strategy for the names in the database.
     /// </summary>
     public NamingStrategy Naming { get; }
+
+    /// <summary>
+    /// Gets the SQL for tables, views and their parts.
+    /// </summary>
+    public SchemaDialect Schema => this.schema ??= this.CreateSchemaDialect();
 
     /// <summary>
     /// Gets the SQL for the current time in UTC.
@@ -353,6 +361,16 @@ public abstract class Dialect
     protected internal virtual DbConnection CreateConnection(string connectionString)
     {
         throw new NotSupportedException($"The dialect {this.GetType().Name} has no driver that opens connections. Use Database.Wrap with an open connection.");
+    }
+
+    /// <summary>
+    /// Creates the SQL for tables, views and their parts.
+    /// </summary>
+    /// <returns>The SQL.</returns>
+    /// <exception cref="NotSupportedException">The dialect only knows queries.</exception>
+    protected virtual SchemaDialect CreateSchemaDialect()
+    {
+        throw new NotSupportedException($"The dialect {this.GetType().Name} can't change the schema of a database.");
     }
 
     /// <summary>

@@ -30,9 +30,11 @@ public sealed class SqlServerDriver() : ServerDriver(
     public override string SlowQuery =>
         "SELECT COUNT_BIG(*) FROM sys.all_columns a CROSS JOIN sys.all_columns b CROSS JOIN sys.all_columns c WHERE a.name <> b.name + c.name";
 
-    public override Dialect CreateDialect()
+    protected override string Schema => "dbo";
+
+    public override Dialect CreateDialect(DialectOptions options)
     {
-        return new SqlServerDialect(new DialectOptions { Naming = new TestNaming("dbo") });
+        return new SqlServerDialect(options);
     }
 
     public override DbConnection CreateConnection(string connectionString)

@@ -39,6 +39,11 @@ internal sealed class CommandExecutor
     /// </summary>
     public bool ReportsFoundRows => this.Dialect.ReportsFoundRows(this.connection.InnerConnection);
 
+    /// <summary>
+    /// Gets a value indicating whether the connection has an open transaction.
+    /// </summary>
+    public bool HasTransaction => this.connection.CurrentTransaction != null;
+
     public static CommandExecutor Sync(IDbConnection connection)
     {
         return new CommandExecutor(connection, false, CancellationToken.None);
@@ -47,6 +52,14 @@ internal sealed class CommandExecutor
     public static CommandExecutor Async(IDbConnection connection, CancellationToken token)
     {
         return new CommandExecutor(connection, true, token);
+    }
+
+    /// <summary>
+    /// Gets an executor for the same connection that also runs after a cancellation. Steps that restore a state need it.
+    /// </summary>
+    public CommandExecutor WithoutCancellation()
+    {
+        return new CommandExecutor(this.connection, this.isAsync, CancellationToken.None);
     }
 
     public static DatabaseConnection GetConnection(IDbConnection connection)

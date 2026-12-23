@@ -32,9 +32,9 @@ public sealed class PostgreSqlDriver() : ServerDriver(
 
     public override string SlowQuery => "SELECT COUNT(*) FROM generate_series(1, 1000000000)";
 
-    public override Dialect CreateDialect()
+    public override Dialect CreateDialect(DialectOptions options)
     {
-        return new PostgreSqlDialect(new DialectOptions { Naming = new TestNaming(null) });
+        return new PostgreSqlDialect(options);
     }
 
     public override DbConnection CreateConnection(string connectionString)

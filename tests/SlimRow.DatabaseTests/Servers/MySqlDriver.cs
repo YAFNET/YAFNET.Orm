@@ -46,9 +46,9 @@ public sealed class MySqlDriver : ServerDriver
 
     public override string SlowQuery => "SELECT COUNT(*) FROM information_schema.columns a, information_schema.columns b, information_schema.columns c";
 
-    public override Dialect CreateDialect()
+    public override Dialect CreateDialect(DialectOptions options)
     {
-        return new MySqlDialect(new DialectOptions { Naming = new TestNaming(null) });
+        return new MySqlDialect(options);
     }
 
     public override DbConnection CreateConnection(string connectionString)

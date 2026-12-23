@@ -6,6 +6,8 @@ using System;
 using System.Data.Common;
 using System.Linq.Expressions;
 
+using SlimRow.Schemas;
+
 namespace SlimRow.Sqlite;
 
 /// <summary>
@@ -45,6 +47,12 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
 
     /// <inheritdoc />
     protected override SqlFragment? UnlimitedRows => "LIMIT -1";
+
+    /// <inheritdoc />
+    protected override SchemaDialect CreateSchemaDialect()
+    {
+        return new SqliteSchema(this);
+    }
 
     /// <inheritdoc />
     protected override DbConnection CreateConnection(string connectionString)

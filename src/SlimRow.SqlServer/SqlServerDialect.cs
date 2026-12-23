@@ -11,6 +11,8 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
+using SlimRow.Schemas;
+
 namespace SlimRow.SqlServer;
 
 /// <summary>
@@ -103,6 +105,12 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
     protected override NumberListForm GetNumberList(int count)
     {
         return count <= 1000 ? base.GetNumberList(count) : ManyNumbers;
+    }
+
+    /// <inheritdoc />
+    protected override SchemaDialect CreateSchemaDialect()
+    {
+        return new SqlServerSchema(this);
     }
 
     /// <inheritdoc />

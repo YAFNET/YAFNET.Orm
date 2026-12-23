@@ -24,10 +24,22 @@
     <Compile Include="../SlimRow.Tests/ReadingTests.cs" Link="Shared/ReadingTests.cs" />
     <Compile Include="../SlimRow.Tests/RowTests.cs" Link="Shared/RowTests.cs" />
     <Compile Include="../SlimRow.Tests/SampleData.cs" Link="Shared/SampleData.cs" />
+    <Compile Include="../SlimRow.Tests/SchemaChangeTests.cs" Link="Shared/SchemaChangeTests.cs" />
+    <Compile Include="../SlimRow.Tests/SchemaModels.cs" Link="Shared/SchemaModels.cs" />
+    <Compile Include="../SlimRow.Tests/SchemaNameTests.cs" Link="Shared/SchemaNameTests.cs" />
+    <Compile Include="../SlimRow.Tests/SchemaTest.cs" Link="Shared/SchemaTest.cs" />
     <Compile Include="../SlimRow.Tests/TestDriver.cs" Link="Shared/TestDriver.cs" />
     <Compile Include="../SlimRow.Tests/TestNaming.cs" Link="Shared/TestNaming.cs" />
     <Compile Include="../SlimRow.Tests/TransactionTests.cs" Link="Shared/TransactionTests.cs" />
     <Compile Include="../SlimRow.Tests/WritingTests.cs" Link="Shared/WritingTests.cs" />
+    <Compile Include="../SlimRow.Tests/YafSchema/CatalogText.cs" Link="YafSchema/CatalogText.cs" />
+    <Compile Include="../SlimRow.Tests/YafSchema/SchemaFile.cs" Link="YafSchema/SchemaFile.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Schemas/MySql.schema.txt" LogicalName="MySql.schema.txt" />
+    <EmbeddedResource Include="Schemas/PostgreSQL.schema.txt" LogicalName="PostgreSQL.schema.txt" />
+    <EmbeddedResource Include="Schemas/SqlServer.schema.txt" LogicalName="SqlServer.schema.txt" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net481'">

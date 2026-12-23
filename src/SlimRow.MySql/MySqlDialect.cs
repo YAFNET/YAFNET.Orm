@@ -12,6 +12,8 @@ using System.Threading.Tasks;
 using MySql.Data.MySqlClient;
 using MySql.Data.Types;
 
+using SlimRow.Schemas;
+
 namespace SlimRow.MySql;
 
 /// <summary>
@@ -64,6 +66,12 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     /// Gets the limit the documentation of MySQL recommends for all rows after an offset.
     /// </summary>
     protected override SqlFragment? UnlimitedRows => "LIMIT 18446744073709551615";
+
+    /// <inheritdoc />
+    protected override SchemaDialect CreateSchemaDialect()
+    {
+        return new MySqlSchema(this);
+    }
 
     /// <inheritdoc />
     protected override DbConnection CreateConnection(string connectionString)

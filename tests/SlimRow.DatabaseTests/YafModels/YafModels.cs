@@ -1189,6 +1189,9 @@ public class Message
     [Alias("MessageID")]
     public int ID { get; set; }
 
+    // the copy had lost the attributes of TopicID and UserID, the schema files have the foreign keys and indexes
+    [References(typeof(Topic))]
+    [Index]
     public int TopicID { get; set; }
 
     public int? ReplyTo { get; set; }
@@ -1199,6 +1202,8 @@ public class Message
     [Required]
     public int Indent { get; set; }
 
+    [References(typeof(User))]
+    [Index]
     public int UserID { get; set; }
 
     [StringLength(255)]

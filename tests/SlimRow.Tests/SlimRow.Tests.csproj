@@ -15,6 +15,12 @@
     <Compile Include="../../src/SlimRow/Polyfills/AllowNullAttribute.cs" Link="AllowNullAttribute.cs" />
   </ItemGroup>
 
+  <!-- the models of the application and the schema they must have -->
+  <ItemGroup>
+    <Compile Include="../SlimRow.DatabaseTests/YafModels/*.cs" LinkBase="YafModels" />
+    <EmbeddedResource Include="../SlimRow.DatabaseTests/Schemas/Sqlite.schema.txt" LogicalName="Sqlite.schema.txt" />
+  </ItemGroup>
+
   <!-- both SQLite packages have the same classes -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net481'">
     <ProjectReference Include="../../src/SlimRow.Sqlite.Data/SlimRow.Sqlite.Data.csproj" Aliases="MicrosoftDriver" />
