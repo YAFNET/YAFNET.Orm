@@ -1,0 +1,871 @@
+# New install of YAF.NET 4.x, captured 2026-12-23. (generated) = name given by the server
+server name: MySQL
+
+# columns: table, column, type, nullable, default, extra, collation
+yaf_AccessMask | AccessMaskID | int(11) | NO | - | auto_increment | -
+yaf_AccessMask | BoardID | int(11) | NO | - |  | -
+yaf_AccessMask | Flags | int(11) | NO | 0 |  | -
+yaf_AccessMask | Name | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_AccessMask | SortOrder | int(11) | NO | 0 |  | -
+yaf_Achievement | BoardID | int(11) | NO | - |  | -
+yaf_Achievement | AchievementID | int(11) | NO | - | auto_increment | -
+yaf_Achievement | Name | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Achievement | Description | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Achievement | TextKey | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Achievement | Icon | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_Achievement | Type | int(11) | NO | - |  | -
+yaf_Achievement | Threshold | int(11) | NO | - |  | -
+yaf_Achievement | ExtraType | int(11) | YES | NULL |  | -
+yaf_Achievement | ExtraThreshold | int(11) | YES | NULL |  | -
+yaf_Achievement | Points | int(11) | NO | 0 |  | -
+yaf_Achievement | Rarity | int(11) | NO | 0 |  | -
+yaf_Achievement | IsActive | tinyint(1) | NO | 1 |  | -
+yaf_Active | BoardID | int(11) | NO | - |  | -
+yaf_Active | Browser | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Active | Flags | int(11) | YES | NULL |  | -
+yaf_Active | ForumID | int(11) | YES | NULL |  | -
+yaf_Active | ForumPage | varchar(1024) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Active | IP | varchar(39) | NO | - |  | utf8mb4_unicode_ci
+yaf_Active | LastActive | datetime | NO | - |  | -
+yaf_Active | Referer | varchar(500) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Active | Path | varchar(500) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Active | Country | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Active | Login | datetime | NO | - |  | -
+yaf_Active | Platform | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Active | UserAgent | varchar(300) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Active | SessionID | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_Active | TopicID | int(11) | YES | NULL |  | -
+yaf_Active | UserID | int(11) | NO | - |  | -
+yaf_ActiveAccess | BoardID | int(11) | NO | - |  | -
+yaf_ActiveAccess | DeleteAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | EditAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | ForumID | int(11) | NO | - |  | -
+yaf_ActiveAccess | IsAdmin | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | IsForumModerator | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | IsGuestX | tinyint(1) | NO | 1 |  | -
+yaf_ActiveAccess | IsModerator | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | LastActive | datetime | YES | NULL |  | -
+yaf_ActiveAccess | ModeratorAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | PollAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | PostAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | PriorityAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | ReadAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | ReplyAccess | tinyint(1) | NO | - |  | -
+yaf_ActiveAccess | UserID | int(11) | NO | - |  | -
+yaf_ActiveAccess | VoteAccess | tinyint(1) | NO | - |  | -
+yaf_Activity | ID | int(11) | NO | - | auto_increment | -
+yaf_Activity | UserID | int(11) | NO | - |  | -
+yaf_Activity | Created | datetime | NO | - |  | -
+yaf_Activity | Flags | int(11) | NO | - |  | -
+yaf_Activity | TopicID | int(11) | YES | NULL |  | -
+yaf_Activity | MessageID | int(11) | YES | NULL |  | -
+yaf_Activity | FromUserID | int(11) | YES | NULL |  | -
+yaf_Activity | AchievementID | int(11) | YES | NULL |  | -
+yaf_Activity | ModerationActionID | int(11) | YES | NULL |  | -
+yaf_Activity | Notification | tinyint(1) | NO | 0 |  | -
+yaf_AdminPageUserAccess | UserID | int(11) | NO | - |  | -
+yaf_AdminPageUserAccess | PageName | varchar(128) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetRoles | Id | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetRoles | Name | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserClaims | UserId | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserClaims | ClaimValue | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUserClaims | ClaimType | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUserLogins | UserId | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserLogins | LoginProvider | varchar(128) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserLogins | ProviderKey | varchar(128) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserPasskeys | PasskeyID | int(11) | NO | - | auto_increment | -
+yaf_AspNetUserPasskeys | UserId | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserPasskeys | CredentialHash | varchar(64) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserPasskeys | CredentialId | varchar(2048) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserPasskeys | Name | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUserPasskeys | Created | datetime | NO | - |  | -
+yaf_AspNetUserPasskeys | LastUsed | datetime | YES | NULL |  | -
+yaf_AspNetUserPasskeys | Data | longtext | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserRoles | UserId | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUserRoles | RoleId | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Id | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | UserName | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Email | varchar(100) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | EmailConfirmed | tinyint(1) | NO | - |  | -
+yaf_AspNetUsers | PasswordHash | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | SecurityStamp | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | PhoneNumber | varchar(40) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | PhoneNumberConfirmed | tinyint(1) | NO | - |  | -
+yaf_AspNetUsers | TwoFactorEnabled | tinyint(1) | NO | - |  | -
+yaf_AspNetUsers | LockoutEndDateUtc | datetime | YES | NULL |  | -
+yaf_AspNetUsers | LockoutEnabled | tinyint(1) | NO | - |  | -
+yaf_AspNetUsers | AccessFailedCount | int(11) | NO | - |  | -
+yaf_AspNetUsers | ApplicationId | char(36) | NO | - |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | MobileAlias | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | IsAnonymous | tinyint(1) | NO | - |  | -
+yaf_AspNetUsers | LastActivityDate | datetime | YES | NULL |  | -
+yaf_AspNetUsers | MobilePIN | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | LoweredEmail | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | LoweredUserName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | IsApproved | tinyint(1) | NO | - |  | -
+yaf_AspNetUsers | IsLockedOut | tinyint(1) | NO | - |  | -
+yaf_AspNetUsers | CreateDate | datetime | YES | NULL |  | -
+yaf_AspNetUsers | LastLoginDate | datetime | YES | NULL |  | -
+yaf_AspNetUsers | LastPasswordChangedDate | datetime | YES | NULL |  | -
+yaf_AspNetUsers | LastLockoutDate | datetime | YES | NULL |  | -
+yaf_AspNetUsers | FailedPasswordAttemptCount | int(11) | NO | - |  | -
+yaf_AspNetUsers | FailedPasswordAttemptWindowStart | datetime | YES | NULL |  | -
+yaf_AspNetUsers | FailedPasswordAnswerAttemptCount | int(11) | NO | - |  | -
+yaf_AspNetUsers | FailedPasswordAnswerAttemptWindowStart | datetime | YES | NULL |  | -
+yaf_AspNetUsers | Comment | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_Birthday | datetime | YES | NULL |  | -
+yaf_AspNetUsers | Profile_Blog | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_Gender | int(11) | NO | - |  | -
+yaf_AspNetUsers | Profile_Homepage | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_Interests | varchar(4000) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_Location | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_Country | varchar(2) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_Region | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_City | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_Occupation | varchar(400) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_AspNetUsers | Profile_RealName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Attachment | AttachmentID | int(11) | NO | - | auto_increment | -
+yaf_Attachment | MessageID | int(11) | NO | - |  | -
+yaf_Attachment | FileName | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_Attachment | Bytes | int(11) | NO | - |  | -
+yaf_Attachment | UserID | int(11) | NO | 0 |  | -
+yaf_Attachment | ContentType | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Attachment | Downloads | int(11) | NO | - |  | -
+yaf_Attachment | FileData | blob | YES | NULL |  | -
+yaf_BannedCountry | ID | int(11) | NO | - | auto_increment | -
+yaf_BannedCountry | BoardID | int(11) | NO | - |  | -
+yaf_BannedCountry | Country | varchar(4) | NO | - |  | utf8mb4_unicode_ci
+yaf_BannedEmail | ID | int(11) | NO | - | auto_increment | -
+yaf_BannedEmail | BoardID | int(11) | NO | - |  | -
+yaf_BannedEmail | Mask | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_BannedEmail | Since | datetime | NO | - |  | -
+yaf_BannedEmail | Reason | varchar(128) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BannedIP | ID | int(11) | NO | - | auto_increment | -
+yaf_BannedIP | BoardID | int(11) | NO | - |  | -
+yaf_BannedIP | Mask | varchar(56) | NO | - |  | utf8mb4_unicode_ci
+yaf_BannedIP | Since | datetime | NO | - |  | -
+yaf_BannedIP | Reason | varchar(128) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BannedIP | UserID | int(11) | YES | NULL |  | -
+yaf_BannedName | ID | int(11) | NO | - | auto_increment | -
+yaf_BannedName | BoardID | int(11) | NO | - |  | -
+yaf_BannedName | Mask | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_BannedName | Since | datetime | NO | - |  | -
+yaf_BannedName | Reason | varchar(128) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BannedUserAgent | ID | int(11) | NO | - | auto_increment | -
+yaf_BannedUserAgent | BoardID | int(11) | NO | - |  | -
+yaf_BannedUserAgent | UserAgent | longtext | NO | - |  | utf8mb4_unicode_ci
+yaf_BBCode | BBCodeID | int(11) | NO | - | auto_increment | -
+yaf_BBCode | BoardID | int(11) | NO | - |  | -
+yaf_BBCode | Name | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_BBCode | Description | varchar(4000) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | OnClickJS | varchar(1000) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | DisplayJS | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | EditJS | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | DisplayCSS | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | SearchRegex | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | ReplaceRegex | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | Variables | varchar(1000) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | UseModule | tinyint(1) | YES | NULL |  | -
+yaf_BBCode | UseToolbar | tinyint(1) | YES | NULL |  | -
+yaf_BBCode | ModuleClass | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_BBCode | ExecOrder | int(11) | NO | - |  | -
+yaf_Board | BoardID | int(11) | NO | - | auto_increment | -
+yaf_Board | Name | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_Board | Description | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Bookmark | BookmarkID | int(11) | NO | - | auto_increment | -
+yaf_Bookmark | UserID | int(11) | NO | - |  | -
+yaf_Bookmark | MessageID | int(11) | NO | - |  | -
+yaf_Bookmark | Note | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Bookmark | Created | datetime | NO | - |  | -
+yaf_Buddy | ID | int(11) | NO | - | auto_increment | -
+yaf_Buddy | FromUserID | int(11) | NO | - |  | -
+yaf_Buddy | ToUserID | int(11) | NO | - |  | -
+yaf_Buddy | Approved | tinyint(1) | NO | - |  | -
+yaf_Buddy | Requested | datetime | NO | - |  | -
+yaf_CannedReply | CannedReplyID | int(11) | NO | - | auto_increment | -
+yaf_CannedReply | BoardID | int(11) | NO | - |  | -
+yaf_CannedReply | Title | varchar(100) | NO | - |  | utf8mb4_unicode_ci
+yaf_CannedReply | Text | varchar(4000) | NO | - |  | utf8mb4_unicode_ci
+yaf_Category | CategoryID | int(11) | NO | - | auto_increment | -
+yaf_Category | BoardID | int(11) | NO | - |  | -
+yaf_Category | Name | varchar(128) | NO | - |  | utf8mb4_unicode_ci
+yaf_Category | SortOrder | int(11) | NO | - |  | -
+yaf_Category | CategoryImage | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Category | Flags | int(11) | NO | 1 |  | -
+yaf_CheckEmail | CheckEmailID | int(11) | NO | - | auto_increment | -
+yaf_CheckEmail | UserID | int(11) | NO | - |  | -
+yaf_CheckEmail | Email | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_CheckEmail | Created | datetime | NO | - |  | -
+yaf_CheckEmail | Hash | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_Choice | ChoiceID | int(11) | NO | - | auto_increment | -
+yaf_Choice | PollID | int(11) | NO | - |  | -
+yaf_Choice | Choice | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_Choice | Votes | int(11) | NO | - |  | -
+yaf_Choice | ObjectPath | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_DeviceSubscription | Device | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_DeviceSubscription | UserAgent | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_DeviceSubscription | UserID | int(11) | NO | - |  | -
+yaf_DeviceSubscription | BoardID | int(11) | NO | - |  | -
+yaf_DeviceSubscription | EndPoint | longtext | NO | - |  | utf8mb4_unicode_ci
+yaf_DeviceSubscription | P256dh | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_DeviceSubscription | Auth | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_Draft | DraftID | int(11) | NO | - | auto_increment | -
+yaf_Draft | UserID | int(11) | NO | - |  | -
+yaf_Draft | ForumID | int(11) | YES | NULL |  | -
+yaf_Draft | TopicID | int(11) | YES | NULL |  | -
+yaf_Draft | Subject | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Draft | Description | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Draft | Message | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Draft | Updated | datetime | NO | - |  | -
+yaf_EventAttendee | EventAttendeeID | int(11) | NO | - | auto_increment | -
+yaf_EventAttendee | TopicEventID | int(11) | NO | - |  | -
+yaf_EventAttendee | UserID | int(11) | NO | - |  | -
+yaf_EventAttendee | Created | datetime | NO | - |  | -
+yaf_EventLog | EventLogID | int(11) | NO | - | auto_increment | -
+yaf_EventLog | EventTime | datetime | NO | - |  | -
+yaf_EventLog | UserID | int(11) | YES | NULL |  | -
+yaf_EventLog | BoardID | int(11) | YES | NULL |  | -
+yaf_EventLog | Source | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_EventLog | Description | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_EventLog | Type | int(11) | NO | 0 |  | -
+yaf_EventLog | TraceId | varchar(64) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_EventLog | Occurrences | int(11) | NO | 1 |  | -
+yaf_EventLog | FirstEventTime | datetime | YES | NULL |  | -
+yaf_Forum | ForumID | int(11) | NO | - | auto_increment | -
+yaf_Forum | CategoryID | int(11) | NO | - |  | -
+yaf_Forum | ParentID | int(11) | YES | NULL |  | -
+yaf_Forum | Name | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_Forum | Description | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Forum | SortOrder | int(11) | NO | - |  | -
+yaf_Forum | LastPosted | datetime | YES | NULL |  | -
+yaf_Forum | LastTopicID | int(11) | YES | NULL |  | -
+yaf_Forum | LastMessageID | int(11) | YES | NULL |  | -
+yaf_Forum | LastUserID | int(11) | YES | NULL |  | -
+yaf_Forum | LastUserName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Forum | LastUserDisplayName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Forum | NumTopics | int(11) | NO | - |  | -
+yaf_Forum | NumPosts | int(11) | NO | - |  | -
+yaf_Forum | RemoteURL | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Forum | Flags | int(11) | NO | 0 |  | -
+yaf_Forum | ThemeURL | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Forum | ImageURL | varchar(128) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Forum | Styles | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Forum | UserID | int(11) | YES | NULL |  | -
+yaf_Forum | ModeratedPostCount | int(11) | YES | NULL |  | -
+yaf_Forum | IsModeratedNewTopicOnly | tinyint(1) | NO | 0 |  | -
+yaf_Forum | AutoLockDays | int(11) | YES | NULL |  | -
+yaf_Forum | AutoLockSolvedDays | int(11) | YES | NULL |  | -
+yaf_Forum | Versions | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ForumAccess | GroupID | int(11) | NO | - |  | -
+yaf_ForumAccess | ForumID | int(11) | NO | - |  | -
+yaf_ForumAccess | AccessMaskID | int(11) | NO | - |  | -
+yaf_ForumReadTracking | UserID | int(11) | NO | - |  | -
+yaf_ForumReadTracking | ForumID | int(11) | NO | - |  | -
+yaf_ForumReadTracking | LastAccessDate | datetime | NO | - |  | -
+yaf_Group | GroupID | int(11) | NO | - | auto_increment | -
+yaf_Group | BoardID | int(11) | NO | - |  | -
+yaf_Group | Name | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_Group | Flags | int(11) | NO | 0 |  | -
+yaf_Group | Style | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Group | SortOrder | int(11) | NO | 0 |  | -
+yaf_Group | Description | varchar(128) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Group | UsrSigChars | int(11) | NO | 0 |  | -
+yaf_Group | UsrSigBBCodes | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Group | UsrAlbums | int(11) | NO | 0 |  | -
+yaf_Group | UsrAlbumImages | int(11) | NO | 0 |  | -
+yaf_GroupMedal | GroupID | int(11) | NO | - |  | -
+yaf_GroupMedal | MedalID | int(11) | NO | - |  | -
+yaf_GroupMedal | Message | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_GroupMedal | Hide | tinyint(1) | NO | 0 |  | -
+yaf_GroupMedal | SortOrder | int(11) | NO | 255 |  | -
+yaf_IgnoreUser | UserID | int(11) | NO | - |  | -
+yaf_IgnoreUser | IgnoredUserID | int(11) | NO | - |  | -
+yaf_MailQueue | MailQueueID | int(11) | NO | - | auto_increment | -
+yaf_MailQueue | Created | datetime | NO | - |  | -
+yaf_MailQueue | Status | int(11) | NO | 0 |  | -
+yaf_MailQueue | NextAttempt | datetime | NO | - |  | -
+yaf_MailQueue | LockedUntil | datetime | YES | NULL |  | -
+yaf_MailQueue | Tries | int(11) | NO | 0 |  | -
+yaf_MailQueue | ToEmail | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_MailQueue | Subject | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_MailQueue | Message | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_MailQueue | LastError | varchar(1000) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_MailQueue | SentOn | datetime | YES | NULL |  | -
+yaf_Medal | BoardID | int(11) | NO | - |  | -
+yaf_Medal | MedalID | int(11) | NO | - | auto_increment | -
+yaf_Medal | Name | varchar(100) | NO | - |  | utf8mb4_unicode_ci
+yaf_Medal | Description | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Medal | Message | varchar(100) | NO | - |  | utf8mb4_unicode_ci
+yaf_Medal | Category | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Medal | MedalURL | varchar(250) | NO | - |  | utf8mb4_unicode_ci
+yaf_Medal | Flags | int(11) | NO | 0 |  | -
+yaf_Message | MessageID | int(11) | NO | - | auto_increment | -
+yaf_Message | TopicID | int(11) | NO | - |  | -
+yaf_Message | ReplyTo | int(11) | YES | NULL |  | -
+yaf_Message | Position | int(11) | NO | - |  | -
+yaf_Message | Indent | int(11) | NO | - |  | -
+yaf_Message | UserID | int(11) | NO | - |  | -
+yaf_Message | UserName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Message | Posted | datetime | NO | - |  | -
+yaf_Message | Message | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Message | IP | varchar(39) | NO | - |  | utf8mb4_unicode_ci
+yaf_Message | Edited | datetime | YES | NULL |  | -
+yaf_Message | Flags | int(11) | NO | 23 |  | -
+yaf_Message | EditReason | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Message | IsModeratorChanged | tinyint(1) | NO | 0 |  | -
+yaf_Message | DeleteReason | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Message | EditedBy | int(11) | YES | NULL |  | -
+yaf_Message | ExternalMessageId | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Message | UserDisplayName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_MessageHistory | MessageID | int(11) | NO | - |  | -
+yaf_MessageHistory | Message | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_MessageHistory | IP | varchar(39) | NO | - |  | utf8mb4_unicode_ci
+yaf_MessageHistory | Edited | datetime | NO | - |  | -
+yaf_MessageHistory | EditedBy | int(11) | YES | NULL |  | -
+yaf_MessageHistory | EditReason | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_MessageHistory | IsModeratorChanged | tinyint(1) | NO | 0 |  | -
+yaf_MessageHistory | Flags | int(11) | NO | 23 |  | -
+yaf_MessageReported | MessageID | int(11) | NO | - |  | -
+yaf_MessageReported | Message | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_MessageReported | Resolved | tinyint(1) | YES | NULL |  | -
+yaf_MessageReported | ResolvedBy | int(11) | YES | NULL |  | -
+yaf_MessageReported | ResolvedDate | datetime | YES | NULL |  | -
+yaf_MessageReportedAudit | LogID | int(11) | NO | - | auto_increment | -
+yaf_MessageReportedAudit | UserID | int(11) | YES | NULL |  | -
+yaf_MessageReportedAudit | MessageID | int(11) | NO | - |  | -
+yaf_MessageReportedAudit | Reported | datetime | YES | NULL |  | -
+yaf_MessageReportedAudit | ReportedNumber | int(11) | NO | 1 |  | -
+yaf_MessageReportedAudit | ReportText | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | Id | int(11) | NO | - | auto_increment | -
+yaf_Migration | Name | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | Description | text | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | CreatedDate | datetime | NO | - |  | -
+yaf_Migration | CompletedDate | datetime | YES | NULL |  | -
+yaf_Migration | ConnectionString | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | NamedConnection | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | Log | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | ErrorCode | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | ErrorMessage | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | ErrorStackTrace | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Migration | Meta | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ModerationAction | ModerationActionID | int(11) | NO | - | auto_increment | -
+yaf_ModerationAction | BoardID | int(11) | NO | - |  | -
+yaf_ModerationAction | Action | int(11) | NO | - |  | -
+yaf_ModerationAction | ModeratorID | int(11) | NO | - |  | -
+yaf_ModerationAction | UserID | int(11) | YES | NULL |  | -
+yaf_ModerationAction | ForumID | int(11) | YES | NULL |  | -
+yaf_ModerationAction | TopicID | int(11) | YES | NULL |  | -
+yaf_ModerationAction | MessageID | int(11) | YES | NULL |  | -
+yaf_ModerationAction | ItemID | int(11) | YES | NULL |  | -
+yaf_ModerationAction | Subject | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ModerationAction | Reason | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ModerationAction | Details | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ModerationAction | Created | datetime | NO | - |  | -
+yaf_ModerationAction | AppealStatus | int(11) | NO | 0 |  | -
+yaf_ModerationAction | AppealText | varchar(1000) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ModerationAction | Appealed | datetime | YES | NULL |  | -
+yaf_ModerationAction | DecidedBy | int(11) | YES | NULL |  | -
+yaf_ModerationAction | Decided | datetime | YES | NULL |  | -
+yaf_ModerationAction | Answer | varchar(1000) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Poll | PollID | int(11) | NO | - | auto_increment | -
+yaf_Poll | Question | varchar(256) | NO | - |  | utf8mb4_unicode_ci
+yaf_Poll | Closes | datetime | YES | NULL |  | -
+yaf_Poll | UserID | int(11) | NO | 1 |  | -
+yaf_Poll | ObjectPath | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Poll | Flags | int(11) | NO | 0 |  | -
+yaf_PollVote | PollVoteID | int(11) | NO | - | auto_increment | -
+yaf_PollVote | PollID | int(11) | NO | - |  | -
+yaf_PollVote | UserID | int(11) | YES | NULL |  | -
+yaf_PollVote | ChoiceID | int(11) | YES | NULL |  | -
+yaf_PrivateMessage | PMessageID | int(11) | NO | - | auto_increment | -
+yaf_PrivateMessage | FromUserId | int(11) | NO | - |  | -
+yaf_PrivateMessage | ToUserId | int(11) | NO | - |  | -
+yaf_PrivateMessage | Created | datetime | NO | - |  | -
+yaf_PrivateMessage | Body | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_PrivateMessage | Flags | int(11) | NO | 23 |  | -
+yaf_ProfileCustom | ProfileDefinitionID | int(11) | NO | - |  | -
+yaf_ProfileCustom | UserID | int(11) | NO | - |  | -
+yaf_ProfileCustom | Value | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ProfileDefinition | ProfileDefinitionID | int(11) | NO | - | auto_increment | -
+yaf_ProfileDefinition | BoardID | int(11) | NO | - |  | -
+yaf_ProfileDefinition | Name | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_ProfileDefinition | DataType | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_ProfileDefinition | DefaultValue | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_ProfileDefinition | Required | tinyint(1) | NO | - |  | -
+yaf_ProfileDefinition | Length | int(11) | NO | - |  | -
+yaf_ProfileDefinition | ShowInUserInfo | tinyint(1) | NO | 0 |  | -
+yaf_ProfileDefinition | ShowOnRegisterPage | tinyint(1) | NO | 0 |  | -
+yaf_ProfileDefinition | ViewPermission | int(11) | NO | 2 |  | -
+yaf_Rank | RankID | int(11) | NO | - | auto_increment | -
+yaf_Rank | BoardID | int(11) | NO | - |  | -
+yaf_Rank | Name | varchar(50) | NO | - |  | utf8mb4_unicode_ci
+yaf_Rank | MinPosts | int(11) | YES | NULL |  | -
+yaf_Rank | Flags | int(11) | NO | 0 |  | -
+yaf_Rank | Style | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Rank | SortOrder | int(11) | NO | 0 |  | -
+yaf_Rank | Description | varchar(128) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Rank | UsrSigChars | int(11) | NO | 0 |  | -
+yaf_Rank | UsrSigBBCodes | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Rank | UsrAlbums | int(11) | NO | 0 |  | -
+yaf_Rank | UsrAlbumImages | int(11) | NO | 0 |  | -
+yaf_Registry | RegistryID | int(11) | NO | - | auto_increment | -
+yaf_Registry | Name | varchar(100) | NO | - |  | utf8mb4_unicode_ci
+yaf_Registry | Value | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Registry | BoardID | int(11) | YES | NULL |  | -
+yaf_Replace_Words | ID | int(11) | NO | - | auto_increment | -
+yaf_Replace_Words | BoardID | int(11) | NO | 1 |  | -
+yaf_Replace_Words | BadWord | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Replace_Words | GoodWord | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ReputationVote | ReputationFromUserID | int(11) | NO | - |  | -
+yaf_ReputationVote | ReputationToUserID | int(11) | NO | - |  | -
+yaf_ReputationVote | VoteDate | datetime | NO | - |  | -
+yaf_ScheduledTopic | ScheduledTopicID | int(11) | NO | - | auto_increment | -
+yaf_ScheduledTopic | UserID | int(11) | NO | - |  | -
+yaf_ScheduledTopic | ForumID | int(11) | NO | - |  | -
+yaf_ScheduledTopic | Subject | varchar(100) | NO | - |  | utf8mb4_unicode_ci
+yaf_ScheduledTopic | Description | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ScheduledTopic | Styles | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ScheduledTopic | Message | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ScheduledTopic | Priority | int(11) | NO | 0 |  | -
+yaf_ScheduledTopic | PriorityEnd | datetime | YES | NULL |  | -
+yaf_ScheduledTopic | Tags | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ScheduledTopic | Version | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ScheduledTopic | Persistent | tinyint(1) | NO | 0 |  | -
+yaf_ScheduledTopic | Watch | tinyint(1) | NO | 0 |  | -
+yaf_ScheduledTopic | IP | varchar(39) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_ScheduledTopic | PublishAt | datetime | NO | - |  | -
+yaf_ScheduledTopic | Created | datetime | NO | - |  | -
+yaf_SettingsChange | SettingsChangeID | int(11) | NO | - | auto_increment | -
+yaf_SettingsChange | SettingsVersionID | int(11) | NO | - |  | -
+yaf_SettingsChange | Name | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_SettingsChange | IsBoard | tinyint(1) | NO | - |  | -
+yaf_SettingsChange | OldValue | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_SettingsChange | NewValue | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_SettingsVersion | SettingsVersionID | int(11) | NO | - | auto_increment | -
+yaf_SettingsVersion | BoardID | int(11) | NO | - |  | -
+yaf_SettingsVersion | UserID | int(11) | YES | NULL |  | -
+yaf_SettingsVersion | Created | datetime | NO | - |  | -
+yaf_SettingsVersion | Source | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_SettingsVersion | RevertOf | int(11) | YES | NULL |  | -
+yaf_Spam_Words | ID | int(11) | NO | - | auto_increment | -
+yaf_Spam_Words | BoardID | int(11) | NO | - |  | -
+yaf_Spam_Words | SpamWord | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Tag | TagID | int(11) | NO | - | auto_increment | -
+yaf_Tag | BoardID | int(11) | NO | - |  | -
+yaf_Tag | TagName | longtext | NO | - |  | utf8mb4_unicode_ci
+yaf_Thanks | ThanksID | int(11) | NO | - | auto_increment | -
+yaf_Thanks | ThanksFromUserID | int(11) | NO | - |  | -
+yaf_Thanks | ThanksToUserID | int(11) | NO | - |  | -
+yaf_Thanks | MessageID | int(11) | NO | - |  | -
+yaf_Thanks | ThanksDate | datetime | NO | - |  | -
+yaf_Thanks | Reaction | int(11) | NO | 2 |  | -
+yaf_Topic | TopicID | int(11) | NO | - | auto_increment | -
+yaf_Topic | ForumID | int(11) | NO | - |  | -
+yaf_Topic | UserID | int(11) | NO | - |  | -
+yaf_Topic | UserName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | Posted | datetime | NO | - |  | -
+yaf_Topic | Topic | text | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | Views | int(11) | NO | - |  | -
+yaf_Topic | Priority | int(11) | NO | - |  | -
+yaf_Topic | PollID | int(11) | YES | NULL |  | -
+yaf_Topic | TopicMovedID | int(11) | YES | NULL |  | -
+yaf_Topic | LastPosted | datetime | YES | NULL |  | -
+yaf_Topic | LastMessageID | int(11) | YES | NULL |  | -
+yaf_Topic | LastUserID | int(11) | YES | NULL |  | -
+yaf_Topic | LastUserName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | NumPosts | int(11) | NO | - |  | -
+yaf_Topic | Flags | int(11) | NO | - |  | -
+yaf_Topic | AnswerMessageId | int(11) | YES | NULL |  | -
+yaf_Topic | LastMessageFlags | int(11) | YES | NULL |  | -
+yaf_Topic | TopicImage | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | Description | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | Status | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | Styles | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | LinkDate | datetime | YES | NULL |  | -
+yaf_Topic | PriorityEnd | datetime | YES | NULL |  | -
+yaf_Topic | Version | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | UserDisplayName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_Topic | LastUserDisplayName | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_TopicEvent | TopicEventID | int(11) | NO | - | auto_increment | -
+yaf_TopicEvent | TopicID | int(11) | NO | - |  | -
+yaf_TopicEvent | StartDate | datetime | NO | - |  | -
+yaf_TopicEvent | EndDate | datetime | YES | NULL |  | -
+yaf_TopicEvent | AllDay | tinyint(1) | NO | 0 |  | -
+yaf_TopicEvent | Location | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_TopicReadTracking | UserID | int(11) | NO | - |  | -
+yaf_TopicReadTracking | TopicID | int(11) | NO | - |  | -
+yaf_TopicReadTracking | LastAccessDate | datetime | NO | - |  | -
+yaf_TopicTag | TagID | int(11) | NO | - |  | -
+yaf_TopicTag | TopicID | int(11) | NO | - |  | -
+yaf_User | UserID | int(11) | NO | - | auto_increment | -
+yaf_User | BoardID | int(11) | NO | - |  | -
+yaf_User | ProviderUserKey | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | Name | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_User | DisplayName | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_User | Email | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | Joined | datetime | NO | - |  | -
+yaf_User | LastVisit | datetime | NO | - |  | -
+yaf_User | IP | varchar(39) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | NumPosts | int(11) | NO | - |  | -
+yaf_User | TimeZone | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | Avatar | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | Signature | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | AvatarImage | blob | YES | NULL |  | -
+yaf_User | AvatarImageType | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | RankID | int(11) | NO | - |  | -
+yaf_User | Suspended | datetime | YES | NULL |  | -
+yaf_User | LanguageFile | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | ThemeFile | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | AutoWatchTopics | tinyint(1) | NO | 1 |  | -
+yaf_User | DailyDigest | tinyint(1) | NO | 0 |  | -
+yaf_User | Activity | tinyint(1) | NO | 1 |  | -
+yaf_User | NotificationType | int(11) | YES | 10 |  | -
+yaf_User | Flags | int(11) | NO | 0 |  | -
+yaf_User | BlockFlags | int(11) | NO | 0 |  | -
+yaf_User | Points | int(11) | NO | 1 |  | -
+yaf_User | Culture | varchar(10) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | UserStyle | varchar(510) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | SuspendedReason | longtext | YES | NULL |  | utf8mb4_unicode_ci
+yaf_User | SuspendedBy | int(11) | NO | 0 |  | -
+yaf_User | PageSize | int(11) | NO | 5 |  | -
+yaf_UserAchievement | UserID | int(11) | NO | - |  | -
+yaf_UserAchievement | AchievementID | int(11) | NO | - |  | -
+yaf_UserAchievement | DateAwarded | datetime | NO | - |  | -
+yaf_UserAchievement | Seen | tinyint(1) | NO | 0 |  | -
+yaf_UserAchievement | Featured | tinyint(1) | NO | 0 |  | -
+yaf_UserAlbum | AlbumID | int(11) | NO | - | auto_increment | -
+yaf_UserAlbum | UserID | int(11) | NO | - |  | -
+yaf_UserAlbum | Title | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_UserAlbum | CoverImageID | int(11) | YES | NULL |  | -
+yaf_UserAlbum | Updated | datetime | NO | - |  | -
+yaf_UserAlbumImage | ImageID | int(11) | NO | - | auto_increment | -
+yaf_UserAlbumImage | AlbumID | int(11) | NO | - |  | -
+yaf_UserAlbumImage | Caption | varchar(255) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_UserAlbumImage | FileName | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_UserAlbumImage | Bytes | int(11) | NO | - |  | -
+yaf_UserAlbumImage | ContentType | varchar(50) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_UserAlbumImage | Uploaded | datetime | NO | - |  | -
+yaf_UserAlbumImage | Downloads | int(11) | NO | - |  | -
+yaf_UserForum | UserID | int(11) | NO | - |  | -
+yaf_UserForum | ForumID | int(11) | NO | - |  | -
+yaf_UserForum | AccessMaskID | int(11) | NO | - |  | -
+yaf_UserForum | Invited | datetime | NO | - |  | -
+yaf_UserForum | Accepted | tinyint(1) | NO | - |  | -
+yaf_UserGroup | UserID | int(11) | NO | - |  | -
+yaf_UserGroup | GroupID | int(11) | NO | - |  | -
+yaf_UserMedal | UserID | int(11) | NO | - |  | -
+yaf_UserMedal | MedalID | int(11) | NO | - |  | -
+yaf_UserMedal | Message | varchar(100) | YES | NULL |  | utf8mb4_unicode_ci
+yaf_UserMedal | Hide | tinyint(1) | NO | 0 |  | -
+yaf_UserMedal | SortOrder | int(11) | NO | 255 |  | -
+yaf_UserMedal | DateAwarded | datetime | NO | - |  | -
+yaf_UserNote | UserNoteID | int(11) | NO | - | auto_increment | -
+yaf_UserNote | UserID | int(11) | NO | - |  | -
+yaf_UserNote | AuthorID | int(11) | NO | - |  | -
+yaf_UserNote | Note | varchar(1000) | NO | - |  | utf8mb4_unicode_ci
+yaf_UserNote | Created | datetime | NO | - |  | -
+yaf_UserWarning | UserWarningID | int(11) | NO | - | auto_increment | -
+yaf_UserWarning | UserID | int(11) | NO | - |  | -
+yaf_UserWarning | MessageID | int(11) | YES | NULL |  | -
+yaf_UserWarning | WarnedBy | int(11) | NO | - |  | -
+yaf_UserWarning | Reason | varchar(255) | NO | - |  | utf8mb4_unicode_ci
+yaf_UserWarning | Points | int(11) | NO | - |  | -
+yaf_UserWarning | Created | datetime | NO | - |  | -
+yaf_UserWarning | Expires | datetime | YES | NULL |  | -
+yaf_WatchForum | WatchForumID | int(11) | NO | - | auto_increment | -
+yaf_WatchForum | ForumID | int(11) | NO | - |  | -
+yaf_WatchForum | UserID | int(11) | NO | - |  | -
+yaf_WatchForum | Created | datetime | NO | - |  | -
+yaf_WatchTopic | WatchTopicID | int(11) | NO | - | auto_increment | -
+yaf_WatchTopic | TopicID | int(11) | NO | - |  | -
+yaf_WatchTopic | UserID | int(11) | NO | - |  | -
+yaf_WatchTopic | Created | datetime | NO | - |  | -
+
+# foreign keys: table, name, column, referenced table, column, on delete
+yaf_AccessMask | FK_yaf_AccessMask_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Active | FK_yaf_Active_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Active | FK_yaf_Active_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_Active | FK_yaf_Active_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | RESTRICT
+yaf_Active | FK_yaf_Active_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_AdminPageUserAccess | FK_yaf_AdminPageUserAccess_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_AspNetUserClaims | FK_yaf_AspNetUserClaims_yaf_AspNetUsers_UserId | UserId | yaf_AspNetUsers | Id | CASCADE
+yaf_AspNetUserLogins | FK_yaf_AspNetUserLogins_yaf_AspNetUsers_UserId | UserId | yaf_AspNetUsers | Id | CASCADE
+yaf_AspNetUserRoles | FK_yaf_AspNetUserRoles_yaf_AspNetRoles_RoleId | RoleId | yaf_AspNetRoles | Id | CASCADE
+yaf_AspNetUserRoles | FK_yaf_AspNetUserRoles_yaf_AspNetUsers_UserId | UserId | yaf_AspNetUsers | Id | CASCADE
+yaf_Attachment | FK_yaf_Attachment_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_BannedCountry | FK_yaf_BannedCountry_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_BannedEmail | FK_yaf_BannedEmail_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_BannedIP | FK_yaf_BannedIP_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_BannedName | FK_yaf_BannedName_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_BannedUserAgent | FK_yaf_BannedUserAgent_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_BBCode | FK_yaf_BBCode_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Bookmark | FK_yaf_Bookmark_yaf_Message_MessageID | MessageID | yaf_Message | MessageID | RESTRICT
+yaf_Bookmark | FK_yaf_Bookmark_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_Buddy | FK_yaf_Buddy_yaf_User_FromUserID | FromUserID | yaf_User | UserID | RESTRICT
+yaf_CannedReply | FK_yaf_CannedReply_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Category | FK_yaf_Category_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_CheckEmail | FK_yaf_CheckEmail_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_Choice | FK_yaf_Choice_yaf_Poll_PollID | PollID | yaf_Poll | PollID | RESTRICT
+yaf_DeviceSubscription | FK_yaf_DeviceSubscription_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_DeviceSubscription | FK_yaf_DeviceSubscription_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_Draft | FK_yaf_Draft_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_Draft | FK_yaf_Draft_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | RESTRICT
+yaf_Draft | FK_yaf_Draft_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_EventAttendee | FK_yaf_EventAttendee_yaf_TopicEvent_TopicEventID | TopicEventID | yaf_TopicEvent | TopicEventID | RESTRICT
+yaf_EventAttendee | FK_yaf_EventAttendee_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_Forum | FK_yaf_Forum_yaf_Category_CategoryID | CategoryID | yaf_Category | CategoryID | RESTRICT
+yaf_Forum | FK_yaf_Forum_yaf_Forum_ParentID | ParentID | yaf_Forum | ForumID | RESTRICT
+yaf_Forum | FK_yaf_Forum_yaf_User_LastUserID | LastUserID | yaf_User | UserID | RESTRICT
+yaf_ForumAccess | FK_yaf_ForumAccess_yaf_AccessMask_AccessMaskID | AccessMaskID | yaf_AccessMask | AccessMaskID | RESTRICT
+yaf_ForumAccess | FK_yaf_ForumAccess_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_ForumAccess | FK_yaf_ForumAccess_yaf_Group_GroupID | GroupID | yaf_Group | GroupID | RESTRICT
+yaf_ForumReadTracking | FK_yaf_ForumReadTracking_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_ForumReadTracking | FK_yaf_ForumReadTracking_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_Group | FK_yaf_Group_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_GroupMedal | FK_yaf_GroupMedal_yaf_Group_GroupID | GroupID | yaf_Group | GroupID | RESTRICT
+yaf_GroupMedal | FK_yaf_GroupMedal_yaf_Medal_MedalID | MedalID | yaf_Medal | MedalID | RESTRICT
+yaf_Message | FK_yaf_Message_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | RESTRICT
+yaf_Message | FK_yaf_Message_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_MessageHistory | FK_yaf_MessageHistory_yaf_Message_MessageID | MessageID | yaf_Message | MessageID | RESTRICT
+yaf_MessageReportedAudit | FK_yaf_MessageReportedAudit_yaf_MessageReported_MessageID | MessageID | yaf_MessageReported | MessageID | RESTRICT
+yaf_ModerationAction | FK_yaf_ModerationAction_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_PollVote | FK_yaf_PollVote_yaf_Poll_PollID | PollID | yaf_Poll | PollID | RESTRICT
+yaf_PrivateMessage | FK_yaf_PrivateMessage_yaf_User_FromUserId | FromUserId | yaf_User | UserID | RESTRICT
+yaf_PrivateMessage | FK_yaf_PrivateMessage_yaf_User_ToUserId | ToUserId | yaf_User | UserID | RESTRICT
+yaf_ProfileCustom | FK_yaf_ProfileCustom_yaf_ProfileDefinition_ProfileDefinitionID | ProfileDefinitionID | yaf_ProfileDefinition | ProfileDefinitionID | RESTRICT
+yaf_ProfileCustom | FK_yaf_ProfileCustom_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_ProfileDefinition | FK_yaf_ProfileDefinition_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Rank | FK_yaf_Rank_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Registry | FK_yaf_Registry_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_ReputationVote | FK_yaf_ReputationVote_yaf_User_ReputationFromUserID | ReputationFromUserID | yaf_User | UserID | RESTRICT
+yaf_ReputationVote | FK_yaf_ReputationVote_yaf_User_ReputationToUserID | ReputationToUserID | yaf_User | UserID | RESTRICT
+yaf_ScheduledTopic | FK_yaf_ScheduledTopic_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_ScheduledTopic | FK_yaf_ScheduledTopic_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_SettingsChange | FK_yaf_SettingsChange_yaf_SettingsVersion_SettingsVersionID | SettingsVersionID | yaf_SettingsVersion | SettingsVersionID | RESTRICT
+yaf_SettingsVersion | FK_yaf_SettingsVersion_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Tag | FK_yaf_Tag_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_Thanks | FK_yaf_Thanks_yaf_User_ThanksFromUserID | ThanksFromUserID | yaf_User | UserID | RESTRICT
+yaf_Topic | FK_yaf_Topic_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_Topic | FK_yaf_Topic_yaf_Topic_TopicMovedID | TopicMovedID | yaf_Topic | TopicID | RESTRICT
+yaf_Topic | FK_yaf_Topic_yaf_User_LastUserID | LastUserID | yaf_User | UserID | RESTRICT
+yaf_Topic | FK_yaf_Topic_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_TopicEvent | FK_yaf_TopicEvent_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | RESTRICT
+yaf_TopicReadTracking | FK_yaf_TopicReadTracking_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | RESTRICT
+yaf_TopicReadTracking | FK_yaf_TopicReadTracking_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_TopicTag | FK_yaf_TopicTag_yaf_Tag_TagID | TagID | yaf_Tag | TagID | RESTRICT
+yaf_TopicTag | FK_yaf_TopicTag_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | RESTRICT
+yaf_User | FK_yaf_User_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | RESTRICT
+yaf_User | FK_yaf_User_yaf_Rank_RankID | RankID | yaf_Rank | RankID | RESTRICT
+yaf_UserAchievement | FK_yaf_UserAchievement_yaf_Achievement_AchievementID | AchievementID | yaf_Achievement | AchievementID | RESTRICT
+yaf_UserAchievement | FK_yaf_UserAchievement_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_UserAlbumImage | FK_yaf_UserAlbumImage_yaf_UserAlbum_AlbumID | AlbumID | yaf_UserAlbum | AlbumID | RESTRICT
+yaf_UserForum | FK_yaf_UserForum_yaf_AccessMask_AccessMaskID | AccessMaskID | yaf_AccessMask | AccessMaskID | RESTRICT
+yaf_UserForum | FK_yaf_UserForum_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_UserForum | FK_yaf_UserForum_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_UserGroup | FK_yaf_UserGroup_yaf_Group_GroupID | GroupID | yaf_Group | GroupID | RESTRICT
+yaf_UserGroup | FK_yaf_UserGroup_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_UserMedal | FK_yaf_UserMedal_yaf_Medal_MedalID | MedalID | yaf_Medal | MedalID | RESTRICT
+yaf_UserMedal | FK_yaf_UserMedal_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_UserNote | FK_yaf_UserNote_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_UserWarning | FK_yaf_UserWarning_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_WatchForum | FK_yaf_WatchForum_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | RESTRICT
+yaf_WatchForum | FK_yaf_WatchForum_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+yaf_WatchTopic | FK_yaf_WatchTopic_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | RESTRICT
+yaf_WatchTopic | FK_yaf_WatchTopic_yaf_User_UserID | UserID | yaf_User | UserID | RESTRICT
+
+# indexes: table, name, not unique, columns
+yaf_AccessMask | FK_yaf_AccessMask_yaf_Board_BoardID | 1 | BoardID
+yaf_AccessMask | PRIMARY | 0 | AccessMaskID
+yaf_Achievement | idx_achievement_boardid | 1 | BoardID
+yaf_Achievement | PRIMARY | 0 | AchievementID
+yaf_Active | FK_yaf_Active_yaf_Board_BoardID | 1 | BoardID
+yaf_Active | FK_yaf_Active_yaf_Forum_ForumID | 1 | ForumID
+yaf_Active | FK_yaf_Active_yaf_Topic_TopicID | 1 | TopicID
+yaf_Active | FK_yaf_Active_yaf_User_UserID | 1 | UserID
+yaf_Active | PRIMARY | 0 | SessionID,BoardID
+yaf_ActiveAccess | PRIMARY | 0 | UserID,ForumID
+yaf_Activity | idx_activity_messageid | 1 | MessageID
+yaf_Activity | idx_activity_topicid | 1 | TopicID
+yaf_Activity | idx_activity_userid | 1 | UserID
+yaf_Activity | PRIMARY | 0 | ID
+yaf_AdminPageUserAccess | PRIMARY | 0 | UserID,PageName
+yaf_AspNetRoles | PRIMARY | 0 | Id
+yaf_AspNetRoles | uidx_aspnetroles_name | 0 | Name
+yaf_AspNetUserClaims | PRIMARY | 0 | UserId
+yaf_AspNetUserLogins | PRIMARY | 0 | UserId,LoginProvider,ProviderKey
+yaf_AspNetUserPasskeys | idx_aspnetuserpasskeys_userid | 1 | UserId
+yaf_AspNetUserPasskeys | PRIMARY | 0 | PasskeyID
+yaf_AspNetUserPasskeys | uidx_aspnetuserpasskeys_credentialhash | 0 | CredentialHash
+yaf_AspNetUserRoles | FK_yaf_AspNetUserRoles_yaf_AspNetRoles_RoleId | 1 | RoleId
+yaf_AspNetUserRoles | PRIMARY | 0 | UserId,RoleId
+yaf_AspNetUsers | PRIMARY | 0 | Id
+yaf_AspNetUsers | uidx_aspnetusers_username | 0 | UserName
+yaf_Attachment | idx_attachment_messageid | 1 | MessageID
+yaf_Attachment | idx_attachment_userid | 1 | UserID
+yaf_Attachment | PRIMARY | 0 | AttachmentID
+yaf_BannedCountry | FK_yaf_BannedCountry_yaf_Board_BoardID | 1 | BoardID
+yaf_BannedCountry | PRIMARY | 0 | ID
+yaf_BannedEmail | PRIMARY | 0 | ID
+yaf_BannedEmail | UC_yaf_BannedEmail_BoardID_Mask | 0 | BoardID,Mask
+yaf_BannedIP | PRIMARY | 0 | ID
+yaf_BannedIP | UC_yaf_BannedIP_BoardID_Mask | 0 | BoardID,Mask
+yaf_BannedName | PRIMARY | 0 | ID
+yaf_BannedName | UC_yaf_BannedName_BoardID_Mask | 0 | BoardID,Mask
+yaf_BannedUserAgent | FK_yaf_BannedUserAgent_yaf_Board_BoardID | 1 | BoardID
+yaf_BannedUserAgent | PRIMARY | 0 | ID
+yaf_BBCode | FK_yaf_BBCode_yaf_Board_BoardID | 1 | BoardID
+yaf_BBCode | PRIMARY | 0 | BBCodeID
+yaf_Board | PRIMARY | 0 | BoardID
+yaf_Bookmark | idx_bookmark_messageid | 1 | MessageID
+yaf_Bookmark | PRIMARY | 0 | BookmarkID
+yaf_Bookmark | UC_yaf_Bookmark_UserID_MessageID | 0 | UserID,MessageID
+yaf_Buddy | idx_buddy_fromuserid | 1 | FromUserID
+yaf_Buddy | idx_buddy_touserid | 1 | ToUserID
+yaf_Buddy | PRIMARY | 0 | ID
+yaf_Buddy | UC_yaf_Buddy_FromUserID_ToUserID | 0 | FromUserID,ToUserID
+yaf_CannedReply | idx_cannedreply_boardid | 1 | BoardID
+yaf_CannedReply | PRIMARY | 0 | CannedReplyID
+yaf_Category | idx_category_boardid | 1 | BoardID
+yaf_Category | idx_category_name | 1 | Name
+yaf_Category | PRIMARY | 0 | CategoryID
+yaf_Category | UC_yaf_Category_BoardID_Name | 0 | BoardID,Name
+yaf_CheckEmail | FK_yaf_CheckEmail_yaf_User_UserID | 1 | UserID
+yaf_CheckEmail | idx_checkemail_hash | 1 | Hash
+yaf_CheckEmail | PRIMARY | 0 | CheckEmailID
+yaf_CheckEmail | UC_yaf_CheckEmail_Hash | 0 | Hash
+yaf_Choice | FK_yaf_Choice_yaf_Poll_PollID | 1 | PollID
+yaf_Choice | PRIMARY | 0 | ChoiceID
+yaf_DeviceSubscription | idx_devicesubscription_boardid | 1 | BoardID
+yaf_DeviceSubscription | idx_devicesubscription_userid | 1 | UserID
+yaf_DeviceSubscription | PRIMARY | 0 | UserID,Device
+yaf_Draft | FK_yaf_Draft_yaf_Forum_ForumID | 1 | ForumID
+yaf_Draft | FK_yaf_Draft_yaf_Topic_TopicID | 1 | TopicID
+yaf_Draft | idx_draft_userid | 1 | UserID
+yaf_Draft | PRIMARY | 0 | DraftID
+yaf_EventAttendee | idx_eventattendee_userid | 1 | UserID
+yaf_EventAttendee | PRIMARY | 0 | EventAttendeeID
+yaf_EventAttendee | UC_yaf_EventAttendee_TopicEventID_UserID | 0 | TopicEventID,UserID
+yaf_EventLog | idx_eventlog_traceid | 1 | TraceId
+yaf_EventLog | PRIMARY | 0 | EventLogID
+yaf_Forum | FK_yaf_Forum_yaf_User_LastUserID | 1 | LastUserID
+yaf_Forum | idx_forum_categoryid | 1 | CategoryID
+yaf_Forum | idx_forum_flags | 1 | Flags
+yaf_Forum | idx_forum_parentid | 1 | ParentID
+yaf_Forum | PRIMARY | 0 | ForumID
+yaf_Forum | UC_yaf_Forum_CategoryID_Name | 0 | CategoryID,Name
+yaf_ForumAccess | FK_yaf_ForumAccess_yaf_AccessMask_AccessMaskID | 1 | AccessMaskID
+yaf_ForumAccess | idx_forumaccess_forumid | 1 | ForumID
+yaf_ForumAccess | PRIMARY | 0 | GroupID,ForumID
+yaf_ForumReadTracking | FK_yaf_ForumReadTracking_yaf_Forum_ForumID | 1 | ForumID
+yaf_ForumReadTracking | PRIMARY | 0 | UserID,ForumID
+yaf_Group | idx_group_sortorder | 1 | SortOrder
+yaf_Group | idx_group_style | 1 | Style
+yaf_Group | PRIMARY | 0 | GroupID
+yaf_Group | UC_yaf_Group_BoardID_Name | 0 | BoardID,Name
+yaf_GroupMedal | FK_yaf_GroupMedal_yaf_Group_GroupID | 1 | GroupID
+yaf_GroupMedal | PRIMARY | 0 | MedalID,GroupID
+yaf_IgnoreUser | PRIMARY | 0 | UserID,IgnoredUserID
+yaf_MailQueue | idx_mailqueue_nextattempt | 1 | NextAttempt
+yaf_MailQueue | idx_mailqueue_status | 1 | Status
+yaf_MailQueue | PRIMARY | 0 | MailQueueID
+yaf_Medal | PRIMARY | 0 | MedalID
+yaf_Message | idx_message_flags | 1 | Flags
+yaf_Message | idx_message_topicid | 1 | TopicID
+yaf_Message | idx_message_userid | 1 | UserID
+yaf_Message | PRIMARY | 0 | MessageID
+yaf_MessageHistory | PRIMARY | 0 | MessageID,Edited
+yaf_MessageReported | PRIMARY | 0 | MessageID
+yaf_MessageReportedAudit | FK_yaf_MessageReportedAudit_yaf_MessageReported_MessageID | 1 | MessageID
+yaf_MessageReportedAudit | PRIMARY | 0 | LogID
+yaf_Migration | PRIMARY | 0 | Id
+yaf_ModerationAction | idx_moderationaction_boardid | 1 | BoardID
+yaf_ModerationAction | idx_moderationaction_userid | 1 | UserID
+yaf_ModerationAction | PRIMARY | 0 | ModerationActionID
+yaf_Poll | PRIMARY | 0 | PollID
+yaf_PollVote | idx_pollvote_pollid | 1 | PollID
+yaf_PollVote | idx_pollvote_userid | 1 | UserID
+yaf_PollVote | PRIMARY | 0 | PollVoteID
+yaf_PrivateMessage | idx_privatemessage_fromuserid | 1 | FromUserId
+yaf_PrivateMessage | idx_privatemessage_touserid | 1 | ToUserId
+yaf_PrivateMessage | PRIMARY | 0 | PMessageID
+yaf_ProfileCustom | FK_yaf_ProfileCustom_yaf_User_UserID | 1 | UserID
+yaf_ProfileCustom | PRIMARY | 0 | ProfileDefinitionID,UserID
+yaf_ProfileDefinition | FK_yaf_ProfileDefinition_yaf_Board_BoardID | 1 | BoardID
+yaf_ProfileDefinition | PRIMARY | 0 | ProfileDefinitionID
+yaf_ProfileDefinition | UC_yaf_ProfileDefinition_ID | 0 | ProfileDefinitionID
+yaf_Rank | PRIMARY | 0 | RankID
+yaf_Rank | UC_yaf_Rank_BoardID_Name | 0 | BoardID,Name
+yaf_Registry | idx_registry_boardid | 1 | BoardID
+yaf_Registry | idx_registry_name | 1 | Name
+yaf_Registry | PRIMARY | 0 | RegistryID
+yaf_Replace_Words | PRIMARY | 0 | ID
+yaf_ReputationVote | FK_yaf_ReputationVote_yaf_User_ReputationToUserID | 1 | ReputationToUserID
+yaf_ReputationVote | PRIMARY | 0 | ReputationFromUserID,ReputationToUserID
+yaf_ScheduledTopic | FK_yaf_ScheduledTopic_yaf_Forum_ForumID | 1 | ForumID
+yaf_ScheduledTopic | idx_scheduledtopic_publishat | 1 | PublishAt
+yaf_ScheduledTopic | idx_scheduledtopic_userid | 1 | UserID
+yaf_ScheduledTopic | PRIMARY | 0 | ScheduledTopicID
+yaf_SettingsChange | idx_settingschange_settingsversionid | 1 | SettingsVersionID
+yaf_SettingsChange | PRIMARY | 0 | SettingsChangeID
+yaf_SettingsVersion | idx_settingsversion_boardid | 1 | BoardID
+yaf_SettingsVersion | PRIMARY | 0 | SettingsVersionID
+yaf_Spam_Words | PRIMARY | 0 | ID
+yaf_Tag | FK_yaf_Tag_yaf_Board_BoardID | 1 | BoardID
+yaf_Tag | PRIMARY | 0 | TagID
+yaf_Thanks | idx_thanks_messageid | 1 | MessageID
+yaf_Thanks | idx_thanks_thanksfromuserid | 1 | ThanksFromUserID
+yaf_Thanks | idx_thanks_thankstouserid | 1 | ThanksToUserID
+yaf_Thanks | PRIMARY | 0 | ThanksID
+yaf_Topic | FK_yaf_Topic_yaf_Forum_ForumID | 1 | ForumID
+yaf_Topic | FK_yaf_Topic_yaf_Topic_TopicMovedID | 1 | TopicMovedID
+yaf_Topic | FK_yaf_Topic_yaf_User_LastUserID | 1 | LastUserID
+yaf_Topic | idx_topic_flags | 1 | Flags
+yaf_Topic | idx_topic_lastposted | 1 | LastPosted
+yaf_Topic | idx_topic_userid | 1 | UserID
+yaf_Topic | PRIMARY | 0 | TopicID
+yaf_TopicEvent | idx_topicevent_startdate | 1 | StartDate
+yaf_TopicEvent | PRIMARY | 0 | TopicEventID
+yaf_TopicEvent | uidx_topicevent_topicid | 0 | TopicID
+yaf_TopicReadTracking | FK_yaf_TopicReadTracking_yaf_Topic_TopicID | 1 | TopicID
+yaf_TopicReadTracking | PRIMARY | 0 | UserID,TopicID
+yaf_TopicTag | idx_topictag_topicid | 1 | TopicID
+yaf_TopicTag | PRIMARY | 0 | TagID,TopicID
+yaf_User | FK_yaf_User_yaf_Rank_RankID | 1 | RankID
+yaf_User | idx_user_boardid | 1 | BoardID
+yaf_User | idx_user_displayname | 1 | DisplayName
+yaf_User | idx_user_joined | 1 | Joined
+yaf_User | idx_user_name | 1 | Name
+yaf_User | idx_user_provideruserkey | 1 | ProviderUserKey
+yaf_User | idx_user_userstyle | 1 | UserStyle
+yaf_User | PRIMARY | 0 | UserID
+yaf_User | UC_yaf_User_BoardID_Name | 0 | BoardID,Name
+yaf_UserAchievement | idx_userachievement_userid | 1 | UserID
+yaf_UserAchievement | PRIMARY | 0 | AchievementID,UserID
+yaf_UserAlbum | PRIMARY | 0 | AlbumID
+yaf_UserAlbumImage | FK_yaf_UserAlbumImage_yaf_UserAlbum_AlbumID | 1 | AlbumID
+yaf_UserAlbumImage | PRIMARY | 0 | ImageID
+yaf_UserForum | FK_yaf_UserForum_yaf_AccessMask_AccessMaskID | 1 | AccessMaskID
+yaf_UserForum | FK_yaf_UserForum_yaf_Forum_ForumID | 1 | ForumID
+yaf_UserForum | PRIMARY | 0 | UserID,ForumID
+yaf_UserGroup | FK_yaf_UserGroup_yaf_Group_GroupID | 1 | GroupID
+yaf_UserGroup | PRIMARY | 0 | UserID,GroupID
+yaf_UserMedal | FK_yaf_UserMedal_yaf_User_UserID | 1 | UserID
+yaf_UserMedal | PRIMARY | 0 | MedalID,UserID
+yaf_UserNote | idx_usernote_userid | 1 | UserID
+yaf_UserNote | PRIMARY | 0 | UserNoteID
+yaf_UserWarning | idx_userwarning_messageid | 1 | MessageID
+yaf_UserWarning | idx_userwarning_userid | 1 | UserID
+yaf_UserWarning | PRIMARY | 0 | UserWarningID
+yaf_WatchForum | FK_yaf_WatchForum_yaf_User_UserID | 1 | UserID
+yaf_WatchForum | PRIMARY | 0 | WatchForumID
+yaf_WatchForum | UC_yaf_WatchForum_ForumID_UserID | 0 | ForumID,UserID
+yaf_WatchTopic | FK_yaf_WatchTopic_yaf_User_UserID | 1 | UserID
+yaf_WatchTopic | PRIMARY | 0 | WatchTopicID
+yaf_WatchTopic | UC_yaf_WatchTopic_TopicID_UserID | 0 | TopicID,UserID
+
+# views
+yaf_vaccess
+yaf_vaccessfull
+yaf_vaccess_group
+yaf_vaccess_null
+yaf_vaccess_user

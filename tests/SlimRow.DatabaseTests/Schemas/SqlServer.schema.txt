@@ -1,0 +1,945 @@
+# New install of YAF.NET 4.x, captured 2026-12-23. (generated) = name given by the server
+server name: Microsoft SQL Server
+
+# columns: table, column, type, max length in bytes, precision, scale, nullable, identity, default name, default
+yaf_AccessMask | AccessMaskID | int | 4 | 10 | 0 | False | True | - | -
+yaf_AccessMask | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_AccessMask | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_AccessMask | Name | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_AccessMask | SortOrder | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Achievement | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Achievement | AchievementID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Achievement | Name | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_Achievement | Description | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Achievement | TextKey | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_Achievement | Icon | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_Achievement | Type | int | 4 | 10 | 0 | False | False | - | -
+yaf_Achievement | Threshold | int | 4 | 10 | 0 | False | False | - | -
+yaf_Achievement | ExtraType | int | 4 | 10 | 0 | True | False | - | -
+yaf_Achievement | ExtraThreshold | int | 4 | 10 | 0 | True | False | - | -
+yaf_Achievement | Points | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Achievement | Rarity | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Achievement | IsActive | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((1))
+yaf_Active | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Active | Browser | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_Active | Flags | int | 4 | 10 | 0 | True | False | - | -
+yaf_Active | ForumID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Active | ForumPage | nvarchar | 2048 | 0 | 0 | True | False | - | -
+yaf_Active | IP | nvarchar | 78 | 0 | 0 | False | False | - | -
+yaf_Active | LastActive | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Active | Referer | nvarchar | 1000 | 0 | 0 | True | False | - | -
+yaf_Active | Path | nvarchar | 1000 | 0 | 0 | True | False | - | -
+yaf_Active | Country | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_Active | Login | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Active | Platform | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_Active | UserAgent | nvarchar | 600 | 0 | 0 | True | False | - | -
+yaf_Active | SessionID | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_Active | TopicID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Active | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ActiveAccess | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ActiveAccess | DeleteAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | EditAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | ForumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ActiveAccess | IsAdmin | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | IsForumModerator | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | IsGuestX | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((1))
+yaf_ActiveAccess | IsModerator | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | LastActive | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_ActiveAccess | ModeratorAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | PollAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | PostAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | PriorityAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | ReadAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | ReplyAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ActiveAccess | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ActiveAccess | VoteAccess | bit | 1 | 1 | 0 | False | False | - | -
+yaf_Activity | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Activity | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Activity | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Activity | Flags | int | 4 | 10 | 0 | False | False | - | -
+yaf_Activity | TopicID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Activity | MessageID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Activity | FromUserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Activity | AchievementID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Activity | ModerationActionID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Activity | Notification | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_AdminPageUserAccess | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_AdminPageUserAccess | PageName | nvarchar | 256 | 0 | 0 | False | False | - | -
+yaf_AspNetRoles | Id | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_AspNetRoles | Name | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_AspNetUserClaims | UserId | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_AspNetUserClaims | ClaimValue | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUserClaims | ClaimType | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUserLogins | UserId | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_AspNetUserLogins | LoginProvider | nvarchar | 256 | 0 | 0 | False | False | - | -
+yaf_AspNetUserLogins | ProviderKey | nvarchar | 256 | 0 | 0 | False | False | - | -
+yaf_AspNetUserPasskeys | PasskeyID | int | 4 | 10 | 0 | False | True | - | -
+yaf_AspNetUserPasskeys | UserId | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_AspNetUserPasskeys | CredentialHash | nvarchar | 128 | 0 | 0 | False | False | - | -
+yaf_AspNetUserPasskeys | CredentialId | nvarchar | 4096 | 0 | 0 | False | False | - | -
+yaf_AspNetUserPasskeys | Name | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_AspNetUserPasskeys | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_AspNetUserPasskeys | LastUsed | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUserPasskeys | Data | nvarchar | -1 | 0 | 0 | False | False | - | -
+yaf_AspNetUserRoles | UserId | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_AspNetUserRoles | RoleId | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_AspNetUsers | Id | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_AspNetUsers | UserName | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_AspNetUsers | Email | nvarchar | 200 | 0 | 0 | False | False | - | -
+yaf_AspNetUsers | EmailConfirmed | bit | 1 | 1 | 0 | False | False | - | -
+yaf_AspNetUsers | PasswordHash | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | SecurityStamp | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | PhoneNumber | nvarchar | 80 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | PhoneNumberConfirmed | bit | 1 | 1 | 0 | False | False | - | -
+yaf_AspNetUsers | TwoFactorEnabled | bit | 1 | 1 | 0 | False | False | - | -
+yaf_AspNetUsers | LockoutEndDateUtc | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | LockoutEnabled | bit | 1 | 1 | 0 | False | False | - | -
+yaf_AspNetUsers | AccessFailedCount | int | 4 | 10 | 0 | False | False | - | -
+yaf_AspNetUsers | ApplicationId | uniqueidentifier | 16 | 0 | 0 | False | False | - | -
+yaf_AspNetUsers | MobileAlias | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | IsAnonymous | bit | 1 | 1 | 0 | False | False | - | -
+yaf_AspNetUsers | LastActivityDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | MobilePIN | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | LoweredEmail | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | LoweredUserName | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | IsApproved | bit | 1 | 1 | 0 | False | False | - | -
+yaf_AspNetUsers | IsLockedOut | bit | 1 | 1 | 0 | False | False | - | -
+yaf_AspNetUsers | CreateDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | LastLoginDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | LastPasswordChangedDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | LastLockoutDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | FailedPasswordAttemptCount | int | 4 | 10 | 0 | False | False | - | -
+yaf_AspNetUsers | FailedPasswordAttemptWindowStart | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | FailedPasswordAnswerAttemptCount | int | 4 | 10 | 0 | False | False | - | -
+yaf_AspNetUsers | FailedPasswordAnswerAttemptWindowStart | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | Comment | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_Birthday | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_AspNetUsers | Profile_Blog | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_Gender | int | 4 | 10 | 0 | False | False | - | -
+yaf_AspNetUsers | Profile_Homepage | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_Interests | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_Location | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_Country | nvarchar | 4 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_Region | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_City | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_Occupation | nvarchar | 800 | 0 | 0 | True | False | - | -
+yaf_AspNetUsers | Profile_RealName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Attachment | AttachmentID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Attachment | MessageID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Attachment | FileName | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_Attachment | Bytes | int | 4 | 10 | 0 | False | False | - | -
+yaf_Attachment | UserID | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Attachment | ContentType | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Attachment | Downloads | int | 4 | 10 | 0 | False | False | - | -
+yaf_Attachment | FileData | varbinary | -1 | 0 | 0 | True | False | - | -
+yaf_BannedCountry | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_BannedCountry | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_BannedCountry | Country | nvarchar | 8 | 0 | 0 | False | False | - | -
+yaf_BannedEmail | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_BannedEmail | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_BannedEmail | Mask | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_BannedEmail | Since | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_BannedEmail | Reason | nvarchar | 256 | 0 | 0 | True | False | - | -
+yaf_BannedIP | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_BannedIP | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_BannedIP | Mask | nvarchar | 112 | 0 | 0 | False | False | - | -
+yaf_BannedIP | Since | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_BannedIP | Reason | nvarchar | 256 | 0 | 0 | True | False | - | -
+yaf_BannedIP | UserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_BannedName | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_BannedName | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_BannedName | Mask | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_BannedName | Since | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_BannedName | Reason | nvarchar | 256 | 0 | 0 | True | False | - | -
+yaf_BannedUserAgent | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_BannedUserAgent | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_BannedUserAgent | UserAgent | nvarchar | -1 | 0 | 0 | False | False | - | -
+yaf_BBCode | BBCodeID | int | 4 | 10 | 0 | False | True | - | -
+yaf_BBCode | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_BBCode | Name | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_BBCode | Description | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_BBCode | OnClickJS | nvarchar | 2000 | 0 | 0 | True | False | - | -
+yaf_BBCode | DisplayJS | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_BBCode | EditJS | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_BBCode | DisplayCSS | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_BBCode | SearchRegex | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_BBCode | ReplaceRegex | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_BBCode | Variables | nvarchar | 2000 | 0 | 0 | True | False | - | -
+yaf_BBCode | UseModule | bit | 1 | 1 | 0 | True | False | - | -
+yaf_BBCode | UseToolbar | bit | 1 | 1 | 0 | True | False | - | -
+yaf_BBCode | ModuleClass | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_BBCode | ExecOrder | int | 4 | 10 | 0 | False | False | - | -
+yaf_Board | BoardID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Board | Name | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_Board | Description | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Bookmark | BookmarkID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Bookmark | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Bookmark | MessageID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Bookmark | Note | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Bookmark | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Buddy | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Buddy | FromUserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Buddy | ToUserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Buddy | Approved | bit | 1 | 1 | 0 | False | False | - | -
+yaf_Buddy | Requested | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_CannedReply | CannedReplyID | int | 4 | 10 | 0 | False | True | - | -
+yaf_CannedReply | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_CannedReply | Title | nvarchar | 200 | 0 | 0 | False | False | - | -
+yaf_CannedReply | Text | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_Category | CategoryID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Category | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Category | Name | nvarchar | 256 | 0 | 0 | False | False | - | -
+yaf_Category | SortOrder | int | 4 | 10 | 0 | False | False | - | -
+yaf_Category | CategoryImage | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Category | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((1))
+yaf_CheckEmail | CheckEmailID | int | 4 | 10 | 0 | False | True | - | -
+yaf_CheckEmail | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_CheckEmail | Email | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_CheckEmail | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_CheckEmail | Hash | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_Choice | ChoiceID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Choice | PollID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Choice | Choice | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_Choice | Votes | int | 4 | 10 | 0 | False | False | - | -
+yaf_Choice | ObjectPath | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_DeviceSubscription | Device | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_DeviceSubscription | UserAgent | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_DeviceSubscription | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_DeviceSubscription | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_DeviceSubscription | EndPoint | nvarchar | -1 | 0 | 0 | False | False | - | -
+yaf_DeviceSubscription | P256dh | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_DeviceSubscription | Auth | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_Draft | DraftID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Draft | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Draft | ForumID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Draft | TopicID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Draft | Subject | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_Draft | Description | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Draft | Message | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Draft | Updated | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_EventAttendee | EventAttendeeID | int | 4 | 10 | 0 | False | True | - | -
+yaf_EventAttendee | TopicEventID | int | 4 | 10 | 0 | False | False | - | -
+yaf_EventAttendee | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_EventAttendee | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_EventLog | EventLogID | int | 4 | 10 | 0 | False | True | - | -
+yaf_EventLog | EventTime | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_EventLog | UserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_EventLog | BoardID | int | 4 | 10 | 0 | True | False | - | -
+yaf_EventLog | Source | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_EventLog | Description | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_EventLog | Type | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_EventLog | TraceId | nvarchar | 128 | 0 | 0 | True | False | - | -
+yaf_EventLog | Occurrences | int | 4 | 10 | 0 | False | False | DF__(generated) | ((1))
+yaf_EventLog | FirstEventTime | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Forum | ForumID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Forum | CategoryID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Forum | ParentID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | Name | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_Forum | Description | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Forum | SortOrder | int | 4 | 10 | 0 | False | False | - | -
+yaf_Forum | LastPosted | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Forum | LastTopicID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | LastMessageID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | LastUserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | LastUserName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Forum | LastUserDisplayName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Forum | NumTopics | int | 4 | 10 | 0 | False | False | - | -
+yaf_Forum | NumPosts | int | 4 | 10 | 0 | False | False | - | -
+yaf_Forum | RemoteURL | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_Forum | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Forum | ThemeURL | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_Forum | ImageURL | nvarchar | 256 | 0 | 0 | True | False | - | -
+yaf_Forum | Styles | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Forum | UserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | ModeratedPostCount | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | IsModeratedNewTopicOnly | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_Forum | AutoLockDays | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | AutoLockSolvedDays | int | 4 | 10 | 0 | True | False | - | -
+yaf_Forum | Versions | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ForumAccess | GroupID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ForumAccess | ForumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ForumAccess | AccessMaskID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ForumReadTracking | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ForumReadTracking | ForumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ForumReadTracking | LastAccessDate | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Group | GroupID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Group | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Group | Name | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_Group | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Group | Style | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Group | SortOrder | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Group | Description | nvarchar | 256 | 0 | 0 | True | False | - | -
+yaf_Group | UsrSigChars | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Group | UsrSigBBCodes | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Group | UsrAlbums | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Group | UsrAlbumImages | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_GroupMedal | GroupID | int | 4 | 10 | 0 | False | False | - | -
+yaf_GroupMedal | MedalID | int | 4 | 10 | 0 | False | False | - | -
+yaf_GroupMedal | Message | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_GroupMedal | Hide | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_GroupMedal | SortOrder | int | 4 | 10 | 0 | False | False | DF__(generated) | ((255))
+yaf_IgnoreUser | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_IgnoreUser | IgnoredUserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_MailQueue | MailQueueID | int | 4 | 10 | 0 | False | True | - | -
+yaf_MailQueue | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_MailQueue | Status | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_MailQueue | NextAttempt | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_MailQueue | LockedUntil | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_MailQueue | Tries | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_MailQueue | ToEmail | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_MailQueue | Subject | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_MailQueue | Message | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_MailQueue | LastError | nvarchar | 2000 | 0 | 0 | True | False | - | -
+yaf_MailQueue | SentOn | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Medal | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Medal | MedalID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Medal | Name | nvarchar | 200 | 0 | 0 | False | False | - | -
+yaf_Medal | Description | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Medal | Message | nvarchar | 200 | 0 | 0 | False | False | - | -
+yaf_Medal | Category | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_Medal | MedalURL | nvarchar | 500 | 0 | 0 | False | False | - | -
+yaf_Medal | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Message | MessageID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Message | TopicID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Message | ReplyTo | int | 4 | 10 | 0 | True | False | - | -
+yaf_Message | Position | int | 4 | 10 | 0 | False | False | - | -
+yaf_Message | Indent | int | 4 | 10 | 0 | False | False | - | -
+yaf_Message | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Message | UserName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Message | Posted | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Message | Message | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Message | IP | nvarchar | 78 | 0 | 0 | False | False | - | -
+yaf_Message | Edited | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Message | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((23))
+yaf_Message | EditReason | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_Message | IsModeratorChanged | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_Message | DeleteReason | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_Message | EditedBy | int | 4 | 10 | 0 | True | False | - | -
+yaf_Message | ExternalMessageId | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Message | UserDisplayName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_MessageHistory | MessageID | int | 4 | 10 | 0 | False | False | - | -
+yaf_MessageHistory | Message | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_MessageHistory | IP | nvarchar | 78 | 0 | 0 | False | False | - | -
+yaf_MessageHistory | Edited | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_MessageHistory | EditedBy | int | 4 | 10 | 0 | True | False | - | -
+yaf_MessageHistory | EditReason | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_MessageHistory | IsModeratorChanged | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_MessageHistory | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((23))
+yaf_MessageReported | MessageID | int | 4 | 10 | 0 | False | False | - | -
+yaf_MessageReported | Message | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_MessageReported | Resolved | bit | 1 | 1 | 0 | True | False | - | -
+yaf_MessageReported | ResolvedBy | int | 4 | 10 | 0 | True | False | - | -
+yaf_MessageReported | ResolvedDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_MessageReportedAudit | LogID | int | 4 | 10 | 0 | False | True | - | -
+yaf_MessageReportedAudit | UserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_MessageReportedAudit | MessageID | int | 4 | 10 | 0 | False | False | - | -
+yaf_MessageReportedAudit | Reported | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_MessageReportedAudit | ReportedNumber | int | 4 | 10 | 0 | False | False | DF__(generated) | ((1))
+yaf_MessageReportedAudit | ReportText | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Migration | Id | int | 4 | 10 | 0 | False | True | - | -
+yaf_Migration | Name | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_Migration | Description | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_Migration | CreatedDate | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Migration | CompletedDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Migration | ConnectionString | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_Migration | NamedConnection | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_Migration | Log | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Migration | ErrorCode | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_Migration | ErrorMessage | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_Migration | ErrorStackTrace | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Migration | Meta | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_ModerationAction | ModerationActionID | int | 4 | 10 | 0 | False | True | - | -
+yaf_ModerationAction | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ModerationAction | Action | int | 4 | 10 | 0 | False | False | - | -
+yaf_ModerationAction | ModeratorID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ModerationAction | UserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_ModerationAction | ForumID | int | 4 | 10 | 0 | True | False | - | -
+yaf_ModerationAction | TopicID | int | 4 | 10 | 0 | True | False | - | -
+yaf_ModerationAction | MessageID | int | 4 | 10 | 0 | True | False | - | -
+yaf_ModerationAction | ItemID | int | 4 | 10 | 0 | True | False | - | -
+yaf_ModerationAction | Subject | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ModerationAction | Reason | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ModerationAction | Details | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ModerationAction | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_ModerationAction | AppealStatus | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_ModerationAction | AppealText | nvarchar | 2000 | 0 | 0 | True | False | - | -
+yaf_ModerationAction | Appealed | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_ModerationAction | DecidedBy | int | 4 | 10 | 0 | True | False | - | -
+yaf_ModerationAction | Decided | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_ModerationAction | Answer | nvarchar | 2000 | 0 | 0 | True | False | - | -
+yaf_Poll | PollID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Poll | Question | nvarchar | 512 | 0 | 0 | False | False | - | -
+yaf_Poll | Closes | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Poll | UserID | int | 4 | 10 | 0 | False | False | DF__(generated) | ((1))
+yaf_Poll | ObjectPath | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Poll | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_PollVote | PollVoteID | int | 4 | 10 | 0 | False | True | - | -
+yaf_PollVote | PollID | int | 4 | 10 | 0 | False | False | - | -
+yaf_PollVote | UserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_PollVote | ChoiceID | int | 4 | 10 | 0 | True | False | - | -
+yaf_PrivateMessage | PMessageID | int | 4 | 10 | 0 | False | True | - | -
+yaf_PrivateMessage | FromUserId | int | 4 | 10 | 0 | False | False | - | -
+yaf_PrivateMessage | ToUserId | int | 4 | 10 | 0 | False | False | - | -
+yaf_PrivateMessage | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_PrivateMessage | Body | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_PrivateMessage | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((23))
+yaf_ProfileCustom | ProfileDefinitionID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ProfileCustom | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ProfileCustom | Value | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_ProfileDefinition | ProfileDefinitionID | int | 4 | 10 | 0 | False | True | - | -
+yaf_ProfileDefinition | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ProfileDefinition | Name | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_ProfileDefinition | DataType | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_ProfileDefinition | DefaultValue | nvarchar | 8000 | 0 | 0 | False | False | - | -
+yaf_ProfileDefinition | Required | bit | 1 | 1 | 0 | False | False | - | -
+yaf_ProfileDefinition | Length | int | 4 | 10 | 0 | False | False | - | -
+yaf_ProfileDefinition | ShowInUserInfo | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_ProfileDefinition | ShowOnRegisterPage | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_ProfileDefinition | ViewPermission | int | 4 | 10 | 0 | False | False | DF__(generated) | ((2))
+yaf_Rank | RankID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Rank | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Rank | Name | nvarchar | 100 | 0 | 0 | False | False | - | -
+yaf_Rank | MinPosts | int | 4 | 10 | 0 | True | False | - | -
+yaf_Rank | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Rank | Style | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Rank | SortOrder | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Rank | Description | nvarchar | 256 | 0 | 0 | True | False | - | -
+yaf_Rank | UsrSigChars | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Rank | UsrSigBBCodes | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Rank | UsrAlbums | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Rank | UsrAlbumImages | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_Registry | RegistryID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Registry | Name | nvarchar | 200 | 0 | 0 | False | False | - | -
+yaf_Registry | Value | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_Registry | BoardID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Replace_Words | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Replace_Words | BoardID | int | 4 | 10 | 0 | False | False | DF__(generated) | ((1))
+yaf_Replace_Words | BadWord | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Replace_Words | GoodWord | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ReputationVote | ReputationFromUserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ReputationVote | ReputationToUserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ReputationVote | VoteDate | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_ScheduledTopic | ScheduledTopicID | int | 4 | 10 | 0 | False | True | - | -
+yaf_ScheduledTopic | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ScheduledTopic | ForumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_ScheduledTopic | Subject | nvarchar | 200 | 0 | 0 | False | False | - | -
+yaf_ScheduledTopic | Description | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ScheduledTopic | Styles | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ScheduledTopic | Message | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_ScheduledTopic | Priority | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_ScheduledTopic | PriorityEnd | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_ScheduledTopic | Tags | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_ScheduledTopic | Version | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_ScheduledTopic | Persistent | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_ScheduledTopic | Watch | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_ScheduledTopic | IP | nvarchar | 78 | 0 | 0 | True | False | - | -
+yaf_ScheduledTopic | PublishAt | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_ScheduledTopic | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_SettingsChange | SettingsChangeID | int | 4 | 10 | 0 | False | True | - | -
+yaf_SettingsChange | SettingsVersionID | int | 4 | 10 | 0 | False | False | - | -
+yaf_SettingsChange | Name | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_SettingsChange | IsBoard | bit | 1 | 1 | 0 | False | False | - | -
+yaf_SettingsChange | OldValue | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_SettingsChange | NewValue | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_SettingsVersion | SettingsVersionID | int | 4 | 10 | 0 | False | True | - | -
+yaf_SettingsVersion | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_SettingsVersion | UserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_SettingsVersion | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_SettingsVersion | Source | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_SettingsVersion | RevertOf | int | 4 | 10 | 0 | True | False | - | -
+yaf_Spam_Words | ID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Spam_Words | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Spam_Words | SpamWord | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Tag | TagID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Tag | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Tag | TagName | nvarchar | -1 | 0 | 0 | False | False | - | -
+yaf_Thanks | ThanksID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Thanks | ThanksFromUserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Thanks | ThanksToUserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Thanks | MessageID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Thanks | ThanksDate | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Thanks | Reaction | int | 4 | 10 | 0 | False | False | DF__(generated) | ((2))
+yaf_Topic | TopicID | int | 4 | 10 | 0 | False | True | - | -
+yaf_Topic | ForumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Topic | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_Topic | UserName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Topic | Posted | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_Topic | Topic | nvarchar | 200 | 0 | 0 | False | False | - | -
+yaf_Topic | Views | int | 4 | 10 | 0 | False | False | - | -
+yaf_Topic | Priority | int | 4 | 10 | 0 | False | False | - | -
+yaf_Topic | PollID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Topic | TopicMovedID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Topic | LastPosted | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Topic | LastMessageID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Topic | LastUserID | int | 4 | 10 | 0 | True | False | - | -
+yaf_Topic | LastUserName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Topic | NumPosts | int | 4 | 10 | 0 | False | False | - | -
+yaf_Topic | Flags | int | 4 | 10 | 0 | False | False | - | -
+yaf_Topic | AnswerMessageId | int | 4 | 10 | 0 | True | False | - | -
+yaf_Topic | LastMessageFlags | int | 4 | 10 | 0 | True | False | - | -
+yaf_Topic | TopicImage | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Topic | Description | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Topic | Status | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Topic | Styles | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Topic | LinkDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Topic | PriorityEnd | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_Topic | Version | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_Topic | UserDisplayName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_Topic | LastUserDisplayName | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_TopicEvent | TopicEventID | int | 4 | 10 | 0 | False | True | - | -
+yaf_TopicEvent | TopicID | int | 4 | 10 | 0 | False | False | - | -
+yaf_TopicEvent | StartDate | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_TopicEvent | EndDate | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_TopicEvent | AllDay | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_TopicEvent | Location | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_TopicReadTracking | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_TopicReadTracking | TopicID | int | 4 | 10 | 0 | False | False | - | -
+yaf_TopicReadTracking | LastAccessDate | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_TopicTag | TagID | int | 4 | 10 | 0 | False | False | - | -
+yaf_TopicTag | TopicID | int | 4 | 10 | 0 | False | False | - | -
+yaf_User | UserID | int | 4 | 10 | 0 | False | True | - | -
+yaf_User | BoardID | int | 4 | 10 | 0 | False | False | - | -
+yaf_User | ProviderUserKey | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_User | Name | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_User | DisplayName | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_User | Email | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_User | Joined | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_User | LastVisit | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_User | IP | nvarchar | 78 | 0 | 0 | True | False | - | -
+yaf_User | NumPosts | int | 4 | 10 | 0 | False | False | - | -
+yaf_User | TimeZone | nvarchar | 8000 | 0 | 0 | True | False | - | -
+yaf_User | Avatar | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_User | Signature | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_User | AvatarImage | varbinary | -1 | 0 | 0 | True | False | - | -
+yaf_User | AvatarImageType | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_User | RankID | int | 4 | 10 | 0 | False | False | - | -
+yaf_User | Suspended | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_User | LanguageFile | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_User | ThemeFile | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_User | AutoWatchTopics | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((1))
+yaf_User | DailyDigest | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_User | Activity | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((1))
+yaf_User | NotificationType | int | 4 | 10 | 0 | True | False | DF__(generated) | ((10))
+yaf_User | Flags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_User | BlockFlags | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_User | Points | int | 4 | 10 | 0 | False | False | DF__(generated) | ((1))
+yaf_User | Culture | nvarchar | 20 | 0 | 0 | True | False | - | -
+yaf_User | UserStyle | nvarchar | 1020 | 0 | 0 | True | False | - | -
+yaf_User | SuspendedReason | nvarchar | -1 | 0 | 0 | True | False | - | -
+yaf_User | SuspendedBy | int | 4 | 10 | 0 | False | False | DF__(generated) | ((0))
+yaf_User | PageSize | int | 4 | 10 | 0 | False | False | DF__(generated) | ((5))
+yaf_UserAchievement | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserAchievement | AchievementID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserAchievement | DateAwarded | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_UserAchievement | Seen | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_UserAchievement | Featured | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_UserAlbum | AlbumID | int | 4 | 10 | 0 | False | True | - | -
+yaf_UserAlbum | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserAlbum | Title | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_UserAlbum | CoverImageID | int | 4 | 10 | 0 | True | False | - | -
+yaf_UserAlbum | Updated | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_UserAlbumImage | ImageID | int | 4 | 10 | 0 | False | True | - | -
+yaf_UserAlbumImage | AlbumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserAlbumImage | Caption | nvarchar | 510 | 0 | 0 | True | False | - | -
+yaf_UserAlbumImage | FileName | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_UserAlbumImage | Bytes | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserAlbumImage | ContentType | nvarchar | 100 | 0 | 0 | True | False | - | -
+yaf_UserAlbumImage | Uploaded | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_UserAlbumImage | Downloads | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserForum | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserForum | ForumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserForum | AccessMaskID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserForum | Invited | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_UserForum | Accepted | bit | 1 | 1 | 0 | False | False | - | -
+yaf_UserGroup | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserGroup | GroupID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserMedal | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserMedal | MedalID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserMedal | Message | nvarchar | 200 | 0 | 0 | True | False | - | -
+yaf_UserMedal | Hide | bit | 1 | 1 | 0 | False | False | DF__(generated) | ((0))
+yaf_UserMedal | SortOrder | int | 4 | 10 | 0 | False | False | DF__(generated) | ((255))
+yaf_UserMedal | DateAwarded | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_UserNote | UserNoteID | int | 4 | 10 | 0 | False | True | - | -
+yaf_UserNote | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserNote | AuthorID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserNote | Note | nvarchar | 2000 | 0 | 0 | False | False | - | -
+yaf_UserNote | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_UserWarning | UserWarningID | int | 4 | 10 | 0 | False | True | - | -
+yaf_UserWarning | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserWarning | MessageID | int | 4 | 10 | 0 | True | False | - | -
+yaf_UserWarning | WarnedBy | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserWarning | Reason | nvarchar | 510 | 0 | 0 | False | False | - | -
+yaf_UserWarning | Points | int | 4 | 10 | 0 | False | False | - | -
+yaf_UserWarning | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_UserWarning | Expires | datetime | 8 | 23 | 3 | True | False | - | -
+yaf_WatchForum | WatchForumID | int | 4 | 10 | 0 | False | True | - | -
+yaf_WatchForum | ForumID | int | 4 | 10 | 0 | False | False | - | -
+yaf_WatchForum | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_WatchForum | Created | datetime | 8 | 23 | 3 | False | False | - | -
+yaf_WatchTopic | WatchTopicID | int | 4 | 10 | 0 | False | True | - | -
+yaf_WatchTopic | TopicID | int | 4 | 10 | 0 | False | False | - | -
+yaf_WatchTopic | UserID | int | 4 | 10 | 0 | False | False | - | -
+yaf_WatchTopic | Created | datetime | 8 | 23 | 3 | False | False | - | -
+
+# foreign keys: table, name, column, referenced table, column, on delete
+yaf_AccessMask | FK_yaf_AccessMask_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Active | FK_yaf_Active_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Active | FK_yaf_Active_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_Active | FK_yaf_Active_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | NO_ACTION
+yaf_Active | FK_yaf_Active_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_AdminPageUserAccess | FK_yaf_AdminPageUserAccess_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_AspNetUserClaims | FK_yaf_AspNetUserClaims_yaf_AspNetUsers_UserId | UserId | yaf_AspNetUsers | Id | CASCADE
+yaf_AspNetUserLogins | FK_yaf_AspNetUserLogins_yaf_AspNetUsers_UserId | UserId | yaf_AspNetUsers | Id | CASCADE
+yaf_AspNetUserRoles | FK_yaf_AspNetUserRoles_yaf_AspNetRoles_RoleId | RoleId | yaf_AspNetRoles | Id | CASCADE
+yaf_AspNetUserRoles | FK_yaf_AspNetUserRoles_yaf_AspNetUsers_UserId | UserId | yaf_AspNetUsers | Id | CASCADE
+yaf_Attachment | FK_yaf_Attachment_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_BannedCountry | FK_yaf_BannedCountry_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_BannedEmail | FK_yaf_BannedEmail_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_BannedIP | FK_yaf_BannedIP_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_BannedName | FK_yaf_BannedName_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_BannedUserAgent | FK_yaf_BannedUserAgent_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_BBCode | FK_yaf_BBCode_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Bookmark | FK_yaf_Bookmark_yaf_Message_MessageID | MessageID | yaf_Message | MessageID | NO_ACTION
+yaf_Bookmark | FK_yaf_Bookmark_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_Buddy | FK_yaf_Buddy_yaf_User_FromUserID | FromUserID | yaf_User | UserID | NO_ACTION
+yaf_CannedReply | FK_yaf_CannedReply_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Category | FK_yaf_Category_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_CheckEmail | FK_yaf_CheckEmail_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_Choice | FK_yaf_Choice_yaf_Poll_PollID | PollID | yaf_Poll | PollID | NO_ACTION
+yaf_DeviceSubscription | FK_yaf_DeviceSubscription_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_DeviceSubscription | FK_yaf_DeviceSubscription_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_Draft | FK_yaf_Draft_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_Draft | FK_yaf_Draft_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | NO_ACTION
+yaf_Draft | FK_yaf_Draft_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_EventAttendee | FK_yaf_EventAttendee_yaf_TopicEvent_TopicEventID | TopicEventID | yaf_TopicEvent | TopicEventID | NO_ACTION
+yaf_EventAttendee | FK_yaf_EventAttendee_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_Forum | FK_yaf_Forum_yaf_Category_CategoryID | CategoryID | yaf_Category | CategoryID | NO_ACTION
+yaf_Forum | FK_yaf_Forum_yaf_Forum_ParentID | ParentID | yaf_Forum | ForumID | NO_ACTION
+yaf_Forum | FK_yaf_Forum_yaf_User_LastUserID | LastUserID | yaf_User | UserID | NO_ACTION
+yaf_ForumAccess | FK_yaf_ForumAccess_yaf_AccessMask_AccessMaskID | AccessMaskID | yaf_AccessMask | AccessMaskID | NO_ACTION
+yaf_ForumAccess | FK_yaf_ForumAccess_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_ForumAccess | FK_yaf_ForumAccess_yaf_Group_GroupID | GroupID | yaf_Group | GroupID | NO_ACTION
+yaf_ForumReadTracking | FK_yaf_ForumReadTracking_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_ForumReadTracking | FK_yaf_ForumReadTracking_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_Group | FK_yaf_Group_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_GroupMedal | FK_yaf_GroupMedal_yaf_Group_GroupID | GroupID | yaf_Group | GroupID | NO_ACTION
+yaf_GroupMedal | FK_yaf_GroupMedal_yaf_Medal_MedalID | MedalID | yaf_Medal | MedalID | NO_ACTION
+yaf_Message | FK_yaf_Message_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | NO_ACTION
+yaf_Message | FK_yaf_Message_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_MessageHistory | FK_yaf_MessageHistory_yaf_Message_MessageID | MessageID | yaf_Message | MessageID | NO_ACTION
+yaf_MessageReportedAudit | FK_yaf_MessageReportedAudit_yaf_MessageReported_MessageID | MessageID | yaf_MessageReported | MessageID | NO_ACTION
+yaf_ModerationAction | FK_yaf_ModerationAction_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_PollVote | FK_yaf_PollVote_yaf_Poll_PollID | PollID | yaf_Poll | PollID | NO_ACTION
+yaf_PrivateMessage | FK_yaf_PrivateMessage_yaf_User_FromUserId | FromUserId | yaf_User | UserID | NO_ACTION
+yaf_PrivateMessage | FK_yaf_PrivateMessage_yaf_User_ToUserId | ToUserId | yaf_User | UserID | NO_ACTION
+yaf_ProfileCustom | FK_yaf_ProfileCustom_yaf_ProfileDefinition_ProfileDefinitionID | ProfileDefinitionID | yaf_ProfileDefinition | ProfileDefinitionID | NO_ACTION
+yaf_ProfileCustom | FK_yaf_ProfileCustom_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_ProfileDefinition | FK_yaf_ProfileDefinition_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Rank | FK_yaf_Rank_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Registry | FK_yaf_Registry_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_ReputationVote | FK_yaf_ReputationVote_yaf_User_ReputationFromUserID | ReputationFromUserID | yaf_User | UserID | NO_ACTION
+yaf_ReputationVote | FK_yaf_ReputationVote_yaf_User_ReputationToUserID | ReputationToUserID | yaf_User | UserID | NO_ACTION
+yaf_ScheduledTopic | FK_yaf_ScheduledTopic_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_ScheduledTopic | FK_yaf_ScheduledTopic_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_SettingsChange | FK_yaf_SettingsChange_yaf_SettingsVersion_SettingsVersionID | SettingsVersionID | yaf_SettingsVersion | SettingsVersionID | NO_ACTION
+yaf_SettingsVersion | FK_yaf_SettingsVersion_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Tag | FK_yaf_Tag_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_Thanks | FK_yaf_Thanks_yaf_User_ThanksFromUserID | ThanksFromUserID | yaf_User | UserID | NO_ACTION
+yaf_Topic | FK_yaf_Topic_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_Topic | FK_yaf_Topic_yaf_Topic_TopicMovedID | TopicMovedID | yaf_Topic | TopicID | NO_ACTION
+yaf_Topic | FK_yaf_Topic_yaf_User_LastUserID | LastUserID | yaf_User | UserID | NO_ACTION
+yaf_Topic | FK_yaf_Topic_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_TopicEvent | FK_yaf_TopicEvent_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | NO_ACTION
+yaf_TopicReadTracking | FK_yaf_TopicReadTracking_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | NO_ACTION
+yaf_TopicReadTracking | FK_yaf_TopicReadTracking_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_TopicTag | FK_yaf_TopicTag_yaf_Tag_TagID | TagID | yaf_Tag | TagID | NO_ACTION
+yaf_TopicTag | FK_yaf_TopicTag_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | NO_ACTION
+yaf_User | FK_yaf_User_yaf_Board_BoardID | BoardID | yaf_Board | BoardID | NO_ACTION
+yaf_User | FK_yaf_User_yaf_Rank_RankID | RankID | yaf_Rank | RankID | NO_ACTION
+yaf_UserAchievement | FK_yaf_UserAchievement_yaf_Achievement_AchievementID | AchievementID | yaf_Achievement | AchievementID | NO_ACTION
+yaf_UserAchievement | FK_yaf_UserAchievement_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_UserAlbumImage | FK_yaf_UserAlbumImage_yaf_UserAlbum_AlbumID | AlbumID | yaf_UserAlbum | AlbumID | NO_ACTION
+yaf_UserForum | FK_yaf_UserForum_yaf_AccessMask_AccessMaskID | AccessMaskID | yaf_AccessMask | AccessMaskID | NO_ACTION
+yaf_UserForum | FK_yaf_UserForum_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_UserForum | FK_yaf_UserForum_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_UserGroup | FK_yaf_UserGroup_yaf_Group_GroupID | GroupID | yaf_Group | GroupID | NO_ACTION
+yaf_UserGroup | FK_yaf_UserGroup_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_UserMedal | FK_yaf_UserMedal_yaf_Medal_MedalID | MedalID | yaf_Medal | MedalID | NO_ACTION
+yaf_UserMedal | FK_yaf_UserMedal_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_UserNote | FK_yaf_UserNote_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_UserWarning | FK_yaf_UserWarning_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_WatchForum | FK_yaf_WatchForum_yaf_Forum_ForumID | ForumID | yaf_Forum | ForumID | NO_ACTION
+yaf_WatchForum | FK_yaf_WatchForum_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+yaf_WatchTopic | FK_yaf_WatchTopic_yaf_Topic_TopicID | TopicID | yaf_Topic | TopicID | NO_ACTION
+yaf_WatchTopic | FK_yaf_WatchTopic_yaf_User_UserID | UserID | yaf_User | UserID | NO_ACTION
+
+# indexes: table or view, name, type, unique, primary key, unique constraint, system named, column
+yaf_AccessMask | PK__(generated) | CLUSTERED | True | True | False | True | AccessMaskID
+yaf_Achievement | idx_achievement_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_Achievement | PK__(generated) | CLUSTERED | True | True | False | True | AchievementID
+yaf_Active | PK_yaf_Active | CLUSTERED | True | True | False | False | SessionID
+yaf_Active | PK_yaf_Active | CLUSTERED | True | True | False | False | BoardID
+yaf_ActiveAccess | PK_yaf_ActiveAccess | CLUSTERED | True | True | False | False | UserID
+yaf_ActiveAccess | PK_yaf_ActiveAccess | CLUSTERED | True | True | False | False | ForumID
+yaf_Activity | idx_activity_messageid | NONCLUSTERED | False | False | False | - | MessageID
+yaf_Activity | idx_activity_topicid | NONCLUSTERED | False | False | False | - | TopicID
+yaf_Activity | idx_activity_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_Activity | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_AdminPageUserAccess | PK_yaf_AdminPageUserAccess | CLUSTERED | True | True | False | False | UserID
+yaf_AdminPageUserAccess | PK_yaf_AdminPageUserAccess | CLUSTERED | True | True | False | False | PageName
+yaf_AspNetRoles | PK__(generated) | CLUSTERED | True | True | False | True | Id
+yaf_AspNetRoles | uidx_aspnetroles_name | NONCLUSTERED | True | False | False | - | Name
+yaf_AspNetUserClaims | PK__(generated) | CLUSTERED | True | True | False | True | UserId
+yaf_AspNetUserLogins | PK_yaf_AspNetUserLogins | CLUSTERED | True | True | False | False | UserId
+yaf_AspNetUserLogins | PK_yaf_AspNetUserLogins | CLUSTERED | True | True | False | False | LoginProvider
+yaf_AspNetUserLogins | PK_yaf_AspNetUserLogins | CLUSTERED | True | True | False | False | ProviderKey
+yaf_AspNetUserPasskeys | idx_aspnetuserpasskeys_userid | NONCLUSTERED | False | False | False | - | UserId
+yaf_AspNetUserPasskeys | PK__(generated) | CLUSTERED | True | True | False | True | PasskeyID
+yaf_AspNetUserPasskeys | uidx_aspnetuserpasskeys_credentialhash | NONCLUSTERED | True | False | False | - | CredentialHash
+yaf_AspNetUserRoles | PK_yaf_AspNetUserRoles | CLUSTERED | True | True | False | False | UserId
+yaf_AspNetUserRoles | PK_yaf_AspNetUserRoles | CLUSTERED | True | True | False | False | RoleId
+yaf_AspNetUsers | PK__(generated) | CLUSTERED | True | True | False | True | Id
+yaf_AspNetUsers | uidx_aspnetusers_username | NONCLUSTERED | True | False | False | - | UserName
+yaf_Attachment | idx_attachment_messageid | NONCLUSTERED | False | False | False | - | MessageID
+yaf_Attachment | idx_attachment_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_Attachment | PK__(generated) | CLUSTERED | True | True | False | True | AttachmentID
+yaf_BannedCountry | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_BannedEmail | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_BannedEmail | UC_yaf_BannedEmail_BoardID_Mask | NONCLUSTERED | True | False | True | False | BoardID
+yaf_BannedEmail | UC_yaf_BannedEmail_BoardID_Mask | NONCLUSTERED | True | False | True | False | Mask
+yaf_BannedIP | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_BannedIP | UC_yaf_BannedIP_BoardID_Mask | NONCLUSTERED | True | False | True | False | BoardID
+yaf_BannedIP | UC_yaf_BannedIP_BoardID_Mask | NONCLUSTERED | True | False | True | False | Mask
+yaf_BannedName | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_BannedName | UC_yaf_BannedName_BoardID_Mask | NONCLUSTERED | True | False | True | False | BoardID
+yaf_BannedName | UC_yaf_BannedName_BoardID_Mask | NONCLUSTERED | True | False | True | False | Mask
+yaf_BannedUserAgent | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_BBCode | PK__(generated) | CLUSTERED | True | True | False | True | BBCodeID
+yaf_Board | PK__(generated) | CLUSTERED | True | True | False | True | BoardID
+yaf_Bookmark | idx_bookmark_messageid | NONCLUSTERED | False | False | False | - | MessageID
+yaf_Bookmark | PK__(generated) | CLUSTERED | True | True | False | True | BookmarkID
+yaf_Bookmark | UC_yaf_Bookmark_UserID_MessageID | NONCLUSTERED | True | False | True | False | UserID
+yaf_Bookmark | UC_yaf_Bookmark_UserID_MessageID | NONCLUSTERED | True | False | True | False | MessageID
+yaf_Buddy | idx_buddy_fromuserid | NONCLUSTERED | False | False | False | - | FromUserID
+yaf_Buddy | idx_buddy_touserid | NONCLUSTERED | False | False | False | - | ToUserID
+yaf_Buddy | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_Buddy | UC_yaf_Buddy_FromUserID_ToUserID | NONCLUSTERED | True | False | True | False | FromUserID
+yaf_Buddy | UC_yaf_Buddy_FromUserID_ToUserID | NONCLUSTERED | True | False | True | False | ToUserID
+yaf_CannedReply | idx_cannedreply_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_CannedReply | PK__(generated) | CLUSTERED | True | True | False | True | CannedReplyID
+yaf_Category | idx_category_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_Category | idx_category_name | NONCLUSTERED | False | False | False | - | Name
+yaf_Category | PK__(generated) | CLUSTERED | True | True | False | True | CategoryID
+yaf_Category | UC_yaf_Category_BoardID_Name | NONCLUSTERED | True | False | True | False | BoardID
+yaf_Category | UC_yaf_Category_BoardID_Name | NONCLUSTERED | True | False | True | False | Name
+yaf_CheckEmail | idx_checkemail_hash | NONCLUSTERED | False | False | False | - | Hash
+yaf_CheckEmail | PK__(generated) | CLUSTERED | True | True | False | True | CheckEmailID
+yaf_CheckEmail | UC_yaf_CheckEmail_Hash | NONCLUSTERED | True | False | True | False | Hash
+yaf_Choice | PK__(generated) | CLUSTERED | True | True | False | True | ChoiceID
+yaf_DeviceSubscription | idx_devicesubscription_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_DeviceSubscription | idx_devicesubscription_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_DeviceSubscription | PK_yaf_DeviceSubscription | CLUSTERED | True | True | False | False | UserID
+yaf_DeviceSubscription | PK_yaf_DeviceSubscription | CLUSTERED | True | True | False | False | Device
+yaf_Draft | idx_draft_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_Draft | PK__(generated) | CLUSTERED | True | True | False | True | DraftID
+yaf_EventAttendee | idx_eventattendee_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_EventAttendee | PK__(generated) | CLUSTERED | True | True | False | True | EventAttendeeID
+yaf_EventAttendee | UC_yaf_EventAttendee_TopicEventID_UserID | NONCLUSTERED | True | False | True | False | TopicEventID
+yaf_EventAttendee | UC_yaf_EventAttendee_TopicEventID_UserID | NONCLUSTERED | True | False | True | False | UserID
+yaf_EventLog | idx_eventlog_traceid | NONCLUSTERED | False | False | False | - | TraceId
+yaf_EventLog | PK__(generated) | CLUSTERED | True | True | False | True | EventLogID
+yaf_Forum | idx_forum_categoryid | NONCLUSTERED | False | False | False | - | CategoryID
+yaf_Forum | idx_forum_flags | NONCLUSTERED | False | False | False | - | Flags
+yaf_Forum | idx_forum_parentid | NONCLUSTERED | False | False | False | - | ParentID
+yaf_Forum | PK__(generated) | CLUSTERED | True | True | False | True | ForumID
+yaf_Forum | UC_yaf_Forum_CategoryID_Name | NONCLUSTERED | True | False | True | False | CategoryID
+yaf_Forum | UC_yaf_Forum_CategoryID_Name | NONCLUSTERED | True | False | True | False | Name
+yaf_ForumAccess | idx_forumaccess_forumid | NONCLUSTERED | False | False | False | - | ForumID
+yaf_ForumAccess | PK_yaf_ForumAccess | CLUSTERED | True | True | False | False | GroupID
+yaf_ForumAccess | PK_yaf_ForumAccess | CLUSTERED | True | True | False | False | ForumID
+yaf_ForumReadTracking | PK_yaf_ForumReadTracking | CLUSTERED | True | True | False | False | UserID
+yaf_ForumReadTracking | PK_yaf_ForumReadTracking | CLUSTERED | True | True | False | False | ForumID
+yaf_Group | idx_group_sortorder | NONCLUSTERED | False | False | False | - | SortOrder
+yaf_Group | idx_group_style | NONCLUSTERED | False | False | False | - | Style
+yaf_Group | PK__(generated) | CLUSTERED | True | True | False | True | GroupID
+yaf_Group | UC_yaf_Group_BoardID_Name | NONCLUSTERED | True | False | True | False | BoardID
+yaf_Group | UC_yaf_Group_BoardID_Name | NONCLUSTERED | True | False | True | False | Name
+yaf_GroupMedal | PK_yaf_GroupMedal | CLUSTERED | True | True | False | False | MedalID
+yaf_GroupMedal | PK_yaf_GroupMedal | CLUSTERED | True | True | False | False | GroupID
+yaf_IgnoreUser | PK_yaf_IgnoreUser | CLUSTERED | True | True | False | False | UserID
+yaf_IgnoreUser | PK_yaf_IgnoreUser | CLUSTERED | True | True | False | False | IgnoredUserID
+yaf_MailQueue | idx_mailqueue_nextattempt | NONCLUSTERED | False | False | False | - | NextAttempt
+yaf_MailQueue | idx_mailqueue_status | NONCLUSTERED | False | False | False | - | Status
+yaf_MailQueue | PK__(generated) | CLUSTERED | True | True | False | True | MailQueueID
+yaf_Medal | PK__(generated) | CLUSTERED | True | True | False | True | MedalID
+yaf_Message | idx_message_flags | NONCLUSTERED | False | False | False | - | Flags
+yaf_Message | idx_message_topicid | NONCLUSTERED | False | False | False | - | TopicID
+yaf_Message | idx_message_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_Message | PK__(generated) | CLUSTERED | True | True | False | True | MessageID
+yaf_MessageHistory | PK_yaf_MessageHistory | CLUSTERED | True | True | False | False | MessageID
+yaf_MessageHistory | PK_yaf_MessageHistory | CLUSTERED | True | True | False | False | Edited
+yaf_MessageReported | PK__(generated) | CLUSTERED | True | True | False | True | MessageID
+yaf_MessageReportedAudit | PK__(generated) | CLUSTERED | True | True | False | True | LogID
+yaf_Migration | PK__(generated) | CLUSTERED | True | True | False | True | Id
+yaf_ModerationAction | idx_moderationaction_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_ModerationAction | idx_moderationaction_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_ModerationAction | PK__(generated) | CLUSTERED | True | True | False | True | ModerationActionID
+yaf_Poll | PK__(generated) | CLUSTERED | True | True | False | True | PollID
+yaf_PollVote | idx_pollvote_pollid | NONCLUSTERED | False | False | False | - | PollID
+yaf_PollVote | idx_pollvote_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_PollVote | PK__(generated) | CLUSTERED | True | True | False | True | PollVoteID
+yaf_PrivateMessage | idx_privatemessage_fromuserid | NONCLUSTERED | False | False | False | - | FromUserId
+yaf_PrivateMessage | idx_privatemessage_touserid | NONCLUSTERED | False | False | False | - | ToUserId
+yaf_PrivateMessage | PK__(generated) | CLUSTERED | True | True | False | True | PMessageID
+yaf_ProfileCustom | PK_yaf_ProfileCustom | CLUSTERED | True | True | False | False | ProfileDefinitionID
+yaf_ProfileCustom | PK_yaf_ProfileCustom | CLUSTERED | True | True | False | False | UserID
+yaf_ProfileDefinition | PK__(generated) | CLUSTERED | True | True | False | True | ProfileDefinitionID
+yaf_ProfileDefinition | UC_yaf_ProfileDefinition_ID | NONCLUSTERED | True | False | True | False | ProfileDefinitionID
+yaf_Rank | PK__(generated) | CLUSTERED | True | True | False | True | RankID
+yaf_Rank | UC_yaf_Rank_BoardID_Name | NONCLUSTERED | True | False | True | False | BoardID
+yaf_Rank | UC_yaf_Rank_BoardID_Name | NONCLUSTERED | True | False | True | False | Name
+yaf_Registry | idx_registry_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_Registry | idx_registry_name | NONCLUSTERED | False | False | False | - | Name
+yaf_Registry | PK__(generated) | CLUSTERED | True | True | False | True | RegistryID
+yaf_Replace_Words | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_ReputationVote | PK_yaf_ReputationVote | CLUSTERED | True | True | False | False | ReputationFromUserID
+yaf_ReputationVote | PK_yaf_ReputationVote | CLUSTERED | True | True | False | False | ReputationToUserID
+yaf_ScheduledTopic | idx_scheduledtopic_publishat | NONCLUSTERED | False | False | False | - | PublishAt
+yaf_ScheduledTopic | idx_scheduledtopic_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_ScheduledTopic | PK__(generated) | CLUSTERED | True | True | False | True | ScheduledTopicID
+yaf_SettingsChange | idx_settingschange_settingsversionid | NONCLUSTERED | False | False | False | - | SettingsVersionID
+yaf_SettingsChange | PK__(generated) | CLUSTERED | True | True | False | True | SettingsChangeID
+yaf_SettingsVersion | idx_settingsversion_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_SettingsVersion | PK__(generated) | CLUSTERED | True | True | False | True | SettingsVersionID
+yaf_Spam_Words | PK__(generated) | CLUSTERED | True | True | False | True | ID
+yaf_Tag | PK__(generated) | CLUSTERED | True | True | False | True | TagID
+yaf_Thanks | idx_thanks_messageid | NONCLUSTERED | False | False | False | - | MessageID
+yaf_Thanks | idx_thanks_thanksfromuserid | NONCLUSTERED | False | False | False | - | ThanksFromUserID
+yaf_Thanks | idx_thanks_thankstouserid | NONCLUSTERED | False | False | False | - | ThanksToUserID
+yaf_Thanks | PK__(generated) | CLUSTERED | True | True | False | True | ThanksID
+yaf_Topic | idx_topic_flags | NONCLUSTERED | False | False | False | - | Flags
+yaf_Topic | idx_topic_lastposted | NONCLUSTERED | False | False | False | - | LastPosted
+yaf_Topic | idx_topic_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_Topic | PK__(generated) | CLUSTERED | True | True | False | True | TopicID
+yaf_TopicEvent | idx_topicevent_startdate | NONCLUSTERED | False | False | False | - | StartDate
+yaf_TopicEvent | PK__(generated) | CLUSTERED | True | True | False | True | TopicEventID
+yaf_TopicEvent | uidx_topicevent_topicid | NONCLUSTERED | True | False | False | - | TopicID
+yaf_TopicReadTracking | PK_yaf_TopicReadTracking | CLUSTERED | True | True | False | False | UserID
+yaf_TopicReadTracking | PK_yaf_TopicReadTracking | CLUSTERED | True | True | False | False | TopicID
+yaf_TopicTag | idx_topictag_topicid | NONCLUSTERED | False | False | False | - | TopicID
+yaf_TopicTag | PK_yaf_TopicTag | CLUSTERED | True | True | False | False | TagID
+yaf_TopicTag | PK_yaf_TopicTag | CLUSTERED | True | True | False | False | TopicID
+yaf_User | idx_user_boardid | NONCLUSTERED | False | False | False | - | BoardID
+yaf_User | idx_user_displayname | NONCLUSTERED | False | False | False | - | DisplayName
+yaf_User | idx_user_joined | NONCLUSTERED | False | False | False | - | Joined
+yaf_User | idx_user_name | NONCLUSTERED | False | False | False | - | Name
+yaf_User | idx_user_provideruserkey | NONCLUSTERED | False | False | False | - | ProviderUserKey
+yaf_User | idx_user_userstyle | NONCLUSTERED | False | False | False | - | UserStyle
+yaf_User | PK__(generated) | CLUSTERED | True | True | False | True | UserID
+yaf_User | UC_yaf_User_BoardID_Name | NONCLUSTERED | True | False | True | False | BoardID
+yaf_User | UC_yaf_User_BoardID_Name | NONCLUSTERED | True | False | True | False | Name
+yaf_UserAchievement | idx_userachievement_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_UserAchievement | PK_yaf_UserAchievement | CLUSTERED | True | True | False | False | AchievementID
+yaf_UserAchievement | PK_yaf_UserAchievement | CLUSTERED | True | True | False | False | UserID
+yaf_UserAlbum | PK__(generated) | CLUSTERED | True | True | False | True | AlbumID
+yaf_UserAlbumImage | PK__(generated) | CLUSTERED | True | True | False | True | ImageID
+yaf_UserForum | PK_yaf_UserForum | CLUSTERED | True | True | False | False | UserID
+yaf_UserForum | PK_yaf_UserForum | CLUSTERED | True | True | False | False | ForumID
+yaf_UserGroup | PK_yaf_UserGroup | CLUSTERED | True | True | False | False | UserID
+yaf_UserGroup | PK_yaf_UserGroup | CLUSTERED | True | True | False | False | GroupID
+yaf_UserMedal | PK_yaf_UserMedal | CLUSTERED | True | True | False | False | MedalID
+yaf_UserMedal | PK_yaf_UserMedal | CLUSTERED | True | True | False | False | UserID
+yaf_UserNote | idx_usernote_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_UserNote | PK__(generated) | CLUSTERED | True | True | False | True | UserNoteID
+yaf_UserWarning | idx_userwarning_messageid | NONCLUSTERED | False | False | False | - | MessageID
+yaf_UserWarning | idx_userwarning_userid | NONCLUSTERED | False | False | False | - | UserID
+yaf_UserWarning | PK__(generated) | CLUSTERED | True | True | False | True | UserWarningID
+yaf_vaccess_group | yaf_vaccess_group_UserForum_PK | CLUSTERED | True | False | False | - | UserID
+yaf_vaccess_group | yaf_vaccess_group_UserForum_PK | CLUSTERED | True | False | False | - | ForumID
+yaf_vaccess_group | yaf_vaccess_group_UserForum_PK | CLUSTERED | True | False | False | - | AccessMaskID
+yaf_vaccess_group | yaf_vaccess_group_UserForum_PK | CLUSTERED | True | False | False | - | GroupID
+yaf_vaccess_null | yaf_vaccess_null_UserForum_PK | CLUSTERED | True | False | False | - | UserID
+yaf_vaccess_null | yaf_vaccess_null_UserForum_PK | CLUSTERED | True | False | False | - | ForumID
+yaf_vaccess_null | yaf_vaccess_null_UserForum_PK | CLUSTERED | True | False | False | - | AccessMaskID
+yaf_vaccess_null | yaf_vaccess_null_UserForum_PK | CLUSTERED | True | False | False | - | GroupID
+yaf_vaccess_user | yaf_vaccess_user_UserForum_PK | CLUSTERED | True | False | False | - | UserID
+yaf_vaccess_user | yaf_vaccess_user_UserForum_PK | CLUSTERED | True | False | False | - | ForumID
+yaf_vaccess_user | yaf_vaccess_user_UserForum_PK | CLUSTERED | True | False | False | - | AccessMaskID
+yaf_vaccess_user | yaf_vaccess_user_UserForum_PK | CLUSTERED | True | False | False | - | GroupID
+yaf_WatchForum | PK__(generated) | CLUSTERED | True | True | False | True | WatchForumID
+yaf_WatchForum | UC_yaf_WatchForum_ForumID_UserID | NONCLUSTERED | True | False | True | False | ForumID
+yaf_WatchForum | UC_yaf_WatchForum_ForumID_UserID | NONCLUSTERED | True | False | True | False | UserID
+yaf_WatchTopic | PK__(generated) | CLUSTERED | True | True | False | True | WatchTopicID
+yaf_WatchTopic | UC_yaf_WatchTopic_TopicID_UserID | NONCLUSTERED | True | False | True | False | TopicID
+yaf_WatchTopic | UC_yaf_WatchTopic_TopicID_UserID | NONCLUSTERED | True | False | True | False | UserID
+
+# views: name, column, type
+yaf_vaccess | UserID | int
+yaf_vaccess | ForumID | int
+yaf_vaccess | IsAdmin | int
+yaf_vaccess | IsForumModerator | int
+yaf_vaccess | IsModerator | int
+yaf_vaccess | ReadAccess | int
+yaf_vaccess | PostAccess | int
+yaf_vaccess | ReplyAccess | int
+yaf_vaccess | PriorityAccess | int
+yaf_vaccess | PollAccess | int
+yaf_vaccess | VoteAccess | int
+yaf_vaccess | ModeratorAccess | int
+yaf_vaccess | EditAccess | int
+yaf_vaccess | DeleteAccess | int
+yaf_vaccess_group | BoardID | int
+yaf_vaccess_group | UserID | int
+yaf_vaccess_group | ForumID | int
+yaf_vaccess_group | AccessMaskID | int
+yaf_vaccess_group | GroupID | int
+yaf_vaccess_group | ReadAccess | int
+yaf_vaccess_group | PostAccess | int
+yaf_vaccess_group | ReplyAccess | int
+yaf_vaccess_group | PriorityAccess | int
+yaf_vaccess_group | PollAccess | int
+yaf_vaccess_group | VoteAccess | int
+yaf_vaccess_group | ModeratorAccess | int
+yaf_vaccess_group | EditAccess | int
+yaf_vaccess_group | DeleteAccess | int
+yaf_vaccess_group | AdminGroup | int
+yaf_vaccess_null | UserID | int
+yaf_vaccess_null | ForumID | int
+yaf_vaccess_null | GroupID | int
+yaf_vaccess_null | AccessMaskID | int
+yaf_vaccess_null | ReadAccess | int
+yaf_vaccess_null | PostAccess | int
+yaf_vaccess_null | ReplyAccess | int
+yaf_vaccess_null | PriorityAccess | int
+yaf_vaccess_null | PollAccess | int
+yaf_vaccess_null | VoteAccess | int
+yaf_vaccess_null | ModeratorAccess | int
+yaf_vaccess_null | EditAccess | int
+yaf_vaccess_null | DeleteAccess | int
+yaf_vaccess_null | AdminGroup | int
+yaf_vaccess_user | UserID | int
+yaf_vaccess_user | ForumID | int
+yaf_vaccess_user | AccessMaskID | int
+yaf_vaccess_user | GroupID | int
+yaf_vaccess_user | ReadAccess | int
+yaf_vaccess_user | PostAccess | int
+yaf_vaccess_user | ReplyAccess | int
+yaf_vaccess_user | PriorityAccess | int
+yaf_vaccess_user | PollAccess | int
+yaf_vaccess_user | VoteAccess | int
+yaf_vaccess_user | ModeratorAccess | int
+yaf_vaccess_user | EditAccess | int
+yaf_vaccess_user | DeleteAccess | int
+yaf_vaccess_user | AdminGroup | int
+yaf_vaccessfull | UserID | int
+yaf_vaccessfull | ForumID | int
+yaf_vaccessfull | ReadAccess | int
+yaf_vaccessfull | PostAccess | int
+yaf_vaccessfull | ReplyAccess | int
+yaf_vaccessfull | PriorityAccess | int
+yaf_vaccessfull | PollAccess | int
+yaf_vaccessfull | VoteAccess | int
+yaf_vaccessfull | ModeratorAccess | int
+yaf_vaccessfull | EditAccess | int
+yaf_vaccessfull | DeleteAccess | int
+yaf_vaccessfull | AdminGroup | int

@@ -1,0 +1,984 @@
+# New install of YAF.NET 4.x, captured 2026-12-23. (generated) = name given by the server
+server name: PostgreSQL
+
+# columns: table, column, type, not null, default
+yaf_AccessMask | AccessMaskID | integer | True | nextval('"yaf_AccessMask_AccessMaskID_seq"'::regclass)
+yaf_AccessMask | BoardID | integer | True | -
+yaf_AccessMask | Flags | integer | True | 0
+yaf_AccessMask | Name | character varying(50) | True | -
+yaf_AccessMask | SortOrder | integer | True | 0
+yaf_Achievement | BoardID | integer | True | -
+yaf_Achievement | AchievementID | integer | True | nextval('"yaf_Achievement_AchievementID_seq"'::regclass)
+yaf_Achievement | Name | character varying(100) | False | -
+yaf_Achievement | Description | character varying(255) | False | -
+yaf_Achievement | TextKey | character varying(50) | False | -
+yaf_Achievement | Icon | character varying(50) | True | -
+yaf_Achievement | Type | integer | True | -
+yaf_Achievement | Threshold | integer | True | -
+yaf_Achievement | ExtraType | integer | False | -
+yaf_Achievement | ExtraThreshold | integer | False | -
+yaf_Achievement | Points | integer | True | 0
+yaf_Achievement | Rarity | integer | True | 0
+yaf_Achievement | IsActive | boolean | True | true
+yaf_Active | BoardID | integer | True | -
+yaf_Active | Browser | character varying(50) | False | -
+yaf_Active | Flags | integer | False | -
+yaf_Active | ForumID | integer | False | -
+yaf_Active | ForumPage | character varying(1024) | False | -
+yaf_Active | IP | character varying(39) | True | -
+yaf_Active | LastActive | timestamp without time zone | True | -
+yaf_Active | Referer | character varying(500) | False | -
+yaf_Active | Path | character varying(500) | False | -
+yaf_Active | Country | character varying(100) | False | -
+yaf_Active | Login | timestamp without time zone | True | -
+yaf_Active | Platform | character varying(50) | False | -
+yaf_Active | UserAgent | character varying(300) | False | -
+yaf_Active | SessionID | character varying(50) | True | -
+yaf_Active | TopicID | integer | False | -
+yaf_Active | UserID | integer | True | -
+yaf_ActiveAccess | BoardID | integer | True | -
+yaf_ActiveAccess | DeleteAccess | boolean | True | -
+yaf_ActiveAccess | EditAccess | boolean | True | -
+yaf_ActiveAccess | ForumID | integer | True | -
+yaf_ActiveAccess | IsAdmin | boolean | True | -
+yaf_ActiveAccess | IsForumModerator | boolean | True | -
+yaf_ActiveAccess | IsGuestX | boolean | True | true
+yaf_ActiveAccess | IsModerator | boolean | True | -
+yaf_ActiveAccess | LastActive | timestamp without time zone | False | -
+yaf_ActiveAccess | ModeratorAccess | boolean | True | -
+yaf_ActiveAccess | PollAccess | boolean | True | -
+yaf_ActiveAccess | PostAccess | boolean | True | -
+yaf_ActiveAccess | PriorityAccess | boolean | True | -
+yaf_ActiveAccess | ReadAccess | boolean | True | -
+yaf_ActiveAccess | ReplyAccess | boolean | True | -
+yaf_ActiveAccess | UserID | integer | True | -
+yaf_ActiveAccess | VoteAccess | boolean | True | -
+yaf_Activity | ID | integer | True | nextval('"yaf_Activity_ID_seq"'::regclass)
+yaf_Activity | UserID | integer | True | -
+yaf_Activity | Created | timestamp without time zone | True | -
+yaf_Activity | Flags | integer | True | -
+yaf_Activity | TopicID | integer | False | -
+yaf_Activity | MessageID | integer | False | -
+yaf_Activity | FromUserID | integer | False | -
+yaf_Activity | AchievementID | integer | False | -
+yaf_Activity | ModerationActionID | integer | False | -
+yaf_Activity | Notification | boolean | True | false
+yaf_AdminPageUserAccess | UserID | integer | True | -
+yaf_AdminPageUserAccess | PageName | character varying(128) | True | -
+yaf_AspNetRoles | Id | character varying(56) | True | -
+yaf_AspNetRoles | Name | character varying(50) | True | -
+yaf_AspNetUserClaims | UserId | character varying(56) | True | -
+yaf_AspNetUserClaims | ClaimValue | text | False | -
+yaf_AspNetUserClaims | ClaimType | text | False | -
+yaf_AspNetUserLogins | UserId | character varying(56) | True | -
+yaf_AspNetUserLogins | LoginProvider | character varying(128) | True | -
+yaf_AspNetUserLogins | ProviderKey | character varying(128) | True | -
+yaf_AspNetUserPasskeys | PasskeyID | integer | True | nextval('"yaf_AspNetUserPasskeys_PasskeyID_seq"'::regclass)
+yaf_AspNetUserPasskeys | UserId | character varying(56) | True | -
+yaf_AspNetUserPasskeys | CredentialHash | character varying(64) | True | -
+yaf_AspNetUserPasskeys | CredentialId | character varying(2048) | True | -
+yaf_AspNetUserPasskeys | Name | character varying(255) | False | -
+yaf_AspNetUserPasskeys | Created | timestamp without time zone | True | -
+yaf_AspNetUserPasskeys | LastUsed | timestamp without time zone | False | -
+yaf_AspNetUserPasskeys | Data | text | True | -
+yaf_AspNetUserRoles | UserId | character varying(56) | True | -
+yaf_AspNetUserRoles | RoleId | character varying(56) | True | -
+yaf_AspNetUsers | Id | character varying(56) | True | -
+yaf_AspNetUsers | UserName | character varying(50) | True | -
+yaf_AspNetUsers | Email | character varying(100) | True | -
+yaf_AspNetUsers | EmailConfirmed | boolean | True | -
+yaf_AspNetUsers | PasswordHash | character varying(100) | False | -
+yaf_AspNetUsers | SecurityStamp | character varying(100) | False | -
+yaf_AspNetUsers | PhoneNumber | character varying(40) | False | -
+yaf_AspNetUsers | PhoneNumberConfirmed | boolean | True | -
+yaf_AspNetUsers | TwoFactorEnabled | boolean | True | -
+yaf_AspNetUsers | LockoutEndDateUtc | timestamp without time zone | False | -
+yaf_AspNetUsers | LockoutEnabled | boolean | True | -
+yaf_AspNetUsers | AccessFailedCount | integer | True | -
+yaf_AspNetUsers | ApplicationId | uuid | True | -
+yaf_AspNetUsers | MobileAlias | text | False | -
+yaf_AspNetUsers | IsAnonymous | boolean | True | -
+yaf_AspNetUsers | LastActivityDate | timestamp without time zone | False | -
+yaf_AspNetUsers | MobilePIN | text | False | -
+yaf_AspNetUsers | LoweredEmail | text | False | -
+yaf_AspNetUsers | LoweredUserName | text | False | -
+yaf_AspNetUsers | IsApproved | boolean | True | -
+yaf_AspNetUsers | IsLockedOut | boolean | True | -
+yaf_AspNetUsers | CreateDate | timestamp without time zone | False | -
+yaf_AspNetUsers | LastLoginDate | timestamp without time zone | False | -
+yaf_AspNetUsers | LastPasswordChangedDate | timestamp without time zone | False | -
+yaf_AspNetUsers | LastLockoutDate | timestamp without time zone | False | -
+yaf_AspNetUsers | FailedPasswordAttemptCount | integer | True | -
+yaf_AspNetUsers | FailedPasswordAttemptWindowStart | timestamp without time zone | False | -
+yaf_AspNetUsers | FailedPasswordAnswerAttemptCount | integer | True | -
+yaf_AspNetUsers | FailedPasswordAnswerAttemptWindowStart | timestamp without time zone | False | -
+yaf_AspNetUsers | Comment | text | False | -
+yaf_AspNetUsers | Profile_Birthday | timestamp without time zone | False | -
+yaf_AspNetUsers | Profile_Blog | character varying(255) | False | -
+yaf_AspNetUsers | Profile_Gender | integer | True | -
+yaf_AspNetUsers | Profile_Homepage | character varying(255) | False | -
+yaf_AspNetUsers | Profile_Interests | character varying(4000) | False | -
+yaf_AspNetUsers | Profile_Location | character varying(255) | False | -
+yaf_AspNetUsers | Profile_Country | character varying(2) | False | -
+yaf_AspNetUsers | Profile_Region | character varying(255) | False | -
+yaf_AspNetUsers | Profile_City | character varying(255) | False | -
+yaf_AspNetUsers | Profile_Occupation | character varying(400) | False | -
+yaf_AspNetUsers | Profile_RealName | character varying(255) | False | -
+yaf_Attachment | AttachmentID | integer | True | nextval('"yaf_Attachment_AttachmentID_seq"'::regclass)
+yaf_Attachment | MessageID | integer | True | -
+yaf_Attachment | FileName | character varying(255) | True | -
+yaf_Attachment | Bytes | integer | True | -
+yaf_Attachment | UserID | integer | True | 0
+yaf_Attachment | ContentType | text | False | -
+yaf_Attachment | Downloads | integer | True | -
+yaf_Attachment | FileData | bytea | False | -
+yaf_BBCode | BBCodeID | integer | True | nextval('"yaf_BBCode_BBCodeID_seq"'::regclass)
+yaf_BBCode | BoardID | integer | True | -
+yaf_BBCode | Name | character varying(255) | True | -
+yaf_BBCode | Description | character varying(4000) | False | -
+yaf_BBCode | OnClickJS | character varying(1000) | False | -
+yaf_BBCode | DisplayJS | text | False | -
+yaf_BBCode | EditJS | text | False | -
+yaf_BBCode | DisplayCSS | text | False | -
+yaf_BBCode | SearchRegex | text | False | -
+yaf_BBCode | ReplaceRegex | text | False | -
+yaf_BBCode | Variables | character varying(1000) | False | -
+yaf_BBCode | UseModule | boolean | False | -
+yaf_BBCode | UseToolbar | boolean | False | -
+yaf_BBCode | ModuleClass | character varying(255) | False | -
+yaf_BBCode | ExecOrder | integer | True | -
+yaf_BannedCountry | ID | integer | True | nextval('"yaf_BannedCountry_ID_seq"'::regclass)
+yaf_BannedCountry | BoardID | integer | True | -
+yaf_BannedCountry | Country | character varying(4) | True | -
+yaf_BannedEmail | ID | integer | True | nextval('"yaf_BannedEmail_ID_seq"'::regclass)
+yaf_BannedEmail | BoardID | integer | True | -
+yaf_BannedEmail | Mask | character varying(255) | True | -
+yaf_BannedEmail | Since | timestamp without time zone | True | -
+yaf_BannedEmail | Reason | character varying(128) | False | -
+yaf_BannedIP | ID | integer | True | nextval('"yaf_BannedIP_ID_seq"'::regclass)
+yaf_BannedIP | BoardID | integer | True | -
+yaf_BannedIP | Mask | character varying(56) | True | -
+yaf_BannedIP | Since | timestamp without time zone | True | -
+yaf_BannedIP | Reason | character varying(128) | False | -
+yaf_BannedIP | UserID | integer | False | -
+yaf_BannedName | ID | integer | True | nextval('"yaf_BannedName_ID_seq"'::regclass)
+yaf_BannedName | BoardID | integer | True | -
+yaf_BannedName | Mask | character varying(255) | True | -
+yaf_BannedName | Since | timestamp without time zone | True | -
+yaf_BannedName | Reason | character varying(128) | False | -
+yaf_BannedUserAgent | ID | integer | True | nextval('"yaf_BannedUserAgent_ID_seq"'::regclass)
+yaf_BannedUserAgent | BoardID | integer | True | -
+yaf_BannedUserAgent | UserAgent | text | True | -
+yaf_Board | BoardID | integer | True | nextval('"yaf_Board_BoardID_seq"'::regclass)
+yaf_Board | Name | character varying(50) | True | -
+yaf_Board | Description | character varying(255) | False | -
+yaf_Bookmark | BookmarkID | integer | True | nextval('"yaf_Bookmark_BookmarkID_seq"'::regclass)
+yaf_Bookmark | UserID | integer | True | -
+yaf_Bookmark | MessageID | integer | True | -
+yaf_Bookmark | Note | character varying(255) | False | -
+yaf_Bookmark | Created | timestamp without time zone | True | -
+yaf_Buddy | ID | integer | True | nextval('"yaf_Buddy_ID_seq"'::regclass)
+yaf_Buddy | FromUserID | integer | True | -
+yaf_Buddy | ToUserID | integer | True | -
+yaf_Buddy | Approved | boolean | True | -
+yaf_Buddy | Requested | timestamp without time zone | True | -
+yaf_CannedReply | CannedReplyID | integer | True | nextval('"yaf_CannedReply_CannedReplyID_seq"'::regclass)
+yaf_CannedReply | BoardID | integer | True | -
+yaf_CannedReply | Title | character varying(100) | True | -
+yaf_CannedReply | Text | character varying(4000) | True | -
+yaf_Category | CategoryID | integer | True | nextval('"yaf_Category_CategoryID_seq"'::regclass)
+yaf_Category | BoardID | integer | True | -
+yaf_Category | Name | character varying(128) | True | -
+yaf_Category | SortOrder | integer | True | -
+yaf_Category | CategoryImage | character varying(255) | False | -
+yaf_Category | Flags | integer | True | 1
+yaf_CheckEmail | CheckEmailID | integer | True | nextval('"yaf_CheckEmail_CheckEmailID_seq"'::regclass)
+yaf_CheckEmail | UserID | integer | True | -
+yaf_CheckEmail | Email | character varying(255) | False | -
+yaf_CheckEmail | Created | timestamp without time zone | True | -
+yaf_CheckEmail | Hash | character varying(255) | True | -
+yaf_Choice | ChoiceID | integer | True | nextval('"yaf_Choice_ChoiceID_seq"'::regclass)
+yaf_Choice | PollID | integer | True | -
+yaf_Choice | Choice | character varying(50) | True | -
+yaf_Choice | Votes | integer | True | -
+yaf_Choice | ObjectPath | character varying(255) | False | -
+yaf_DeviceSubscription | Device | text | True | -
+yaf_DeviceSubscription | UserAgent | text | True | -
+yaf_DeviceSubscription | UserID | integer | True | -
+yaf_DeviceSubscription | BoardID | integer | True | -
+yaf_DeviceSubscription | EndPoint | text | True | -
+yaf_DeviceSubscription | P256dh | text | True | -
+yaf_DeviceSubscription | Auth | text | True | -
+yaf_Draft | DraftID | integer | True | nextval('"yaf_Draft_DraftID_seq"'::regclass)
+yaf_Draft | UserID | integer | True | -
+yaf_Draft | ForumID | integer | False | -
+yaf_Draft | TopicID | integer | False | -
+yaf_Draft | Subject | character varying(100) | False | -
+yaf_Draft | Description | character varying(255) | False | -
+yaf_Draft | Message | text | False | -
+yaf_Draft | Updated | timestamp without time zone | True | -
+yaf_EventAttendee | EventAttendeeID | integer | True | nextval('"yaf_EventAttendee_EventAttendeeID_seq"'::regclass)
+yaf_EventAttendee | TopicEventID | integer | True | -
+yaf_EventAttendee | UserID | integer | True | -
+yaf_EventAttendee | Created | timestamp without time zone | True | -
+yaf_EventLog | EventLogID | integer | True | nextval('"yaf_EventLog_EventLogID_seq"'::regclass)
+yaf_EventLog | EventTime | timestamp without time zone | True | -
+yaf_EventLog | UserID | integer | False | -
+yaf_EventLog | BoardID | integer | False | -
+yaf_EventLog | Source | character varying(50) | True | -
+yaf_EventLog | Description | text | False | -
+yaf_EventLog | Type | integer | True | 0
+yaf_EventLog | TraceId | character varying(64) | False | -
+yaf_EventLog | Occurrences | integer | True | 1
+yaf_EventLog | FirstEventTime | timestamp without time zone | False | -
+yaf_Forum | ForumID | integer | True | nextval('"yaf_Forum_ForumID_seq"'::regclass)
+yaf_Forum | CategoryID | integer | True | -
+yaf_Forum | ParentID | integer | False | -
+yaf_Forum | Name | character varying(50) | True | -
+yaf_Forum | Description | character varying(255) | False | -
+yaf_Forum | SortOrder | integer | True | -
+yaf_Forum | LastPosted | timestamp without time zone | False | -
+yaf_Forum | LastTopicID | integer | False | -
+yaf_Forum | LastMessageID | integer | False | -
+yaf_Forum | LastUserID | integer | False | -
+yaf_Forum | LastUserName | character varying(255) | False | -
+yaf_Forum | LastUserDisplayName | character varying(255) | False | -
+yaf_Forum | NumTopics | integer | True | -
+yaf_Forum | NumPosts | integer | True | -
+yaf_Forum | RemoteURL | character varying(100) | False | -
+yaf_Forum | Flags | integer | True | 0
+yaf_Forum | ThemeURL | character varying(50) | False | -
+yaf_Forum | ImageURL | character varying(128) | False | -
+yaf_Forum | Styles | character varying(255) | False | -
+yaf_Forum | UserID | integer | False | -
+yaf_Forum | ModeratedPostCount | integer | False | -
+yaf_Forum | IsModeratedNewTopicOnly | boolean | True | false
+yaf_Forum | AutoLockDays | integer | False | -
+yaf_Forum | AutoLockSolvedDays | integer | False | -
+yaf_Forum | Versions | character varying(255) | False | -
+yaf_ForumAccess | GroupID | integer | True | -
+yaf_ForumAccess | ForumID | integer | True | -
+yaf_ForumAccess | AccessMaskID | integer | True | -
+yaf_ForumReadTracking | UserID | integer | True | -
+yaf_ForumReadTracking | ForumID | integer | True | -
+yaf_ForumReadTracking | LastAccessDate | timestamp without time zone | True | -
+yaf_Group | GroupID | integer | True | nextval('"yaf_Group_GroupID_seq"'::regclass)
+yaf_Group | BoardID | integer | True | -
+yaf_Group | Name | character varying(255) | True | -
+yaf_Group | Flags | integer | True | 0
+yaf_Group | Style | character varying(255) | False | -
+yaf_Group | SortOrder | integer | True | 0
+yaf_Group | Description | character varying(128) | False | -
+yaf_Group | UsrSigChars | integer | True | 0
+yaf_Group | UsrSigBBCodes | character varying(255) | False | -
+yaf_Group | UsrAlbums | integer | True | 0
+yaf_Group | UsrAlbumImages | integer | True | 0
+yaf_GroupMedal | GroupID | integer | True | -
+yaf_GroupMedal | MedalID | integer | True | -
+yaf_GroupMedal | Message | character varying(100) | False | -
+yaf_GroupMedal | Hide | boolean | True | false
+yaf_GroupMedal | SortOrder | integer | True | 255
+yaf_IgnoreUser | UserID | integer | True | -
+yaf_IgnoreUser | IgnoredUserID | integer | True | -
+yaf_MailQueue | MailQueueID | integer | True | nextval('"yaf_MailQueue_MailQueueID_seq"'::regclass)
+yaf_MailQueue | Created | timestamp without time zone | True | -
+yaf_MailQueue | Status | integer | True | 0
+yaf_MailQueue | NextAttempt | timestamp without time zone | True | -
+yaf_MailQueue | LockedUntil | timestamp without time zone | False | -
+yaf_MailQueue | Tries | integer | True | 0
+yaf_MailQueue | ToEmail | character varying(255) | True | -
+yaf_MailQueue | Subject | character varying(255) | False | -
+yaf_MailQueue | Message | text | False | -
+yaf_MailQueue | LastError | character varying(1000) | False | -
+yaf_MailQueue | SentOn | timestamp without time zone | False | -
+yaf_Medal | BoardID | integer | True | -
+yaf_Medal | MedalID | integer | True | nextval('"yaf_Medal_MedalID_seq"'::regclass)
+yaf_Medal | Name | character varying(100) | True | -
+yaf_Medal | Description | text | False | -
+yaf_Medal | Message | character varying(100) | True | -
+yaf_Medal | Category | character varying(50) | False | -
+yaf_Medal | MedalURL | character varying(250) | True | -
+yaf_Medal | Flags | integer | True | 0
+yaf_Message | MessageID | integer | True | nextval('"yaf_Message_MessageID_seq"'::regclass)
+yaf_Message | TopicID | integer | True | -
+yaf_Message | ReplyTo | integer | False | -
+yaf_Message | Position | integer | True | -
+yaf_Message | Indent | integer | True | -
+yaf_Message | UserID | integer | True | -
+yaf_Message | UserName | character varying(255) | False | -
+yaf_Message | Posted | timestamp without time zone | True | -
+yaf_Message | Message | text | False | -
+yaf_Message | IP | character varying(39) | True | -
+yaf_Message | Edited | timestamp without time zone | False | -
+yaf_Message | Flags | integer | True | 23
+yaf_Message | EditReason | character varying(100) | False | -
+yaf_Message | IsModeratorChanged | boolean | True | false
+yaf_Message | DeleteReason | character varying(100) | False | -
+yaf_Message | EditedBy | integer | False | -
+yaf_Message | ExternalMessageId | character varying(255) | False | -
+yaf_Message | UserDisplayName | character varying(255) | False | -
+yaf_MessageHistory | MessageID | integer | True | -
+yaf_MessageHistory | Message | text | False | -
+yaf_MessageHistory | IP | character varying(39) | True | -
+yaf_MessageHistory | Edited | timestamp without time zone | True | -
+yaf_MessageHistory | EditedBy | integer | False | -
+yaf_MessageHistory | EditReason | character varying(100) | False | -
+yaf_MessageHistory | IsModeratorChanged | boolean | True | false
+yaf_MessageHistory | Flags | integer | True | 23
+yaf_MessageReported | MessageID | integer | True | -
+yaf_MessageReported | Message | text | False | -
+yaf_MessageReported | Resolved | boolean | False | -
+yaf_MessageReported | ResolvedBy | integer | False | -
+yaf_MessageReported | ResolvedDate | timestamp without time zone | False | -
+yaf_MessageReportedAudit | LogID | integer | True | nextval('"yaf_MessageReportedAudit_LogID_seq"'::regclass)
+yaf_MessageReportedAudit | UserID | integer | False | -
+yaf_MessageReportedAudit | MessageID | integer | True | -
+yaf_MessageReportedAudit | Reported | timestamp without time zone | False | -
+yaf_MessageReportedAudit | ReportedNumber | integer | True | 1
+yaf_MessageReportedAudit | ReportText | text | False | -
+yaf_Migration | Id | integer | True | nextval('"yaf_Migration_Id_seq"'::regclass)
+yaf_Migration | Name | text | False | -
+yaf_Migration | Description | text | False | -
+yaf_Migration | CreatedDate | timestamp without time zone | True | -
+yaf_Migration | CompletedDate | timestamp without time zone | False | -
+yaf_Migration | ConnectionString | text | False | -
+yaf_Migration | NamedConnection | text | False | -
+yaf_Migration | Log | text | False | -
+yaf_Migration | ErrorCode | text | False | -
+yaf_Migration | ErrorMessage | text | False | -
+yaf_Migration | ErrorStackTrace | text | False | -
+yaf_Migration | Meta | text | False | -
+yaf_ModerationAction | ModerationActionID | integer | True | nextval('"yaf_ModerationAction_ModerationActionID_seq"'::regclass)
+yaf_ModerationAction | BoardID | integer | True | -
+yaf_ModerationAction | Action | integer | True | -
+yaf_ModerationAction | ModeratorID | integer | True | -
+yaf_ModerationAction | UserID | integer | False | -
+yaf_ModerationAction | ForumID | integer | False | -
+yaf_ModerationAction | TopicID | integer | False | -
+yaf_ModerationAction | MessageID | integer | False | -
+yaf_ModerationAction | ItemID | integer | False | -
+yaf_ModerationAction | Subject | character varying(255) | False | -
+yaf_ModerationAction | Reason | character varying(255) | False | -
+yaf_ModerationAction | Details | character varying(255) | False | -
+yaf_ModerationAction | Created | timestamp without time zone | True | -
+yaf_ModerationAction | AppealStatus | integer | True | 0
+yaf_ModerationAction | AppealText | character varying(1000) | False | -
+yaf_ModerationAction | Appealed | timestamp without time zone | False | -
+yaf_ModerationAction | DecidedBy | integer | False | -
+yaf_ModerationAction | Decided | timestamp without time zone | False | -
+yaf_ModerationAction | Answer | character varying(1000) | False | -
+yaf_Poll | PollID | integer | True | nextval('"yaf_Poll_PollID_seq"'::regclass)
+yaf_Poll | Question | character varying(256) | True | -
+yaf_Poll | Closes | timestamp without time zone | False | -
+yaf_Poll | UserID | integer | True | 1
+yaf_Poll | ObjectPath | character varying(255) | False | -
+yaf_Poll | Flags | integer | True | 0
+yaf_PollVote | PollVoteID | integer | True | nextval('"yaf_PollVote_PollVoteID_seq"'::regclass)
+yaf_PollVote | PollID | integer | True | -
+yaf_PollVote | UserID | integer | False | -
+yaf_PollVote | ChoiceID | integer | False | -
+yaf_PrivateMessage | PMessageID | integer | True | nextval('"yaf_PrivateMessage_PMessageID_seq"'::regclass)
+yaf_PrivateMessage | FromUserId | integer | True | -
+yaf_PrivateMessage | ToUserId | integer | True | -
+yaf_PrivateMessage | Created | timestamp without time zone | True | -
+yaf_PrivateMessage | Body | text | False | -
+yaf_PrivateMessage | Flags | integer | True | 23
+yaf_ProfileCustom | ProfileDefinitionID | integer | True | -
+yaf_ProfileCustom | UserID | integer | True | -
+yaf_ProfileCustom | Value | text | False | -
+yaf_ProfileDefinition | ProfileDefinitionID | integer | True | nextval('"yaf_ProfileDefinition_ProfileDefinitionID_seq"'::regclass)
+yaf_ProfileDefinition | BoardID | integer | True | -
+yaf_ProfileDefinition | Name | text | True | -
+yaf_ProfileDefinition | DataType | text | True | -
+yaf_ProfileDefinition | DefaultValue | text | True | -
+yaf_ProfileDefinition | Required | boolean | True | -
+yaf_ProfileDefinition | Length | integer | True | -
+yaf_ProfileDefinition | ShowInUserInfo | boolean | True | false
+yaf_ProfileDefinition | ShowOnRegisterPage | boolean | True | false
+yaf_ProfileDefinition | ViewPermission | integer | True | 2
+yaf_Rank | RankID | integer | True | nextval('"yaf_Rank_RankID_seq"'::regclass)
+yaf_Rank | BoardID | integer | True | -
+yaf_Rank | Name | character varying(50) | True | -
+yaf_Rank | MinPosts | integer | False | -
+yaf_Rank | Flags | integer | True | 0
+yaf_Rank | Style | character varying(255) | False | -
+yaf_Rank | SortOrder | integer | True | 0
+yaf_Rank | Description | character varying(128) | False | -
+yaf_Rank | UsrSigChars | integer | True | 0
+yaf_Rank | UsrSigBBCodes | character varying(255) | False | -
+yaf_Rank | UsrAlbums | integer | True | 0
+yaf_Rank | UsrAlbumImages | integer | True | 0
+yaf_Registry | RegistryID | integer | True | nextval('"yaf_Registry_RegistryID_seq"'::regclass)
+yaf_Registry | Name | character varying(100) | True | -
+yaf_Registry | Value | text | False | -
+yaf_Registry | BoardID | integer | False | -
+yaf_Replace_Words | ID | integer | True | nextval('"yaf_Replace_Words_ID_seq"'::regclass)
+yaf_Replace_Words | BoardID | integer | True | 1
+yaf_Replace_Words | BadWord | character varying(255) | False | -
+yaf_Replace_Words | GoodWord | character varying(255) | False | -
+yaf_ReputationVote | ReputationFromUserID | integer | True | -
+yaf_ReputationVote | ReputationToUserID | integer | True | -
+yaf_ReputationVote | VoteDate | timestamp without time zone | True | -
+yaf_ScheduledTopic | ScheduledTopicID | integer | True | nextval('"yaf_ScheduledTopic_ScheduledTopicID_seq"'::regclass)
+yaf_ScheduledTopic | UserID | integer | True | -
+yaf_ScheduledTopic | ForumID | integer | True | -
+yaf_ScheduledTopic | Subject | character varying(100) | True | -
+yaf_ScheduledTopic | Description | character varying(255) | False | -
+yaf_ScheduledTopic | Styles | character varying(255) | False | -
+yaf_ScheduledTopic | Message | text | False | -
+yaf_ScheduledTopic | Priority | integer | True | 0
+yaf_ScheduledTopic | PriorityEnd | timestamp without time zone | False | -
+yaf_ScheduledTopic | Tags | character varying(255) | False | -
+yaf_ScheduledTopic | Version | character varying(50) | False | -
+yaf_ScheduledTopic | Persistent | boolean | True | false
+yaf_ScheduledTopic | Watch | boolean | True | false
+yaf_ScheduledTopic | IP | character varying(39) | False | -
+yaf_ScheduledTopic | PublishAt | timestamp without time zone | True | -
+yaf_ScheduledTopic | Created | timestamp without time zone | True | -
+yaf_SettingsChange | SettingsChangeID | integer | True | nextval('"yaf_SettingsChange_SettingsChangeID_seq"'::regclass)
+yaf_SettingsChange | SettingsVersionID | integer | True | -
+yaf_SettingsChange | Name | character varying(255) | True | -
+yaf_SettingsChange | IsBoard | boolean | True | -
+yaf_SettingsChange | OldValue | text | False | -
+yaf_SettingsChange | NewValue | text | False | -
+yaf_SettingsVersion | SettingsVersionID | integer | True | nextval('"yaf_SettingsVersion_SettingsVersionID_seq"'::regclass)
+yaf_SettingsVersion | BoardID | integer | True | -
+yaf_SettingsVersion | UserID | integer | False | -
+yaf_SettingsVersion | Created | timestamp without time zone | True | -
+yaf_SettingsVersion | Source | character varying(50) | False | -
+yaf_SettingsVersion | RevertOf | integer | False | -
+yaf_Spam_Words | ID | integer | True | nextval('"yaf_Spam_Words_ID_seq"'::regclass)
+yaf_Spam_Words | BoardID | integer | True | -
+yaf_Spam_Words | SpamWord | character varying(255) | False | -
+yaf_Tag | TagID | integer | True | nextval('"yaf_Tag_TagID_seq"'::regclass)
+yaf_Tag | BoardID | integer | True | -
+yaf_Tag | TagName | text | True | -
+yaf_Thanks | ThanksID | integer | True | nextval('"yaf_Thanks_ThanksID_seq"'::regclass)
+yaf_Thanks | ThanksFromUserID | integer | True | -
+yaf_Thanks | ThanksToUserID | integer | True | -
+yaf_Thanks | MessageID | integer | True | -
+yaf_Thanks | ThanksDate | timestamp without time zone | True | -
+yaf_Thanks | Reaction | integer | True | 2
+yaf_Topic | TopicID | integer | True | nextval('"yaf_Topic_TopicID_seq"'::regclass)
+yaf_Topic | ForumID | integer | True | -
+yaf_Topic | UserID | integer | True | -
+yaf_Topic | UserName | character varying(255) | False | -
+yaf_Topic | Posted | timestamp without time zone | True | -
+yaf_Topic | Topic | character varying(100) | True | -
+yaf_Topic | Views | integer | True | -
+yaf_Topic | Priority | integer | True | -
+yaf_Topic | PollID | integer | False | -
+yaf_Topic | TopicMovedID | integer | False | -
+yaf_Topic | LastPosted | timestamp without time zone | False | -
+yaf_Topic | LastMessageID | integer | False | -
+yaf_Topic | LastUserID | integer | False | -
+yaf_Topic | LastUserName | character varying(255) | False | -
+yaf_Topic | NumPosts | integer | True | -
+yaf_Topic | Flags | integer | True | -
+yaf_Topic | AnswerMessageId | integer | False | -
+yaf_Topic | LastMessageFlags | integer | False | -
+yaf_Topic | TopicImage | character varying(255) | False | -
+yaf_Topic | Description | character varying(255) | False | -
+yaf_Topic | Status | character varying(255) | False | -
+yaf_Topic | Styles | character varying(255) | False | -
+yaf_Topic | LinkDate | timestamp without time zone | False | -
+yaf_Topic | PriorityEnd | timestamp without time zone | False | -
+yaf_Topic | Version | character varying(50) | False | -
+yaf_Topic | UserDisplayName | character varying(255) | False | -
+yaf_Topic | LastUserDisplayName | character varying(255) | False | -
+yaf_TopicEvent | TopicEventID | integer | True | nextval('"yaf_TopicEvent_TopicEventID_seq"'::regclass)
+yaf_TopicEvent | TopicID | integer | True | -
+yaf_TopicEvent | StartDate | timestamp without time zone | True | -
+yaf_TopicEvent | EndDate | timestamp without time zone | False | -
+yaf_TopicEvent | AllDay | boolean | True | false
+yaf_TopicEvent | Location | character varying(255) | False | -
+yaf_TopicReadTracking | UserID | integer | True | -
+yaf_TopicReadTracking | TopicID | integer | True | -
+yaf_TopicReadTracking | LastAccessDate | timestamp without time zone | True | -
+yaf_TopicTag | TagID | integer | True | -
+yaf_TopicTag | TopicID | integer | True | -
+yaf_User | UserID | integer | True | nextval('"yaf_User_UserID_seq"'::regclass)
+yaf_User | BoardID | integer | True | -
+yaf_User | ProviderUserKey | character varying(255) | False | -
+yaf_User | Name | character varying(255) | True | -
+yaf_User | DisplayName | character varying(255) | True | -
+yaf_User | Email | character varying(255) | False | -
+yaf_User | Joined | timestamp without time zone | True | -
+yaf_User | LastVisit | timestamp without time zone | True | -
+yaf_User | IP | character varying(39) | False | -
+yaf_User | NumPosts | integer | True | -
+yaf_User | TimeZone | text | False | -
+yaf_User | Avatar | character varying(255) | False | -
+yaf_User | Signature | text | False | -
+yaf_User | AvatarImage | bytea | False | -
+yaf_User | AvatarImageType | character varying(50) | False | -
+yaf_User | RankID | integer | True | -
+yaf_User | Suspended | timestamp without time zone | False | -
+yaf_User | LanguageFile | character varying(50) | False | -
+yaf_User | ThemeFile | character varying(50) | False | -
+yaf_User | AutoWatchTopics | boolean | True | true
+yaf_User | DailyDigest | boolean | True | false
+yaf_User | Activity | boolean | True | true
+yaf_User | NotificationType | integer | False | 10
+yaf_User | Flags | integer | True | 0
+yaf_User | BlockFlags | integer | True | 0
+yaf_User | Points | integer | True | 1
+yaf_User | Culture | character varying(10) | False | -
+yaf_User | UserStyle | character varying(510) | False | -
+yaf_User | SuspendedReason | text | False | -
+yaf_User | SuspendedBy | integer | True | 0
+yaf_User | PageSize | integer | True | 5
+yaf_UserAchievement | UserID | integer | True | -
+yaf_UserAchievement | AchievementID | integer | True | -
+yaf_UserAchievement | DateAwarded | timestamp without time zone | True | -
+yaf_UserAchievement | Seen | boolean | True | false
+yaf_UserAchievement | Featured | boolean | True | false
+yaf_UserAlbum | AlbumID | integer | True | nextval('"yaf_UserAlbum_AlbumID_seq"'::regclass)
+yaf_UserAlbum | UserID | integer | True | -
+yaf_UserAlbum | Title | character varying(255) | False | -
+yaf_UserAlbum | CoverImageID | integer | False | -
+yaf_UserAlbum | Updated | timestamp without time zone | True | -
+yaf_UserAlbumImage | ImageID | integer | True | nextval('"yaf_UserAlbumImage_ImageID_seq"'::regclass)
+yaf_UserAlbumImage | AlbumID | integer | True | -
+yaf_UserAlbumImage | Caption | character varying(255) | False | -
+yaf_UserAlbumImage | FileName | character varying(255) | True | -
+yaf_UserAlbumImage | Bytes | integer | True | -
+yaf_UserAlbumImage | ContentType | character varying(50) | False | -
+yaf_UserAlbumImage | Uploaded | timestamp without time zone | True | -
+yaf_UserAlbumImage | Downloads | integer | True | -
+yaf_UserForum | UserID | integer | True | -
+yaf_UserForum | ForumID | integer | True | -
+yaf_UserForum | AccessMaskID | integer | True | -
+yaf_UserForum | Invited | timestamp without time zone | True | -
+yaf_UserForum | Accepted | boolean | True | -
+yaf_UserGroup | UserID | integer | True | -
+yaf_UserGroup | GroupID | integer | True | -
+yaf_UserMedal | UserID | integer | True | -
+yaf_UserMedal | MedalID | integer | True | -
+yaf_UserMedal | Message | character varying(100) | False | -
+yaf_UserMedal | Hide | boolean | True | false
+yaf_UserMedal | SortOrder | integer | True | 255
+yaf_UserMedal | DateAwarded | timestamp without time zone | True | -
+yaf_UserNote | UserNoteID | integer | True | nextval('"yaf_UserNote_UserNoteID_seq"'::regclass)
+yaf_UserNote | UserID | integer | True | -
+yaf_UserNote | AuthorID | integer | True | -
+yaf_UserNote | Note | character varying(1000) | True | -
+yaf_UserNote | Created | timestamp without time zone | True | -
+yaf_UserWarning | UserWarningID | integer | True | nextval('"yaf_UserWarning_UserWarningID_seq"'::regclass)
+yaf_UserWarning | UserID | integer | True | -
+yaf_UserWarning | MessageID | integer | False | -
+yaf_UserWarning | WarnedBy | integer | True | -
+yaf_UserWarning | Reason | character varying(255) | True | -
+yaf_UserWarning | Points | integer | True | -
+yaf_UserWarning | Created | timestamp without time zone | True | -
+yaf_UserWarning | Expires | timestamp without time zone | False | -
+yaf_WatchForum | WatchForumID | integer | True | nextval('"yaf_WatchForum_WatchForumID_seq"'::regclass)
+yaf_WatchForum | ForumID | integer | True | -
+yaf_WatchForum | UserID | integer | True | -
+yaf_WatchForum | Created | timestamp without time zone | True | -
+yaf_WatchTopic | WatchTopicID | integer | True | nextval('"yaf_WatchTopic_WatchTopicID_seq"'::regclass)
+yaf_WatchTopic | TopicID | integer | True | -
+yaf_WatchTopic | UserID | integer | True | -
+yaf_WatchTopic | Created | timestamp without time zone | True | -
+
+# constraints: table, name, kind, definition
+"yaf_AccessMask" | FK_yaf_AccessMask_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_AccessMask" | yaf_AccessMask_pkey | p | PRIMARY KEY ("AccessMaskID")
+"yaf_Achievement" | yaf_Achievement_pkey | p | PRIMARY KEY ("AchievementID")
+"yaf_Active" | FK_yaf_Active_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_Active" | FK_yaf_Active_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_Active" | FK_yaf_Active_yaf_Topic_TopicID | f | FOREIGN KEY ("TopicID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_Active" | FK_yaf_Active_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_Active" | yaf_active_pkey | p | PRIMARY KEY ("SessionID", "BoardID")
+"yaf_ActiveAccess" | yaf_activeaccess_pkey | p | PRIMARY KEY ("UserID", "ForumID")
+"yaf_Activity" | yaf_Activity_pkey | p | PRIMARY KEY ("ID")
+"yaf_AdminPageUserAccess" | FK_yaf_AdminPageUserAccess_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_AdminPageUserAccess" | yaf_adminpageuseraccess_pkey | p | PRIMARY KEY ("UserID", "PageName")
+"yaf_AspNetRoles" | yaf_AspNetRoles_pkey | p | PRIMARY KEY ("Id")
+"yaf_AspNetUserClaims" | FK_yaf_AspNetUserClaims_yaf_AspNetUsers_UserId | f | FOREIGN KEY ("UserId") REFERENCES "yaf_AspNetUsers"("Id") ON DELETE CASCADE
+"yaf_AspNetUserClaims" | yaf_AspNetUserClaims_pkey | p | PRIMARY KEY ("UserId")
+"yaf_AspNetUserLogins" | FK_yaf_AspNetUserLogins_yaf_AspNetUsers_UserId | f | FOREIGN KEY ("UserId") REFERENCES "yaf_AspNetUsers"("Id") ON DELETE CASCADE
+"yaf_AspNetUserLogins" | yaf_aspnetuserlogins_pkey | p | PRIMARY KEY ("UserId", "LoginProvider", "ProviderKey")
+"yaf_AspNetUserPasskeys" | yaf_AspNetUserPasskeys_pkey | p | PRIMARY KEY ("PasskeyID")
+"yaf_AspNetUserRoles" | FK_yaf_AspNetUserRoles_yaf_AspNetRoles_RoleId | f | FOREIGN KEY ("RoleId") REFERENCES "yaf_AspNetRoles"("Id") ON DELETE CASCADE
+"yaf_AspNetUserRoles" | FK_yaf_AspNetUserRoles_yaf_AspNetUsers_UserId | f | FOREIGN KEY ("UserId") REFERENCES "yaf_AspNetUsers"("Id") ON DELETE CASCADE
+"yaf_AspNetUserRoles" | yaf_aspnetuserroles_pkey | p | PRIMARY KEY ("UserId", "RoleId")
+"yaf_AspNetUsers" | yaf_AspNetUsers_pkey | p | PRIMARY KEY ("Id")
+"yaf_Attachment" | FK_yaf_Attachment_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_Attachment" | yaf_Attachment_pkey | p | PRIMARY KEY ("AttachmentID")
+"yaf_BBCode" | FK_yaf_BBCode_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_BBCode" | yaf_BBCode_pkey | p | PRIMARY KEY ("BBCodeID")
+"yaf_BannedCountry" | FK_yaf_BannedCountry_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_BannedCountry" | yaf_BannedCountry_pkey | p | PRIMARY KEY ("ID")
+"yaf_BannedEmail" | FK_yaf_BannedEmail_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_BannedEmail" | uc_yaf_bannedemail_boardid_mask | u | UNIQUE ("BoardID", "Mask")
+"yaf_BannedEmail" | yaf_BannedEmail_pkey | p | PRIMARY KEY ("ID")
+"yaf_BannedIP" | FK_yaf_BannedIP_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_BannedIP" | uc_yaf_bannedip_boardid_mask | u | UNIQUE ("BoardID", "Mask")
+"yaf_BannedIP" | yaf_BannedIP_pkey | p | PRIMARY KEY ("ID")
+"yaf_BannedName" | FK_yaf_BannedName_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_BannedName" | uc_yaf_bannedname_boardid_mask | u | UNIQUE ("BoardID", "Mask")
+"yaf_BannedName" | yaf_BannedName_pkey | p | PRIMARY KEY ("ID")
+"yaf_BannedUserAgent" | FK_yaf_BannedUserAgent_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_BannedUserAgent" | yaf_BannedUserAgent_pkey | p | PRIMARY KEY ("ID")
+"yaf_Board" | yaf_Board_pkey | p | PRIMARY KEY ("BoardID")
+"yaf_Bookmark" | FK_yaf_Bookmark_yaf_Message_MessageID | f | FOREIGN KEY ("MessageID") REFERENCES "yaf_Message"("MessageID")
+"yaf_Bookmark" | FK_yaf_Bookmark_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_Bookmark" | uc_yaf_bookmark_userid_messageid | u | UNIQUE ("UserID", "MessageID")
+"yaf_Bookmark" | yaf_Bookmark_pkey | p | PRIMARY KEY ("BookmarkID")
+"yaf_Buddy" | FK_yaf_Buddy_yaf_User_FromUserID | f | FOREIGN KEY ("FromUserID") REFERENCES "yaf_User"("UserID")
+"yaf_Buddy" | uc_yaf_buddy_fromuserid_touserid | u | UNIQUE ("FromUserID", "ToUserID")
+"yaf_Buddy" | yaf_Buddy_pkey | p | PRIMARY KEY ("ID")
+"yaf_CannedReply" | FK_yaf_CannedReply_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_CannedReply" | yaf_CannedReply_pkey | p | PRIMARY KEY ("CannedReplyID")
+"yaf_Category" | FK_yaf_Category_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_Category" | uc_yaf_category_boardid_name | u | UNIQUE ("BoardID", "Name")
+"yaf_Category" | yaf_Category_pkey | p | PRIMARY KEY ("CategoryID")
+"yaf_CheckEmail" | FK_yaf_CheckEmail_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_CheckEmail" | uc_yaf_checkemail_hash | u | UNIQUE ("Hash")
+"yaf_CheckEmail" | yaf_CheckEmail_pkey | p | PRIMARY KEY ("CheckEmailID")
+"yaf_Choice" | FK_yaf_Choice_yaf_Poll_PollID | f | FOREIGN KEY ("PollID") REFERENCES "yaf_Poll"("PollID")
+"yaf_Choice" | yaf_Choice_pkey | p | PRIMARY KEY ("ChoiceID")
+"yaf_DeviceSubscription" | FK_yaf_DeviceSubscription_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_DeviceSubscription" | FK_yaf_DeviceSubscription_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_DeviceSubscription" | yaf_devicesubscription_pkey | p | PRIMARY KEY ("UserID", "Device")
+"yaf_Draft" | FK_yaf_Draft_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_Draft" | FK_yaf_Draft_yaf_Topic_TopicID | f | FOREIGN KEY ("TopicID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_Draft" | FK_yaf_Draft_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_Draft" | yaf_Draft_pkey | p | PRIMARY KEY ("DraftID")
+"yaf_EventAttendee" | FK_yaf_EventAttendee_yaf_TopicEvent_TopicEventID | f | FOREIGN KEY ("TopicEventID") REFERENCES "yaf_TopicEvent"("TopicEventID")
+"yaf_EventAttendee" | FK_yaf_EventAttendee_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_EventAttendee" | uc_yaf_eventattendee_topiceventid_userid | u | UNIQUE ("TopicEventID", "UserID")
+"yaf_EventAttendee" | yaf_EventAttendee_pkey | p | PRIMARY KEY ("EventAttendeeID")
+"yaf_EventLog" | yaf_EventLog_pkey | p | PRIMARY KEY ("EventLogID")
+"yaf_Forum" | FK_yaf_Forum_yaf_Category_CategoryID | f | FOREIGN KEY ("CategoryID") REFERENCES "yaf_Category"("CategoryID")
+"yaf_Forum" | FK_yaf_Forum_yaf_Forum_ParentID | f | FOREIGN KEY ("ParentID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_Forum" | FK_yaf_Forum_yaf_User_LastUserID | f | FOREIGN KEY ("LastUserID") REFERENCES "yaf_User"("UserID")
+"yaf_Forum" | uc_yaf_forum_categoryid_name | u | UNIQUE ("CategoryID", "Name")
+"yaf_Forum" | yaf_Forum_pkey | p | PRIMARY KEY ("ForumID")
+"yaf_ForumAccess" | FK_yaf_ForumAccess_yaf_AccessMask_AccessMaskID | f | FOREIGN KEY ("AccessMaskID") REFERENCES "yaf_AccessMask"("AccessMaskID")
+"yaf_ForumAccess" | FK_yaf_ForumAccess_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_ForumAccess" | FK_yaf_ForumAccess_yaf_Group_GroupID | f | FOREIGN KEY ("GroupID") REFERENCES "yaf_Group"("GroupID")
+"yaf_ForumAccess" | yaf_forumaccess_pkey | p | PRIMARY KEY ("GroupID", "ForumID")
+"yaf_ForumReadTracking" | FK_yaf_ForumReadTracking_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_ForumReadTracking" | FK_yaf_ForumReadTracking_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_ForumReadTracking" | yaf_forumreadtracking_pkey | p | PRIMARY KEY ("UserID", "ForumID")
+"yaf_Group" | FK_yaf_Group_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_Group" | uc_yaf_group_boardid_name | u | UNIQUE ("BoardID", "Name")
+"yaf_Group" | yaf_Group_pkey | p | PRIMARY KEY ("GroupID")
+"yaf_GroupMedal" | FK_yaf_GroupMedal_yaf_Group_GroupID | f | FOREIGN KEY ("GroupID") REFERENCES "yaf_Group"("GroupID")
+"yaf_GroupMedal" | FK_yaf_GroupMedal_yaf_Medal_MedalID | f | FOREIGN KEY ("MedalID") REFERENCES "yaf_Medal"("MedalID")
+"yaf_GroupMedal" | yaf_groupmedal_pkey | p | PRIMARY KEY ("MedalID", "GroupID")
+"yaf_IgnoreUser" | yaf_ignoreuser_pkey | p | PRIMARY KEY ("UserID", "IgnoredUserID")
+"yaf_MailQueue" | yaf_MailQueue_pkey | p | PRIMARY KEY ("MailQueueID")
+"yaf_Medal" | yaf_Medal_pkey | p | PRIMARY KEY ("MedalID")
+"yaf_Message" | FK_yaf_Message_yaf_Topic_TopicID | f | FOREIGN KEY ("TopicID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_Message" | FK_yaf_Message_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_Message" | yaf_Message_pkey | p | PRIMARY KEY ("MessageID")
+"yaf_MessageHistory" | FK_yaf_MessageHistory_yaf_Message_MessageID | f | FOREIGN KEY ("MessageID") REFERENCES "yaf_Message"("MessageID")
+"yaf_MessageHistory" | yaf_messagehistory_pkey | p | PRIMARY KEY ("MessageID", "Edited")
+"yaf_MessageReported" | yaf_MessageReported_pkey | p | PRIMARY KEY ("MessageID")
+"yaf_MessageReportedAudit" | FK_yaf_MessageReportedAudit_yaf_MessageReported_MessageID | f | FOREIGN KEY ("MessageID") REFERENCES "yaf_MessageReported"("MessageID")
+"yaf_MessageReportedAudit" | yaf_MessageReportedAudit_pkey | p | PRIMARY KEY ("LogID")
+"yaf_Migration" | yaf_Migration_pkey | p | PRIMARY KEY ("Id")
+"yaf_ModerationAction" | FK_yaf_ModerationAction_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_ModerationAction" | yaf_ModerationAction_pkey | p | PRIMARY KEY ("ModerationActionID")
+"yaf_Poll" | yaf_Poll_pkey | p | PRIMARY KEY ("PollID")
+"yaf_PollVote" | FK_yaf_PollVote_yaf_Poll_PollID | f | FOREIGN KEY ("PollID") REFERENCES "yaf_Poll"("PollID")
+"yaf_PollVote" | yaf_PollVote_pkey | p | PRIMARY KEY ("PollVoteID")
+"yaf_PrivateMessage" | FK_yaf_PrivateMessage_yaf_User_FromUserId | f | FOREIGN KEY ("FromUserId") REFERENCES "yaf_User"("UserID")
+"yaf_PrivateMessage" | FK_yaf_PrivateMessage_yaf_User_ToUserId | f | FOREIGN KEY ("ToUserId") REFERENCES "yaf_User"("UserID")
+"yaf_PrivateMessage" | yaf_PrivateMessage_pkey | p | PRIMARY KEY ("PMessageID")
+"yaf_ProfileCustom" | FK_yaf_ProfileCustom_yaf_ProfileDefinition_ProfileDefinitionID | f | FOREIGN KEY ("ProfileDefinitionID") REFERENCES "yaf_ProfileDefinition"("ProfileDefinitionID")
+"yaf_ProfileCustom" | FK_yaf_ProfileCustom_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_ProfileCustom" | yaf_profilecustom_pkey | p | PRIMARY KEY ("ProfileDefinitionID", "UserID")
+"yaf_ProfileDefinition" | FK_yaf_ProfileDefinition_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_ProfileDefinition" | uc_yaf_profiledefinition_id | p | PRIMARY KEY ("ProfileDefinitionID")
+"yaf_Rank" | FK_yaf_Rank_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_Rank" | uc_yaf_rank_boardid_name | u | UNIQUE ("BoardID", "Name")
+"yaf_Rank" | yaf_Rank_pkey | p | PRIMARY KEY ("RankID")
+"yaf_Registry" | FK_yaf_Registry_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_Registry" | yaf_Registry_pkey | p | PRIMARY KEY ("RegistryID")
+"yaf_Replace_Words" | yaf_Replace_Words_pkey | p | PRIMARY KEY ("ID")
+"yaf_ReputationVote" | FK_yaf_ReputationVote_yaf_User_ReputationFromUserID | f | FOREIGN KEY ("ReputationFromUserID") REFERENCES "yaf_User"("UserID")
+"yaf_ReputationVote" | FK_yaf_ReputationVote_yaf_User_ReputationToUserID | f | FOREIGN KEY ("ReputationToUserID") REFERENCES "yaf_User"("UserID")
+"yaf_ReputationVote" | yaf_reputationvote_pkey | p | PRIMARY KEY ("ReputationFromUserID", "ReputationToUserID")
+"yaf_ScheduledTopic" | FK_yaf_ScheduledTopic_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_ScheduledTopic" | FK_yaf_ScheduledTopic_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_ScheduledTopic" | yaf_ScheduledTopic_pkey | p | PRIMARY KEY ("ScheduledTopicID")
+"yaf_SettingsChange" | FK_yaf_SettingsChange_yaf_SettingsVersion_SettingsVersionID | f | FOREIGN KEY ("SettingsVersionID") REFERENCES "yaf_SettingsVersion"("SettingsVersionID")
+"yaf_SettingsChange" | yaf_SettingsChange_pkey | p | PRIMARY KEY ("SettingsChangeID")
+"yaf_SettingsVersion" | FK_yaf_SettingsVersion_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_SettingsVersion" | yaf_SettingsVersion_pkey | p | PRIMARY KEY ("SettingsVersionID")
+"yaf_Spam_Words" | yaf_Spam_Words_pkey | p | PRIMARY KEY ("ID")
+"yaf_Tag" | FK_yaf_Tag_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_Tag" | yaf_Tag_pkey | p | PRIMARY KEY ("TagID")
+"yaf_Thanks" | FK_yaf_Thanks_yaf_User_ThanksFromUserID | f | FOREIGN KEY ("ThanksFromUserID") REFERENCES "yaf_User"("UserID")
+"yaf_Thanks" | yaf_Thanks_pkey | p | PRIMARY KEY ("ThanksID")
+"yaf_Topic" | FK_yaf_Topic_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_Topic" | FK_yaf_Topic_yaf_Topic_TopicMovedID | f | FOREIGN KEY ("TopicMovedID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_Topic" | FK_yaf_Topic_yaf_User_LastUserID | f | FOREIGN KEY ("LastUserID") REFERENCES "yaf_User"("UserID")
+"yaf_Topic" | FK_yaf_Topic_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_Topic" | yaf_Topic_pkey | p | PRIMARY KEY ("TopicID")
+"yaf_TopicEvent" | FK_yaf_TopicEvent_yaf_Topic_TopicID | f | FOREIGN KEY ("TopicID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_TopicEvent" | yaf_TopicEvent_pkey | p | PRIMARY KEY ("TopicEventID")
+"yaf_TopicReadTracking" | FK_yaf_TopicReadTracking_yaf_Topic_TopicID | f | FOREIGN KEY ("TopicID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_TopicReadTracking" | FK_yaf_TopicReadTracking_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_TopicReadTracking" | yaf_topicreadtracking_pkey | p | PRIMARY KEY ("UserID", "TopicID")
+"yaf_TopicTag" | FK_yaf_TopicTag_yaf_Tag_TagID | f | FOREIGN KEY ("TagID") REFERENCES "yaf_Tag"("TagID")
+"yaf_TopicTag" | FK_yaf_TopicTag_yaf_Topic_TopicID | f | FOREIGN KEY ("TopicID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_TopicTag" | yaf_topictag_pkey | p | PRIMARY KEY ("TagID", "TopicID")
+"yaf_User" | FK_yaf_User_yaf_Board_BoardID | f | FOREIGN KEY ("BoardID") REFERENCES "yaf_Board"("BoardID")
+"yaf_User" | FK_yaf_User_yaf_Rank_RankID | f | FOREIGN KEY ("RankID") REFERENCES "yaf_Rank"("RankID")
+"yaf_User" | uc_yaf_user_boardid_name | u | UNIQUE ("BoardID", "Name")
+"yaf_User" | yaf_User_pkey | p | PRIMARY KEY ("UserID")
+"yaf_UserAchievement" | FK_yaf_UserAchievement_yaf_Achievement_AchievementID | f | FOREIGN KEY ("AchievementID") REFERENCES "yaf_Achievement"("AchievementID")
+"yaf_UserAchievement" | FK_yaf_UserAchievement_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_UserAchievement" | yaf_userachievement_pkey | p | PRIMARY KEY ("AchievementID", "UserID")
+"yaf_UserAlbum" | yaf_UserAlbum_pkey | p | PRIMARY KEY ("AlbumID")
+"yaf_UserAlbumImage" | FK_yaf_UserAlbumImage_yaf_UserAlbum_AlbumID | f | FOREIGN KEY ("AlbumID") REFERENCES "yaf_UserAlbum"("AlbumID")
+"yaf_UserAlbumImage" | yaf_UserAlbumImage_pkey | p | PRIMARY KEY ("ImageID")
+"yaf_UserForum" | FK_yaf_UserForum_yaf_AccessMask_AccessMaskID | f | FOREIGN KEY ("AccessMaskID") REFERENCES "yaf_AccessMask"("AccessMaskID")
+"yaf_UserForum" | FK_yaf_UserForum_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_UserForum" | FK_yaf_UserForum_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_UserForum" | yaf_userforum_pkey | p | PRIMARY KEY ("UserID", "ForumID")
+"yaf_UserGroup" | FK_yaf_UserGroup_yaf_Group_GroupID | f | FOREIGN KEY ("GroupID") REFERENCES "yaf_Group"("GroupID")
+"yaf_UserGroup" | FK_yaf_UserGroup_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_UserGroup" | yaf_usergroup_pkey | p | PRIMARY KEY ("UserID", "GroupID")
+"yaf_UserMedal" | FK_yaf_UserMedal_yaf_Medal_MedalID | f | FOREIGN KEY ("MedalID") REFERENCES "yaf_Medal"("MedalID")
+"yaf_UserMedal" | FK_yaf_UserMedal_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_UserMedal" | yaf_usermedal_pkey | p | PRIMARY KEY ("MedalID", "UserID")
+"yaf_UserNote" | FK_yaf_UserNote_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_UserNote" | yaf_UserNote_pkey | p | PRIMARY KEY ("UserNoteID")
+"yaf_UserWarning" | FK_yaf_UserWarning_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_UserWarning" | yaf_UserWarning_pkey | p | PRIMARY KEY ("UserWarningID")
+"yaf_WatchForum" | FK_yaf_WatchForum_yaf_Forum_ForumID | f | FOREIGN KEY ("ForumID") REFERENCES "yaf_Forum"("ForumID")
+"yaf_WatchForum" | FK_yaf_WatchForum_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_WatchForum" | uc_yaf_watchforum_forumid_userid | u | UNIQUE ("ForumID", "UserID")
+"yaf_WatchForum" | yaf_WatchForum_pkey | p | PRIMARY KEY ("WatchForumID")
+"yaf_WatchTopic" | FK_yaf_WatchTopic_yaf_Topic_TopicID | f | FOREIGN KEY ("TopicID") REFERENCES "yaf_Topic"("TopicID")
+"yaf_WatchTopic" | FK_yaf_WatchTopic_yaf_User_UserID | f | FOREIGN KEY ("UserID") REFERENCES "yaf_User"("UserID")
+"yaf_WatchTopic" | uc_yaf_watchtopic_topicid_userid | u | UNIQUE ("TopicID", "UserID")
+"yaf_WatchTopic" | yaf_WatchTopic_pkey | p | PRIMARY KEY ("WatchTopicID")
+
+# indexes: table, name, definition
+yaf_AccessMask | yaf_AccessMask_pkey | CREATE UNIQUE INDEX "yaf_AccessMask_pkey" ON public."yaf_AccessMask" USING btree ("AccessMaskID")
+yaf_Achievement | idx_achievement_boardid | CREATE INDEX idx_achievement_boardid ON public."yaf_Achievement" USING btree ("BoardID")
+yaf_Achievement | yaf_Achievement_pkey | CREATE UNIQUE INDEX "yaf_Achievement_pkey" ON public."yaf_Achievement" USING btree ("AchievementID")
+yaf_Active | yaf_active_pkey | CREATE UNIQUE INDEX yaf_active_pkey ON public."yaf_Active" USING btree ("SessionID", "BoardID")
+yaf_ActiveAccess | yaf_activeaccess_pkey | CREATE UNIQUE INDEX yaf_activeaccess_pkey ON public."yaf_ActiveAccess" USING btree ("UserID", "ForumID")
+yaf_Activity | idx_activity_messageid | CREATE INDEX idx_activity_messageid ON public."yaf_Activity" USING btree ("MessageID")
+yaf_Activity | idx_activity_topicid | CREATE INDEX idx_activity_topicid ON public."yaf_Activity" USING btree ("TopicID")
+yaf_Activity | idx_activity_userid | CREATE INDEX idx_activity_userid ON public."yaf_Activity" USING btree ("UserID")
+yaf_Activity | yaf_Activity_pkey | CREATE UNIQUE INDEX "yaf_Activity_pkey" ON public."yaf_Activity" USING btree ("ID")
+yaf_AdminPageUserAccess | yaf_adminpageuseraccess_pkey | CREATE UNIQUE INDEX yaf_adminpageuseraccess_pkey ON public."yaf_AdminPageUserAccess" USING btree ("UserID", "PageName")
+yaf_AspNetRoles | uidx_aspnetroles_name | CREATE UNIQUE INDEX uidx_aspnetroles_name ON public."yaf_AspNetRoles" USING btree ("Name")
+yaf_AspNetRoles | yaf_AspNetRoles_pkey | CREATE UNIQUE INDEX "yaf_AspNetRoles_pkey" ON public."yaf_AspNetRoles" USING btree ("Id")
+yaf_AspNetUserClaims | yaf_AspNetUserClaims_pkey | CREATE UNIQUE INDEX "yaf_AspNetUserClaims_pkey" ON public."yaf_AspNetUserClaims" USING btree ("UserId")
+yaf_AspNetUserLogins | yaf_aspnetuserlogins_pkey | CREATE UNIQUE INDEX yaf_aspnetuserlogins_pkey ON public."yaf_AspNetUserLogins" USING btree ("UserId", "LoginProvider", "ProviderKey")
+yaf_AspNetUserPasskeys | idx_aspnetuserpasskeys_userid | CREATE INDEX idx_aspnetuserpasskeys_userid ON public."yaf_AspNetUserPasskeys" USING btree ("UserId")
+yaf_AspNetUserPasskeys | uidx_aspnetuserpasskeys_credentialhash | CREATE UNIQUE INDEX uidx_aspnetuserpasskeys_credentialhash ON public."yaf_AspNetUserPasskeys" USING btree ("CredentialHash")
+yaf_AspNetUserPasskeys | yaf_AspNetUserPasskeys_pkey | CREATE UNIQUE INDEX "yaf_AspNetUserPasskeys_pkey" ON public."yaf_AspNetUserPasskeys" USING btree ("PasskeyID")
+yaf_AspNetUserRoles | yaf_aspnetuserroles_pkey | CREATE UNIQUE INDEX yaf_aspnetuserroles_pkey ON public."yaf_AspNetUserRoles" USING btree ("UserId", "RoleId")
+yaf_AspNetUsers | uidx_aspnetusers_username | CREATE UNIQUE INDEX uidx_aspnetusers_username ON public."yaf_AspNetUsers" USING btree ("UserName")
+yaf_AspNetUsers | yaf_AspNetUsers_pkey | CREATE UNIQUE INDEX "yaf_AspNetUsers_pkey" ON public."yaf_AspNetUsers" USING btree ("Id")
+yaf_Attachment | idx_attachment_messageid | CREATE INDEX idx_attachment_messageid ON public."yaf_Attachment" USING btree ("MessageID")
+yaf_Attachment | idx_attachment_userid | CREATE INDEX idx_attachment_userid ON public."yaf_Attachment" USING btree ("UserID")
+yaf_Attachment | yaf_Attachment_pkey | CREATE UNIQUE INDEX "yaf_Attachment_pkey" ON public."yaf_Attachment" USING btree ("AttachmentID")
+yaf_BBCode | yaf_BBCode_pkey | CREATE UNIQUE INDEX "yaf_BBCode_pkey" ON public."yaf_BBCode" USING btree ("BBCodeID")
+yaf_BannedCountry | yaf_BannedCountry_pkey | CREATE UNIQUE INDEX "yaf_BannedCountry_pkey" ON public."yaf_BannedCountry" USING btree ("ID")
+yaf_BannedEmail | uc_yaf_bannedemail_boardid_mask | CREATE UNIQUE INDEX uc_yaf_bannedemail_boardid_mask ON public."yaf_BannedEmail" USING btree ("BoardID", "Mask")
+yaf_BannedEmail | yaf_BannedEmail_pkey | CREATE UNIQUE INDEX "yaf_BannedEmail_pkey" ON public."yaf_BannedEmail" USING btree ("ID")
+yaf_BannedIP | uc_yaf_bannedip_boardid_mask | CREATE UNIQUE INDEX uc_yaf_bannedip_boardid_mask ON public."yaf_BannedIP" USING btree ("BoardID", "Mask")
+yaf_BannedIP | yaf_BannedIP_pkey | CREATE UNIQUE INDEX "yaf_BannedIP_pkey" ON public."yaf_BannedIP" USING btree ("ID")
+yaf_BannedName | uc_yaf_bannedname_boardid_mask | CREATE UNIQUE INDEX uc_yaf_bannedname_boardid_mask ON public."yaf_BannedName" USING btree ("BoardID", "Mask")
+yaf_BannedName | yaf_BannedName_pkey | CREATE UNIQUE INDEX "yaf_BannedName_pkey" ON public."yaf_BannedName" USING btree ("ID")
+yaf_BannedUserAgent | yaf_BannedUserAgent_pkey | CREATE UNIQUE INDEX "yaf_BannedUserAgent_pkey" ON public."yaf_BannedUserAgent" USING btree ("ID")
+yaf_Board | yaf_Board_pkey | CREATE UNIQUE INDEX "yaf_Board_pkey" ON public."yaf_Board" USING btree ("BoardID")
+yaf_Bookmark | idx_bookmark_messageid | CREATE INDEX idx_bookmark_messageid ON public."yaf_Bookmark" USING btree ("MessageID")
+yaf_Bookmark | uc_yaf_bookmark_userid_messageid | CREATE UNIQUE INDEX uc_yaf_bookmark_userid_messageid ON public."yaf_Bookmark" USING btree ("UserID", "MessageID")
+yaf_Bookmark | yaf_Bookmark_pkey | CREATE UNIQUE INDEX "yaf_Bookmark_pkey" ON public."yaf_Bookmark" USING btree ("BookmarkID")
+yaf_Buddy | idx_buddy_fromuserid | CREATE INDEX idx_buddy_fromuserid ON public."yaf_Buddy" USING btree ("FromUserID")
+yaf_Buddy | idx_buddy_touserid | CREATE INDEX idx_buddy_touserid ON public."yaf_Buddy" USING btree ("ToUserID")
+yaf_Buddy | uc_yaf_buddy_fromuserid_touserid | CREATE UNIQUE INDEX uc_yaf_buddy_fromuserid_touserid ON public."yaf_Buddy" USING btree ("FromUserID", "ToUserID")
+yaf_Buddy | yaf_Buddy_pkey | CREATE UNIQUE INDEX "yaf_Buddy_pkey" ON public."yaf_Buddy" USING btree ("ID")
+yaf_CannedReply | idx_cannedreply_boardid | CREATE INDEX idx_cannedreply_boardid ON public."yaf_CannedReply" USING btree ("BoardID")
+yaf_CannedReply | yaf_CannedReply_pkey | CREATE UNIQUE INDEX "yaf_CannedReply_pkey" ON public."yaf_CannedReply" USING btree ("CannedReplyID")
+yaf_Category | idx_category_boardid | CREATE INDEX idx_category_boardid ON public."yaf_Category" USING btree ("BoardID")
+yaf_Category | idx_category_name | CREATE INDEX idx_category_name ON public."yaf_Category" USING btree ("Name")
+yaf_Category | uc_yaf_category_boardid_name | CREATE UNIQUE INDEX uc_yaf_category_boardid_name ON public."yaf_Category" USING btree ("BoardID", "Name")
+yaf_Category | yaf_Category_pkey | CREATE UNIQUE INDEX "yaf_Category_pkey" ON public."yaf_Category" USING btree ("CategoryID")
+yaf_CheckEmail | idx_checkemail_hash | CREATE INDEX idx_checkemail_hash ON public."yaf_CheckEmail" USING btree ("Hash")
+yaf_CheckEmail | uc_yaf_checkemail_hash | CREATE UNIQUE INDEX uc_yaf_checkemail_hash ON public."yaf_CheckEmail" USING btree ("Hash")
+yaf_CheckEmail | yaf_CheckEmail_pkey | CREATE UNIQUE INDEX "yaf_CheckEmail_pkey" ON public."yaf_CheckEmail" USING btree ("CheckEmailID")
+yaf_Choice | yaf_Choice_pkey | CREATE UNIQUE INDEX "yaf_Choice_pkey" ON public."yaf_Choice" USING btree ("ChoiceID")
+yaf_DeviceSubscription | idx_devicesubscription_boardid | CREATE INDEX idx_devicesubscription_boardid ON public."yaf_DeviceSubscription" USING btree ("BoardID")
+yaf_DeviceSubscription | idx_devicesubscription_userid | CREATE INDEX idx_devicesubscription_userid ON public."yaf_DeviceSubscription" USING btree ("UserID")
+yaf_DeviceSubscription | yaf_devicesubscription_pkey | CREATE UNIQUE INDEX yaf_devicesubscription_pkey ON public."yaf_DeviceSubscription" USING btree ("UserID", "Device")
+yaf_Draft | idx_draft_userid | CREATE INDEX idx_draft_userid ON public."yaf_Draft" USING btree ("UserID")
+yaf_Draft | yaf_Draft_pkey | CREATE UNIQUE INDEX "yaf_Draft_pkey" ON public."yaf_Draft" USING btree ("DraftID")
+yaf_EventAttendee | idx_eventattendee_userid | CREATE INDEX idx_eventattendee_userid ON public."yaf_EventAttendee" USING btree ("UserID")
+yaf_EventAttendee | uc_yaf_eventattendee_topiceventid_userid | CREATE UNIQUE INDEX uc_yaf_eventattendee_topiceventid_userid ON public."yaf_EventAttendee" USING btree ("TopicEventID", "UserID")
+yaf_EventAttendee | yaf_EventAttendee_pkey | CREATE UNIQUE INDEX "yaf_EventAttendee_pkey" ON public."yaf_EventAttendee" USING btree ("EventAttendeeID")
+yaf_EventLog | idx_eventlog_traceid | CREATE INDEX idx_eventlog_traceid ON public."yaf_EventLog" USING btree ("TraceId")
+yaf_EventLog | yaf_EventLog_pkey | CREATE UNIQUE INDEX "yaf_EventLog_pkey" ON public."yaf_EventLog" USING btree ("EventLogID")
+yaf_Forum | idx_forum_categoryid | CREATE INDEX idx_forum_categoryid ON public."yaf_Forum" USING btree ("CategoryID")
+yaf_Forum | idx_forum_flags | CREATE INDEX idx_forum_flags ON public."yaf_Forum" USING btree ("Flags")
+yaf_Forum | idx_forum_parentid | CREATE INDEX idx_forum_parentid ON public."yaf_Forum" USING btree ("ParentID")
+yaf_Forum | uc_yaf_forum_categoryid_name | CREATE UNIQUE INDEX uc_yaf_forum_categoryid_name ON public."yaf_Forum" USING btree ("CategoryID", "Name")
+yaf_Forum | yaf_Forum_pkey | CREATE UNIQUE INDEX "yaf_Forum_pkey" ON public."yaf_Forum" USING btree ("ForumID")
+yaf_ForumAccess | idx_forumaccess_forumid | CREATE INDEX idx_forumaccess_forumid ON public."yaf_ForumAccess" USING btree ("ForumID")
+yaf_ForumAccess | yaf_forumaccess_pkey | CREATE UNIQUE INDEX yaf_forumaccess_pkey ON public."yaf_ForumAccess" USING btree ("GroupID", "ForumID")
+yaf_ForumReadTracking | yaf_forumreadtracking_pkey | CREATE UNIQUE INDEX yaf_forumreadtracking_pkey ON public."yaf_ForumReadTracking" USING btree ("UserID", "ForumID")
+yaf_Group | idx_group_sortorder | CREATE INDEX idx_group_sortorder ON public."yaf_Group" USING btree ("SortOrder")
+yaf_Group | idx_group_style | CREATE INDEX idx_group_style ON public."yaf_Group" USING btree ("Style")
+yaf_Group | uc_yaf_group_boardid_name | CREATE UNIQUE INDEX uc_yaf_group_boardid_name ON public."yaf_Group" USING btree ("BoardID", "Name")
+yaf_Group | yaf_Group_pkey | CREATE UNIQUE INDEX "yaf_Group_pkey" ON public."yaf_Group" USING btree ("GroupID")
+yaf_GroupMedal | yaf_groupmedal_pkey | CREATE UNIQUE INDEX yaf_groupmedal_pkey ON public."yaf_GroupMedal" USING btree ("MedalID", "GroupID")
+yaf_IgnoreUser | yaf_ignoreuser_pkey | CREATE UNIQUE INDEX yaf_ignoreuser_pkey ON public."yaf_IgnoreUser" USING btree ("UserID", "IgnoredUserID")
+yaf_MailQueue | idx_mailqueue_nextattempt | CREATE INDEX idx_mailqueue_nextattempt ON public."yaf_MailQueue" USING btree ("NextAttempt")
+yaf_MailQueue | idx_mailqueue_status | CREATE INDEX idx_mailqueue_status ON public."yaf_MailQueue" USING btree ("Status")
+yaf_MailQueue | yaf_MailQueue_pkey | CREATE UNIQUE INDEX "yaf_MailQueue_pkey" ON public."yaf_MailQueue" USING btree ("MailQueueID")
+yaf_Medal | yaf_Medal_pkey | CREATE UNIQUE INDEX "yaf_Medal_pkey" ON public."yaf_Medal" USING btree ("MedalID")
+yaf_Message | idx_message_flags | CREATE INDEX idx_message_flags ON public."yaf_Message" USING btree ("Flags")
+yaf_Message | idx_message_topicid | CREATE INDEX idx_message_topicid ON public."yaf_Message" USING btree ("TopicID")
+yaf_Message | idx_message_userid | CREATE INDEX idx_message_userid ON public."yaf_Message" USING btree ("UserID")
+yaf_Message | yaf_Message_pkey | CREATE UNIQUE INDEX "yaf_Message_pkey" ON public."yaf_Message" USING btree ("MessageID")
+yaf_MessageHistory | yaf_messagehistory_pkey | CREATE UNIQUE INDEX yaf_messagehistory_pkey ON public."yaf_MessageHistory" USING btree ("MessageID", "Edited")
+yaf_MessageReported | yaf_MessageReported_pkey | CREATE UNIQUE INDEX "yaf_MessageReported_pkey" ON public."yaf_MessageReported" USING btree ("MessageID")
+yaf_MessageReportedAudit | yaf_MessageReportedAudit_pkey | CREATE UNIQUE INDEX "yaf_MessageReportedAudit_pkey" ON public."yaf_MessageReportedAudit" USING btree ("LogID")
+yaf_Migration | yaf_Migration_pkey | CREATE UNIQUE INDEX "yaf_Migration_pkey" ON public."yaf_Migration" USING btree ("Id")
+yaf_ModerationAction | idx_moderationaction_boardid | CREATE INDEX idx_moderationaction_boardid ON public."yaf_ModerationAction" USING btree ("BoardID")
+yaf_ModerationAction | idx_moderationaction_userid | CREATE INDEX idx_moderationaction_userid ON public."yaf_ModerationAction" USING btree ("UserID")
+yaf_ModerationAction | yaf_ModerationAction_pkey | CREATE UNIQUE INDEX "yaf_ModerationAction_pkey" ON public."yaf_ModerationAction" USING btree ("ModerationActionID")
+yaf_Poll | yaf_Poll_pkey | CREATE UNIQUE INDEX "yaf_Poll_pkey" ON public."yaf_Poll" USING btree ("PollID")
+yaf_PollVote | idx_pollvote_pollid | CREATE INDEX idx_pollvote_pollid ON public."yaf_PollVote" USING btree ("PollID")
+yaf_PollVote | idx_pollvote_userid | CREATE INDEX idx_pollvote_userid ON public."yaf_PollVote" USING btree ("UserID")
+yaf_PollVote | yaf_PollVote_pkey | CREATE UNIQUE INDEX "yaf_PollVote_pkey" ON public."yaf_PollVote" USING btree ("PollVoteID")
+yaf_PrivateMessage | idx_privatemessage_fromuserid | CREATE INDEX idx_privatemessage_fromuserid ON public."yaf_PrivateMessage" USING btree ("FromUserId")
+yaf_PrivateMessage | idx_privatemessage_touserid | CREATE INDEX idx_privatemessage_touserid ON public."yaf_PrivateMessage" USING btree ("ToUserId")
+yaf_PrivateMessage | yaf_PrivateMessage_pkey | CREATE UNIQUE INDEX "yaf_PrivateMessage_pkey" ON public."yaf_PrivateMessage" USING btree ("PMessageID")
+yaf_ProfileCustom | yaf_profilecustom_pkey | CREATE UNIQUE INDEX yaf_profilecustom_pkey ON public."yaf_ProfileCustom" USING btree ("ProfileDefinitionID", "UserID")
+yaf_ProfileDefinition | uc_yaf_profiledefinition_id | CREATE UNIQUE INDEX uc_yaf_profiledefinition_id ON public."yaf_ProfileDefinition" USING btree ("ProfileDefinitionID")
+yaf_Rank | uc_yaf_rank_boardid_name | CREATE UNIQUE INDEX uc_yaf_rank_boardid_name ON public."yaf_Rank" USING btree ("BoardID", "Name")
+yaf_Rank | yaf_Rank_pkey | CREATE UNIQUE INDEX "yaf_Rank_pkey" ON public."yaf_Rank" USING btree ("RankID")
+yaf_Registry | idx_registry_boardid | CREATE INDEX idx_registry_boardid ON public."yaf_Registry" USING btree ("BoardID")
+yaf_Registry | idx_registry_name | CREATE INDEX idx_registry_name ON public."yaf_Registry" USING btree ("Name")
+yaf_Registry | yaf_Registry_pkey | CREATE UNIQUE INDEX "yaf_Registry_pkey" ON public."yaf_Registry" USING btree ("RegistryID")
+yaf_Replace_Words | yaf_Replace_Words_pkey | CREATE UNIQUE INDEX "yaf_Replace_Words_pkey" ON public."yaf_Replace_Words" USING btree ("ID")
+yaf_ReputationVote | yaf_reputationvote_pkey | CREATE UNIQUE INDEX yaf_reputationvote_pkey ON public."yaf_ReputationVote" USING btree ("ReputationFromUserID", "ReputationToUserID")
+yaf_ScheduledTopic | idx_scheduledtopic_publishat | CREATE INDEX idx_scheduledtopic_publishat ON public."yaf_ScheduledTopic" USING btree ("PublishAt")
+yaf_ScheduledTopic | idx_scheduledtopic_userid | CREATE INDEX idx_scheduledtopic_userid ON public."yaf_ScheduledTopic" USING btree ("UserID")
+yaf_ScheduledTopic | yaf_ScheduledTopic_pkey | CREATE UNIQUE INDEX "yaf_ScheduledTopic_pkey" ON public."yaf_ScheduledTopic" USING btree ("ScheduledTopicID")
+yaf_SettingsChange | idx_settingschange_settingsversionid | CREATE INDEX idx_settingschange_settingsversionid ON public."yaf_SettingsChange" USING btree ("SettingsVersionID")
+yaf_SettingsChange | yaf_SettingsChange_pkey | CREATE UNIQUE INDEX "yaf_SettingsChange_pkey" ON public."yaf_SettingsChange" USING btree ("SettingsChangeID")
+yaf_SettingsVersion | idx_settingsversion_boardid | CREATE INDEX idx_settingsversion_boardid ON public."yaf_SettingsVersion" USING btree ("BoardID")
+yaf_SettingsVersion | yaf_SettingsVersion_pkey | CREATE UNIQUE INDEX "yaf_SettingsVersion_pkey" ON public."yaf_SettingsVersion" USING btree ("SettingsVersionID")
+yaf_Spam_Words | yaf_Spam_Words_pkey | CREATE UNIQUE INDEX "yaf_Spam_Words_pkey" ON public."yaf_Spam_Words" USING btree ("ID")
+yaf_Tag | yaf_Tag_pkey | CREATE UNIQUE INDEX "yaf_Tag_pkey" ON public."yaf_Tag" USING btree ("TagID")
+yaf_Thanks | idx_thanks_messageid | CREATE INDEX idx_thanks_messageid ON public."yaf_Thanks" USING btree ("MessageID")
+yaf_Thanks | idx_thanks_thanksfromuserid | CREATE INDEX idx_thanks_thanksfromuserid ON public."yaf_Thanks" USING btree ("ThanksFromUserID")
+yaf_Thanks | idx_thanks_thankstouserid | CREATE INDEX idx_thanks_thankstouserid ON public."yaf_Thanks" USING btree ("ThanksToUserID")
+yaf_Thanks | yaf_Thanks_pkey | CREATE UNIQUE INDEX "yaf_Thanks_pkey" ON public."yaf_Thanks" USING btree ("ThanksID")
+yaf_Topic | idx_topic_flags | CREATE INDEX idx_topic_flags ON public."yaf_Topic" USING btree ("Flags")
+yaf_Topic | idx_topic_lastposted | CREATE INDEX idx_topic_lastposted ON public."yaf_Topic" USING btree ("LastPosted")
+yaf_Topic | idx_topic_userid | CREATE INDEX idx_topic_userid ON public."yaf_Topic" USING btree ("UserID")
+yaf_Topic | yaf_Topic_pkey | CREATE UNIQUE INDEX "yaf_Topic_pkey" ON public."yaf_Topic" USING btree ("TopicID")
+yaf_TopicEvent | idx_topicevent_startdate | CREATE INDEX idx_topicevent_startdate ON public."yaf_TopicEvent" USING btree ("StartDate")
+yaf_TopicEvent | uidx_topicevent_topicid | CREATE UNIQUE INDEX uidx_topicevent_topicid ON public."yaf_TopicEvent" USING btree ("TopicID")
+yaf_TopicEvent | yaf_TopicEvent_pkey | CREATE UNIQUE INDEX "yaf_TopicEvent_pkey" ON public."yaf_TopicEvent" USING btree ("TopicEventID")
+yaf_TopicReadTracking | yaf_topicreadtracking_pkey | CREATE UNIQUE INDEX yaf_topicreadtracking_pkey ON public."yaf_TopicReadTracking" USING btree ("UserID", "TopicID")
+yaf_TopicTag | idx_topictag_topicid | CREATE INDEX idx_topictag_topicid ON public."yaf_TopicTag" USING btree ("TopicID")
+yaf_TopicTag | yaf_topictag_pkey | CREATE UNIQUE INDEX yaf_topictag_pkey ON public."yaf_TopicTag" USING btree ("TagID", "TopicID")
+yaf_User | idx_user_boardid | CREATE INDEX idx_user_boardid ON public."yaf_User" USING btree ("BoardID")
+yaf_User | idx_user_displayname | CREATE INDEX idx_user_displayname ON public."yaf_User" USING btree ("DisplayName")
+yaf_User | idx_user_joined | CREATE INDEX idx_user_joined ON public."yaf_User" USING btree ("Joined")
+yaf_User | idx_user_name | CREATE INDEX idx_user_name ON public."yaf_User" USING btree ("Name")
+yaf_User | idx_user_provideruserkey | CREATE INDEX idx_user_provideruserkey ON public."yaf_User" USING btree ("ProviderUserKey")
+yaf_User | idx_user_userstyle | CREATE INDEX idx_user_userstyle ON public."yaf_User" USING btree ("UserStyle")
+yaf_User | uc_yaf_user_boardid_name | CREATE UNIQUE INDEX uc_yaf_user_boardid_name ON public."yaf_User" USING btree ("BoardID", "Name")
+yaf_User | yaf_User_pkey | CREATE UNIQUE INDEX "yaf_User_pkey" ON public."yaf_User" USING btree ("UserID")
+yaf_UserAchievement | idx_userachievement_userid | CREATE INDEX idx_userachievement_userid ON public."yaf_UserAchievement" USING btree ("UserID")
+yaf_UserAchievement | yaf_userachievement_pkey | CREATE UNIQUE INDEX yaf_userachievement_pkey ON public."yaf_UserAchievement" USING btree ("AchievementID", "UserID")
+yaf_UserAlbum | yaf_UserAlbum_pkey | CREATE UNIQUE INDEX "yaf_UserAlbum_pkey" ON public."yaf_UserAlbum" USING btree ("AlbumID")
+yaf_UserAlbumImage | yaf_UserAlbumImage_pkey | CREATE UNIQUE INDEX "yaf_UserAlbumImage_pkey" ON public."yaf_UserAlbumImage" USING btree ("ImageID")
+yaf_UserForum | yaf_userforum_pkey | CREATE UNIQUE INDEX yaf_userforum_pkey ON public."yaf_UserForum" USING btree ("UserID", "ForumID")
+yaf_UserGroup | yaf_usergroup_pkey | CREATE UNIQUE INDEX yaf_usergroup_pkey ON public."yaf_UserGroup" USING btree ("UserID", "GroupID")
+yaf_UserMedal | yaf_usermedal_pkey | CREATE UNIQUE INDEX yaf_usermedal_pkey ON public."yaf_UserMedal" USING btree ("MedalID", "UserID")
+yaf_UserNote | idx_usernote_userid | CREATE INDEX idx_usernote_userid ON public."yaf_UserNote" USING btree ("UserID")
+yaf_UserNote | yaf_UserNote_pkey | CREATE UNIQUE INDEX "yaf_UserNote_pkey" ON public."yaf_UserNote" USING btree ("UserNoteID")
+yaf_UserWarning | idx_userwarning_messageid | CREATE INDEX idx_userwarning_messageid ON public."yaf_UserWarning" USING btree ("MessageID")
+yaf_UserWarning | idx_userwarning_userid | CREATE INDEX idx_userwarning_userid ON public."yaf_UserWarning" USING btree ("UserID")
+yaf_UserWarning | yaf_UserWarning_pkey | CREATE UNIQUE INDEX "yaf_UserWarning_pkey" ON public."yaf_UserWarning" USING btree ("UserWarningID")
+yaf_WatchForum | uc_yaf_watchforum_forumid_userid | CREATE UNIQUE INDEX uc_yaf_watchforum_forumid_userid ON public."yaf_WatchForum" USING btree ("ForumID", "UserID")
+yaf_WatchForum | yaf_WatchForum_pkey | CREATE UNIQUE INDEX "yaf_WatchForum_pkey" ON public."yaf_WatchForum" USING btree ("WatchForumID")
+yaf_WatchTopic | uc_yaf_watchtopic_topicid_userid | CREATE UNIQUE INDEX uc_yaf_watchtopic_topicid_userid ON public."yaf_WatchTopic" USING btree ("TopicID", "UserID")
+yaf_WatchTopic | yaf_WatchTopic_pkey | CREATE UNIQUE INDEX "yaf_WatchTopic_pkey" ON public."yaf_WatchTopic" USING btree ("WatchTopicID")
+
+# views: name, column, type
+yaf_vaccess | UserID | integer
+yaf_vaccess | ForumID | integer
+yaf_vaccess | IsAdmin | integer
+yaf_vaccess | IsGuest | integer
+yaf_vaccess | IsForumModerator | integer
+yaf_vaccess | IsModerator | bigint
+yaf_vaccess | ReadAccess | integer
+yaf_vaccess | PostAccess | integer
+yaf_vaccess | ReplyAccess | integer
+yaf_vaccess | PriorityAccess | integer
+yaf_vaccess | PollAccess | integer
+yaf_vaccess | VoteAccess | integer
+yaf_vaccess | ModeratorAccess | integer
+yaf_vaccess | EditAccess | integer
+yaf_vaccess | DeleteAccess | integer
+yaf_vaccess_group | BoardID | integer
+yaf_vaccess_group | UserID | integer
+yaf_vaccess_group | ForumID | integer
+yaf_vaccess_group | AccessMaskID | integer
+yaf_vaccess_group | GroupID | integer
+yaf_vaccess_group | ReadAccess | integer
+yaf_vaccess_group | PostAccess | integer
+yaf_vaccess_group | ReplyAccess | integer
+yaf_vaccess_group | PriorityAccess | integer
+yaf_vaccess_group | PollAccess | integer
+yaf_vaccess_group | VoteAccess | integer
+yaf_vaccess_group | ModeratorAccess | integer
+yaf_vaccess_group | EditAccess | integer
+yaf_vaccess_group | DeleteAccess | integer
+yaf_vaccess_group | AdminGroup | integer
+yaf_vaccess_null | UserID | integer
+yaf_vaccess_null | ForumID | integer
+yaf_vaccess_null | ReadAccess | integer
+yaf_vaccess_null | PostAccess | integer
+yaf_vaccess_null | ReplyAccess | integer
+yaf_vaccess_null | PriorityAccess | integer
+yaf_vaccess_null | PollAccess | integer
+yaf_vaccess_null | VoteAccess | integer
+yaf_vaccess_null | ModeratorAccess | integer
+yaf_vaccess_null | EditAccess | integer
+yaf_vaccess_null | DeleteAccess | integer
+yaf_vaccess_null | AdminGroup | integer
+yaf_vaccess_user | UserID | integer
+yaf_vaccess_user | ForumID | integer
+yaf_vaccess_user | AccessMaskID | integer
+yaf_vaccess_user | ReadAccess | integer
+yaf_vaccess_user | PostAccess | integer
+yaf_vaccess_user | ReplyAccess | integer
+yaf_vaccess_user | PriorityAccess | integer
+yaf_vaccess_user | PollAccess | integer
+yaf_vaccess_user | VoteAccess | integer
+yaf_vaccess_user | ModeratorAccess | integer
+yaf_vaccess_user | EditAccess | integer
+yaf_vaccess_user | DeleteAccess | integer
+yaf_vaccessfull | UserID | integer
+yaf_vaccessfull | ForumID | integer
+yaf_vaccessfull | ReadAccess | integer
+yaf_vaccessfull | PostAccess | integer
+yaf_vaccessfull | ReplyAccess | integer
+yaf_vaccessfull | PriorityAccess | integer
+yaf_vaccessfull | PollAccess | integer
+yaf_vaccessfull | VoteAccess | integer
+yaf_vaccessfull | ModeratorAccess | integer
+yaf_vaccessfull | EditAccess | integer
+yaf_vaccessfull | DeleteAccess | integer
+yaf_vaccessfull | AdminGroup | integer
