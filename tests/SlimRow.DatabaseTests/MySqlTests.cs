@@ -255,6 +255,20 @@ public class MySqlTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
+    /// A parameter that is NULL has no collation, so it can be compared with every column.
+    /// </summary>
+    [Test]
+    public void Null_And_Collations()
+    {
+        this.Db.Execute("CREATE TEMPORARY TABLE Collations (A VARCHAR(50) COLLATE utf8mb4_bin, B VARCHAR(50) CHARACTER SET utf8mb3)");
+        this.Db.Execute("INSERT INTO Collations VALUES (@text, @nothing)", new { text = "a", nothing = (string?)null });
+
+        Assert.That(
+            this.Db.Scalar<int>("SELECT COUNT(*) FROM Collations WHERE COALESCE(@nothing, A) = A AND COALESCE(B, @nothing) IS NULL", new { nothing = (string?)null }),
+            Is.EqualTo(1));
+    }
+
+    /// <summary>
     /// The driver only runs a command with the transaction that is open. The one of the driver has to be given to Wrap.
     /// </summary>
     [Test]

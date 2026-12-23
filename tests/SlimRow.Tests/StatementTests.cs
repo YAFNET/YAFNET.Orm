@@ -18,22 +18,17 @@ public class StatementTests
 {
     private const string InsertForum = "INSERT INTO [dbo].[yaf_Forum] ([ParentID], [Name]) VALUES (@p0, @p1)";
 
-    /// <summary>
-    /// MySQL has no parameter for the NULL.
-    /// </summary>
-    private const string InsertForumWithNull = "INSERT INTO [dbo].[yaf_Forum] ([ParentID], [Name]) VALUES (NULL, @p0)";
-
     [Test]
     public void Insert()
     {
         var forum = new Forum { ID = 99, Name = "a" };
 
-        Check.Sql(d => new StatementBuilder(d).Insert(forum).Text, InsertForum, mySql: InsertForumWithNull);
+        Check.Sql(d => new StatementBuilder(d).Insert(forum).Text, InsertForum);
         Check.Sql(
             d => new StatementBuilder(d).Insert(forum, true).Text,
             string.Empty,
             sqlServer: InsertForum + "; SELECT CAST(SCOPE_IDENTITY() AS BIGINT)",
-            mySql: InsertForumWithNull + "; SELECT LAST_INSERT_ID()",
+            mySql: InsertForum + "; SELECT LAST_INSERT_ID()",
             postgreSql: InsertForum + " RETURNING [ForumID]",
             sqlite: InsertForum + "; SELECT LAST_INSERT_ROWID()");
 
@@ -71,8 +66,7 @@ public class StatementTests
     {
         Check.Sql(
             d => new StatementBuilder(d).BulkInsert([new Forum { Name = "a" }, new Forum { Name = "b" }]).Single().Text,
-            InsertForum + ", (@p2, @p3)",
-            mySql: InsertForumWithNull + ", (NULL, @p1)");
+            InsertForum + ", (@p2, @p3)");
     }
 
     [TestCaseSource(typeof(Check), nameof(Check.Dialects))]
@@ -118,8 +112,7 @@ public class StatementTests
             "DELETE FROM [dbo].[yaf_UserForum] WHERE [UserID] = @p0 AND [ForumID] = @p1");
         Check.Sql(
             d => new StatementBuilder(d).Update(new Forum { ID = 5, Name = "a" })!.Text,
-            "UPDATE [dbo].[yaf_Forum] SET [ParentID] = @p0, [Name] = @p1 WHERE [ForumID] = @p2",
-            mySql: "UPDATE [dbo].[yaf_Forum] SET [ParentID] = NULL, [Name] = @p0 WHERE [ForumID] = @p1");
+            "UPDATE [dbo].[yaf_Forum] SET [ParentID] = @p0, [Name] = @p1 WHERE [ForumID] = @p2");
 
         Assert.That(Check.Values(new StatementBuilder(Check.Sqlite).Update(entity)!), Is.EqualTo(new object[] { 3, 1, 2 }));
     }
@@ -140,8 +133,7 @@ public class StatementTests
     {
         Check.Sql(
             d => new StatementBuilder(d).Update(new Forum { Name = "a" }, x => x.Name == "b")!.Text,
-            "UPDATE [dbo].[yaf_Forum] SET [ParentID] = @p0, [Name] = @p1 WHERE [yaf_Forum].[Name] = @p2",
-            mySql: "UPDATE [dbo].[yaf_Forum] SET [ParentID] = NULL, [Name] = @p0 WHERE [yaf_Forum].[Name] = @p1");
+            "UPDATE [dbo].[yaf_Forum] SET [ParentID] = @p0, [Name] = @p1 WHERE [yaf_Forum].[Name] = @p2");
     }
 
     [Test]
@@ -151,8 +143,7 @@ public class StatementTests
 
         Check.Sql(
             d => new StatementBuilder(d).UpdateOnly(() => new User { Flags = 0, RankID = nothing, IsActive = false, Level = Level.Member }, x => x.ID == 5).Text,
-            "UPDATE [dbo].[yaf_User] SET [Flags] = @p0, [RankID] = @p1, [IsActive] = @p2, [Level] = @p3 WHERE [yaf_User].[UserID] = @p4",
-            mySql: "UPDATE [dbo].[yaf_User] SET [Flags] = @p0, [RankID] = NULL, [IsActive] = @p1, [Level] = @p2 WHERE [yaf_User].[UserID] = @p3");
+            "UPDATE [dbo].[yaf_User] SET [Flags] = @p0, [RankID] = @p1, [IsActive] = @p2, [Level] = @p3 WHERE [yaf_User].[UserID] = @p4");
         Check.Sql(
             d => new StatementBuilder(d).UpdateOnly<User>(() => new User { Name = "a" }, null).Text,
             "UPDATE [dbo].[yaf_User] SET [Name] = @p0");

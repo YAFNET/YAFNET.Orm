@@ -136,12 +136,6 @@ internal sealed class SqlWriter
 
         var value = this.Dialect.ToParameterValue(fragment.Value);
 
-        if (value == null && !this.Dialect.AllowsNullParameters)
-        {
-            this.text.Append("NULL");
-            return;
-        }
-
         if (this.SharedParameters != null && !fragment.IsListItem)
         {
             var shared = this.SharedParameters.Find(other => other.Type == fragment.Type && Equals(other.Value, value));

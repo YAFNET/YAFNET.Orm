@@ -37,11 +37,6 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     /// <inheritdoc />
     public override string UtcNow => "UTC_TIMESTAMP()";
 
-    /// <summary>
-    /// Gets a value indicating whether a parameter can be NULL. NULL is written into the SQL.
-    /// </summary>
-    protected override bool AllowsNullParameters => false;
-
     /// <inheritdoc />
     protected override bool AllowsLimitInList => false;
 

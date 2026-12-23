@@ -85,11 +85,6 @@ public abstract class Dialect
     protected internal virtual int PreferredParameters => this.MaxParameters;
 
     /// <summary>
-    /// Gets a value indicating whether a parameter can be NULL. If not, NULL is a part of the SQL.
-    /// </summary>
-    protected internal virtual bool AllowsNullParameters => true;
-
-    /// <summary>
     /// Gets a statement that fails if a transaction can't be committed any more, or null if a COMMIT fails in this case. It runs before the
     /// COMMIT if a command of the transaction has failed.
     /// </summary>
