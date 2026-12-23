@@ -25,6 +25,7 @@
     <Compile Include="../SlimRow.Tests/RowTests.cs" Link="Shared/RowTests.cs" />
     <Compile Include="../SlimRow.Tests/SampleData.cs" Link="Shared/SampleData.cs" />
     <Compile Include="../SlimRow.Tests/SchemaChangeTests.cs" Link="Shared/SchemaChangeTests.cs" />
+    <Compile Include="../SlimRow.Tests/SchemaDiffTests.cs" Link="Shared/SchemaDiffTests.cs" />
     <Compile Include="../SlimRow.Tests/SchemaModels.cs" Link="Shared/SchemaModels.cs" />
     <Compile Include="../SlimRow.Tests/SchemaNameTests.cs" Link="Shared/SchemaNameTests.cs" />
     <Compile Include="../SlimRow.Tests/SchemaTest.cs" Link="Shared/SchemaTest.cs" />
