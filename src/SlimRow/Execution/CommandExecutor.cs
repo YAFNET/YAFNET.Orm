@@ -74,18 +74,41 @@ internal sealed class CommandExecutor
     /// </summary>
     public ValueTask<int> ExecuteAsync(SqlStatement statement, Action<DbCommand>? prepare = null)
     {
-        return this.RunAsync(
-            statement,
-            prepare,
-            async command =>
-            {
-                var count = this.isAsync
-                    ? await command.ExecuteNonQueryAsync(this.token).ConfigureAwait(false)
-                    : command.ExecuteNonQuery();
+        return this.RunAsync(statement, prepare, this.CountRowsAsync);
+    }
 
-                // the drivers have -1 for a statement that changes no rows
-                return Math.Max(0, count);
-            });
+    /// <summary>
+    /// Runs several statements and gets the number of rows. Statements with the same text share a command if possible.
+    /// </summary>
+    /// <param name="first">The first statement.</param>
+    /// <param name="others">The other statements, it stands on the second one.</param>
+    public async ValueTask<int> ExecuteAllAsync(SqlStatement first, IEnumerator<SqlStatement> others)
+    {
+        var count = 0;
+        var command = this.connection.CreateCommand(first);
+
+        try
+        {
+            count += await this.RunAsync(command, this.CountRowsAsync).ConfigureAwait(false);
+
+            do
+            {
+                if (!this.connection.TryReuse(command, others.Current))
+                {
+                    await AsyncAdoNet.DisposeAsync(command, this.isAsync).ConfigureAwait(false);
+                    command = this.connection.CreateCommand(others.Current);
+                }
+
+                count += await this.RunAsync(command, this.CountRowsAsync).ConfigureAwait(false);
+            }
+            while (others.MoveNext());
+
+            return count;
+        }
+        finally
+        {
+            await AsyncAdoNet.DisposeAsync(command, this.isAsync).ConfigureAwait(false);
+        }
     }
 
     /// <summary>
@@ -190,6 +213,16 @@ internal sealed class CommandExecutor
             });
     }
 
+    private async ValueTask<int> CountRowsAsync(DbCommand command)
+    {
+        var count = this.isAsync
+            ? await command.ExecuteNonQueryAsync(this.token).ConfigureAwait(false)
+            : command.ExecuteNonQuery();
+
+        // the drivers have -1 for a statement that changes no rows
+        return Math.Max(0, count);
+    }
+
     private async ValueTask<T> RunAsync<T>(SqlStatement statement, Action<DbCommand>? prepare, Func<DbCommand, ValueTask<T>> run)
     {
         this.token.ThrowIfCancellationRequested();
@@ -198,35 +231,42 @@ internal sealed class CommandExecutor
         try
         {
             prepare?.Invoke(command);
-            this.connection.OnBeforeExecute(command);
 
-            using var activity = CommandActivity.Start(this.Dialect, command);
-
-            try
-            {
-                return this.isAsync
-                    ? await this.Dialect.RunAsync(command, run, this.token).ConfigureAwait(false)
-                    : await run(command).ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                activity.SetError(exception);
-
-                if (this.connection.CurrentTransaction is DatabaseTransaction transaction)
-                {
-                    transaction.HasFailedCommand = true;
-                }
-
-                throw;
-            }
-            finally
-            {
-                this.connection.OnAfterExecute(command);
-            }
+            return await this.RunAsync(command, run).ConfigureAwait(false);
         }
         finally
         {
             await AsyncAdoNet.DisposeAsync(command, this.isAsync).ConfigureAwait(false);
+        }
+    }
+
+    private async ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run)
+    {
+        this.token.ThrowIfCancellationRequested();
+        this.connection.OnBeforeExecute(command);
+
+        using var activity = CommandActivity.Start(this.Dialect, command);
+
+        try
+        {
+            return this.isAsync
+                ? await this.Dialect.RunAsync(command, run, this.token).ConfigureAwait(false)
+                : await run(command).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            activity.SetError(exception);
+
+            if (this.connection.CurrentTransaction is DatabaseTransaction transaction)
+            {
+                transaction.HasFailedCommand = true;
+            }
+
+            throw;
+        }
+        finally
+        {
+            this.connection.OnAfterExecute(command);
         }
     }
 }

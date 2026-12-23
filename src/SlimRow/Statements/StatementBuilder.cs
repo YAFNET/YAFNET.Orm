@@ -182,6 +182,36 @@ public sealed class StatementBuilder(Dialect dialect)
         return this.Delete(EntityModel.For<T>(), string.Empty);
     }
 
+    /// <summary>
+    /// Builds an INSERT for each entity. All have the same text, so it is only written for the first one.
+    /// </summary>
+    internal IEnumerable<SqlStatement> InsertAll<T>(IEnumerable<T> entities)
+        where T : class
+    {
+        var columns = EntityModel.For<T>().InsertColumns;
+        SqlStatement? first = null;
+
+        foreach (var entity in entities)
+        {
+            if (first == null)
+            {
+                first = this.Insert(entity);
+                yield return first;
+                continue;
+            }
+
+            Guard.NotNull(entity, nameof(entity));
+            var values = new SqlParameterValue[columns.Count];
+
+            for (var i = 0; i < values.Length; i++)
+            {
+                values[i] = first.Parameters[i] with { Value = this.dialect.ToParameterValue(columns[i].GetValue(entity)) };
+            }
+
+            yield return new SqlStatement(first.Text, values);
+        }
+    }
+
     private static SqlFragment ToRow(EntityModel model, object entity)
     {
         SqlFragment[] values = [.. model.InsertColumns.Select(column => KeyCondition.ToParameter(column, column.GetValue(entity)))];

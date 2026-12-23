@@ -41,9 +41,7 @@ internal static class WriteOperations
     public static ValueTask<int> InsertAllAsync<T>(this CommandExecutor executor, IEnumerable<T> entities)
         where T : class
     {
-        var builder = new StatementBuilder(executor.Dialect);
-
-        return executor.ExecuteAllAsync(Guard.NotNull(entities, nameof(entities)).Select(entity => builder.Insert(entity)));
+        return executor.ExecuteAllAsync(new StatementBuilder(executor.Dialect).InsertAll(Guard.NotNull(entities, nameof(entities))));
     }
 
     public static ValueTask<int> BulkInsertAsync<T>(this CommandExecutor executor, IEnumerable<T> entities)
@@ -143,20 +141,7 @@ internal static class WriteOperations
         var first = remaining.Current;
 
         return remaining.MoveNext()
-            ? await executor.RunInTransactionAsync(ExecuteSeveralAsync).ConfigureAwait(false)
+            ? await executor.RunInTransactionAsync(() => executor.ExecuteAllAsync(first, remaining)).ConfigureAwait(false)
             : await executor.ExecuteAsync(first).ConfigureAwait(false);
-
-        async ValueTask<int> ExecuteSeveralAsync()
-        {
-            var count = await executor.ExecuteAsync(first).ConfigureAwait(false);
-
-            do
-            {
-                count += await executor.ExecuteAsync(remaining.Current).ConfigureAwait(false);
-            }
-            while (remaining.MoveNext());
-
-            return count;
-        }
     }
 }

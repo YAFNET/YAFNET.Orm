@@ -38,9 +38,14 @@ public class WritingTests(TestDriver driver) : DatabaseTest(driver)
         });
     }
 
-    [Test]
-    public async Task InsertAll_And_BulkInsert()
+    /// <summary>
+    /// Without a callback the statements with the same text share a command.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task InsertAll_And_BulkInsert(bool hasCallback)
     {
+        this.Db.BeforeExecute = hasCallback ? this.Db.BeforeExecute : null;
         var users = this.CreateUsers();
 
         var counts = new[]
@@ -86,9 +91,29 @@ public class WritingTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(() => this.Db.InsertAll(roles), Throws.Exception);
             Assert.That(async () => await this.Db.BulkInsertAsync(roles), Throws.Exception);
             Assert.That(async () => await this.Db.InsertAllAsync(roles), Throws.Exception);
+            this.Db.BeforeExecute = null;
+            Assert.That(() => this.Db.InsertAll(roles), Throws.Exception);
+            Assert.That(async () => await this.Db.InsertAllAsync(roles), Throws.Exception);
             Assert.That(this.Db.Count<Role>(), Is.Zero);
             Assert.That(this.Db.CurrentTransaction, Is.Null);
         });
+    }
+
+    /// <summary>
+    /// A callback can change a command, this must not have an effect on the next one.
+    /// </summary>
+    [Test]
+    public void InsertAll_With_A_Callback_Has_A_New_Command_For_Each_Row()
+    {
+        var timeouts = new List<int>();
+        this.Db.BeforeExecute = command => timeouts.Add(command.CommandTimeout);
+        this.Db.AfterExecute = command => command.CommandTimeout = 77;
+
+        this.Db.InsertAll([new Forum { Name = "a" }, new Forum { Name = "b", ParentID = 1 }, new Forum()]);
+        this.Db.AfterExecute = null;
+
+        Assert.That(timeouts, Has.Count.EqualTo(3).And.None.EqualTo(77));
+        Assert.That(this.Db.Column<string?>(this.Db.From<Forum>().OrderBy(x => x.ID).Select(x => x.Name)), Is.EqualTo(new[] { "a", "b", string.Empty }));
     }
 
     [Test]

@@ -235,12 +235,7 @@ public sealed class DatabaseConnection : DbConnection
         {
             command.CommandText = statement.Text;
 
-            foreach (var value in statement.Parameters)
-            {
-                var parameter = command.CreateParameter();
-                this.Dialect.SetParameter(parameter, value);
-                command.Parameters.Add(parameter);
-            }
+            this.AddParameters(command, statement);
 
             return command;
         }
@@ -250,6 +245,25 @@ public sealed class DatabaseConnection : DbConnection
 
             throw;
         }
+    }
+
+    /// <summary>
+    /// Uses a command again for a statement with the same text. The driver can keep what it knows about the text. It is not done with
+    /// callbacks: they can change a command or keep it.
+    /// </summary>
+    /// <returns>False if the statement needs a new command.</returns>
+    internal bool TryReuse(DbCommand command, SqlStatement statement)
+    {
+        if (command.CommandText != statement.Text
+            || this.BeforeExecute != null || this.AfterExecute != null || this.Source.BeforeExecute != null || this.Source.AfterExecute != null)
+        {
+            return false;
+        }
+
+        command.Parameters.Clear();
+        this.AddParameters(command, statement);
+
+        return true;
     }
 
     internal void OnBeforeExecute(DbCommand command)
@@ -326,6 +340,16 @@ public sealed class DatabaseConnection : DbConnection
         }
 
         base.Dispose(disposing);
+    }
+
+    private void AddParameters(DbCommand command, SqlStatement statement)
+    {
+        foreach (var value in statement.Parameters)
+        {
+            var parameter = command.CreateParameter();
+            this.Dialect.SetParameter(parameter, value);
+            command.Parameters.Add(parameter);
+        }
     }
 
     private async ValueTask ReleaseAsync(bool isAsync)
