@@ -3,9 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Data.Common;
 using System.Data.SqlTypes;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace SlimRow.SqlServer;
 
@@ -16,6 +20,8 @@ namespace SlimRow.SqlServer;
 public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(options)
 {
     private static readonly Regex LineContinuation = new(@"\\(\r\n|\n|\r)", RegexOptions.CultureInvariant);
+
+    private static readonly NumberListForm ManyNumbers = new("SELECT [number] FROM (VALUES (", "), (", ")) AS [numbers] ([number])");
 
     /// <inheritdoc />
     public override DatabaseKind Kind => DatabaseKind.SqlServer;
@@ -33,6 +39,12 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
 
     /// <inheritdoc />
     protected override int MaxInsertRows => 1000;
+
+    /// <summary>
+    /// Gets the number of parameters a statement should not exceed. The time per row of an INSERT is the shortest with 300 to 500, with 2000 it
+    /// is twice as long.
+    /// </summary>
+    protected override int PreferredParameters => 500;
 
     /// <inheritdoc />
     protected override bool AllowsOrderInSubquery => false;
@@ -80,6 +92,67 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
             null,
             take == null ? offset : SqlFragment.Of(offset, " FETCH NEXT ", SqlFragment.Parameter(take.Value), " ROWS ONLY"),
             true);
+    }
+
+    /// <summary>
+    /// Gets the form of an IN list with numbers. A plain list is a chain of conditions: it fails with some ten thousand numbers and needs
+    /// seconds before. A derived table has no limit.
+    /// </summary>
+    /// <param name="count">The number of integers.</param>
+    /// <returns>The form.</returns>
+    protected override NumberListForm GetNumberList(int count)
+    {
+        return count <= 1000 ? base.GetNumberList(count) : ManyNumbers;
+    }
+
+    /// <inheritdoc />
+    protected override DbConnection CreateConnection(string connectionString)
+    {
+        return new DriverConnection(connectionString);
+    }
+
+    /// <inheritdoc />
+    protected override bool IsSupported(DbConnection connection)
+    {
+        return connection is DriverConnection;
+    }
+
+    /// <summary>
+    /// Runs an asynchronous command. The driver reports a cancelled one as an error of the server with the number 0.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="command">The command.</param>
+    /// <param name="run">The action that runs the command and reads its result.</param>
+    /// <param name="token">The token that cancels the command.</param>
+    /// <returns>The result.</returns>
+    protected override async ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
+    {
+        try
+        {
+            return await base.RunAsync(command, run, token).ConfigureAwait(false);
+        }
+        catch (DriverException exception) when (token.IsCancellationRequested && exception.Errors.Cast<DriverError>().Any(error => error.Number == 0))
+        {
+            throw new OperationCanceledException("The command was cancelled.", exception, token);
+        }
+    }
+
+    /// <summary>
+    /// Sets the type of a parameter. The driver would take the length of each text, and the server would keep a plan for each length. A NULL
+    /// needs the type of its column, a text can't be stored as bytes.
+    /// </summary>
+    /// <param name="parameter">The new parameter.</param>
+    /// <param name="value">The name, the value and the type.</param>
+    protected override void SetParameter(DbParameter parameter, SqlParameterValue value)
+    {
+        base.SetParameter(parameter, value);
+
+        var type = GetParameterType(value);
+
+        if (type != typeof(object))
+        {
+            SqlServerParameter.SetType((DriverParameter)parameter, type);
+        }
     }
 
     /// <inheritdoc />
