@@ -8,6 +8,7 @@
     <Project Path="src/SlimRow.Sqlite.Data/SlimRow.Sqlite.Data.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SlimRow.DatabaseTests/SlimRow.DatabaseTests.csproj" />
     <Project Path="tests/SlimRow.Tests/SlimRow.Tests.csproj" />
   </Folder>
 </Solution>

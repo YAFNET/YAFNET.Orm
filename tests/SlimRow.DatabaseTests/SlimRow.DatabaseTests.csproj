@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).DatabaseTests</AssemblyName>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="NUnit" Version="4.6.1" />
+    <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
+  </ItemGroup>
+
+  <!-- the tests that run with every database, this project has its own drivers for them -->
+  <ItemGroup>
+    <Compile Include="../../src/SlimRow/Polyfills/AllowNullAttribute.cs" Link="Shared/AllowNullAttribute.cs" />
+    <Compile Include="../../src/SlimRow/Polyfills/IsExternalInit.cs" Link="Shared/IsExternalInit.cs" />
+    <Compile Include="../SlimRow.Tests/ConnectionTests.cs" Link="Shared/ConnectionTests.cs" />
+    <Compile Include="../SlimRow.Tests/CultureScope.cs" Link="Shared/CultureScope.cs" />
+    <Compile Include="../SlimRow.Tests/DatabaseTest.cs" Link="Shared/DatabaseTest.cs" />
+    <Compile Include="../SlimRow.Tests/FakeConnection.cs" Link="Shared/FakeConnection.cs" />
+    <Compile Include="../SlimRow.Tests/MappingTests.cs" Link="Shared/MappingTests.cs" />
+    <Compile Include="../SlimRow.Tests/Models.cs" Link="Shared/Models.cs" />
+    <Compile Include="../SlimRow.Tests/ReadingTests.cs" Link="Shared/ReadingTests.cs" />
+    <Compile Include="../SlimRow.Tests/RowTests.cs" Link="Shared/RowTests.cs" />
+    <Compile Include="../SlimRow.Tests/SampleData.cs" Link="Shared/SampleData.cs" />
+    <Compile Include="../SlimRow.Tests/TestDriver.cs" Link="Shared/TestDriver.cs" />
+    <Compile Include="../SlimRow.Tests/TestNaming.cs" Link="Shared/TestNaming.cs" />
+    <Compile Include="../SlimRow.Tests/TransactionTests.cs" Link="Shared/TransactionTests.cs" />
+    <Compile Include="../SlimRow.Tests/WritingTests.cs" Link="Shared/WritingTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net481'">
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/SlimRow/SlimRow.csproj" />
+    <ProjectReference Include="../../src/SlimRow.SqlServer/SlimRow.SqlServer.csproj" />
+    <ProjectReference Include="../../src/SlimRow.MySql/SlimRow.MySql.csproj" />
+    <ProjectReference Include="../../src/SlimRow.PostgreSQL/SlimRow.PostgreSQL.csproj" />
+  </ItemGroup>
+
+</Project>

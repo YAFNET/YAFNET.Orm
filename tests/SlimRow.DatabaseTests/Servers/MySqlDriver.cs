@@ -1,0 +1,71 @@
+// Copyright (c) Ingo Herbote
+// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: Apache-2.0
+
+using System;
+using System.Data.Common;
+
+using MySql.Data.MySqlClient;
+
+using SlimRow.MySql;
+
+namespace SlimRow.Tests;
+
+/// <summary>
+/// MySQL or MariaDB.
+/// </summary>
+public sealed class MySqlDriver : ServerDriver
+{
+    private const string CreateDatabaseSql = "CREATE DATABASE `{0}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+
+    private const string LocalServer = "Server=127.0.0.1;Port={0};User ID=root;Password={1}";
+
+    private MySqlDriver(string name, string variable, string image, string passwordVariable)
+        : base(
+            new ServerImage(
+                name,
+                variable,
+                image,
+                3306,
+                passwordVariable,
+                "--tmpfs /var/lib/mysql",
+                LocalServer,
+                CreateDatabaseSql,
+                "DROP DATABASE `{0}`"),
+            new ColumnTypes("INT NOT NULL AUTO_INCREMENT", "TINYINT(1)", "DATETIME", "CHAR(36)", "VARCHAR", "LONGTEXT", "BLOB", "DOUBLE"))
+    {
+    }
+
+    public static MySqlDriver MySql { get; } = new("MySql", "SLIMROW_MYSQL", "mysql:8.4", "MYSQL_ROOT_PASSWORD");
+
+    public static MySqlDriver MariaDb { get; } = new("MariaDb", "SLIMROW_MARIADB", "mariadb:12.2", "MARIADB_ROOT_PASSWORD");
+
+    public override int PreferredParameters => 1000;
+
+    public override string Sleep => "DO SLEEP(10)";
+
+    public override string SlowQuery => "SELECT COUNT(*) FROM information_schema.columns a, information_schema.columns b, information_schema.columns c";
+
+    public override Dialect CreateDialect()
+    {
+        return new MySqlDialect(new DialectOptions { Naming = new TestNaming(null) });
+    }
+
+    public override DbConnection CreateConnection(string connectionString)
+    {
+        return new MySqlConnection(connectionString);
+    }
+
+    /// <summary>
+    /// The type datetime has seconds.
+    /// </summary>
+    public override DateTime Round(DateTime date)
+    {
+        return date.AddTicks(-(date.Ticks % TimeSpan.TicksPerSecond));
+    }
+
+    private protected override string QuoteNames(string sql)
+    {
+        return sql.Replace('[', '`').Replace(']', '`');
+    }
+}
