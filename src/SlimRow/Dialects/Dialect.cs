@@ -61,6 +61,12 @@ public abstract class Dialect
     protected internal virtual int MaxInsertRows => int.MaxValue;
 
     /// <summary>
+    /// Gets the number of parameters a statement should not exceed if there is another way: an INSERT with several rows is split, and the
+    /// integers of the IN lists are written as numbers.
+    /// </summary>
+    protected internal virtual int PreferredParameters => this.MaxParameters;
+
+    /// <summary>
     /// Gets a value indicating whether a boolean value is a condition. Otherwise it is compared with 1 or 0.
     /// </summary>
     protected internal virtual bool HasBooleanType => false;

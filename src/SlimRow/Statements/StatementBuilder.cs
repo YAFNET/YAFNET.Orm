@@ -214,7 +214,7 @@ public sealed class StatementBuilder(Dialect dialect)
     private IEnumerable<SqlStatement> BulkInsert<T>(EntityModel model, IEnumerable<T> entities)
         where T : class
     {
-        var largest = Math.Max(1, Math.Min(this.dialect.MaxInsertRows, this.dialect.MaxParameters / model.InsertColumns.Count));
+        var largest = Math.Max(1, Math.Min(this.dialect.MaxInsertRows, this.dialect.PreferredParameters / model.InsertColumns.Count));
         var insert = this.InsertInto(model);
         var rows = new List<SqlFragment>();
 

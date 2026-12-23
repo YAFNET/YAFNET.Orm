@@ -52,7 +52,7 @@ internal sealed class SqlWriter
         var writer = new SqlWriter(dialect, false, false) { Scope = scope };
         fragment.WriteTo(writer);
 
-        if (writer.parameters.Count > dialect.MaxParameters)
+        if (writer.parameters.Count > dialect.PreferredParameters)
         {
             var count = writer.parameters.Count;
             writer = new SqlWriter(dialect, false, true) { Scope = scope };

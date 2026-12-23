@@ -91,6 +91,14 @@ internal static class Check
             sqlite);
     }
 
+    /// <summary>
+    /// The number of parameters from which on the integers of a list are numbers and an INSERT is split.
+    /// </summary>
+    public static int PreferredParameters(Dialect dialect)
+    {
+        return dialect.Kind == DatabaseKind.Sqlite ? 300 : dialect.MaxParameters;
+    }
+
     public static object?[] Values(SqlStatement statement)
     {
         return [.. statement.Parameters.Select(parameter => parameter.Value)];

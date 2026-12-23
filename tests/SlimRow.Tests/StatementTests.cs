@@ -73,15 +73,22 @@ public class StatementTests
     public void Bulk_Insert_Is_Split_By_The_Limits(Dialect dialect)
     {
         var count = dialect.MaxParameters;
+        var largest = Check.PreferredParameters(dialect);
         var statements = new StatementBuilder(dialect).BulkInsert(Enumerable.Range(0, count).Select(x => new Forum { Name = "a", ParentID = x })).ToList();
 
         Assert.Multiple(() =>
         {
             Assert.That(statements.Sum(x => x.Parameters.Count), Is.EqualTo(2 * count));
-            Assert.That(statements.Max(x => x.Parameters.Count), Is.LessThanOrEqualTo(dialect.MaxParameters));
-            Assert.That(statements.Max(x => x.Parameters.Count), Is.GreaterThan(dialect.MaxParameters - 100));
+            Assert.That(statements.Max(x => x.Parameters.Count), Is.LessThanOrEqualTo(largest));
+            Assert.That(statements.Max(x => x.Parameters.Count), Is.GreaterThan(largest - 100));
             Assert.That(new StatementBuilder(dialect).BulkInsert(new List<Forum>()), Is.Empty);
         });
+    }
+
+    [Test]
+    public void Parameter_Limits()
+    {
+        Assert.That(Check.All.Select(dialect => dialect.MaxParameters), Is.EqualTo(new[] { 2098, 65535, 65535, 32766 }));
     }
 
     [Test]

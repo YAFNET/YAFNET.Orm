@@ -19,15 +19,19 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     /// <inheritdoc />
     public override string ServerName => "SQLite";
 
-    /// <summary>
-    /// Gets the largest number of parameters, this is the default of versions before 3.32.
-    /// </summary>
-    public override int MaxParameters => 999;
+    /// <inheritdoc />
+    public override int MaxParameters => 32766;
 
     /// <summary>
     /// Gets the SQL for the current time in the format of the stored dates: without zeros at the end of the fraction, and with a Z.
     /// </summary>
     public override string UtcNow => "(RTRIM(RTRIM(STRFTIME('%Y-%m-%d %H:%M:%f', 'now'), '0'), '.') || 'Z')";
+
+    /// <summary>
+    /// Gets the number of parameters a statement should not exceed. Each name is searched in the list of all names, so the time grows with
+    /// the square of the number: 30000 parameters take seconds.
+    /// </summary>
+    protected override int PreferredParameters => 300;
 
     /// <inheritdoc />
     protected override SqlTextSyntax TextSyntax => SqlTextSyntax.BracketNames | SqlTextSyntax.BacktickNames;

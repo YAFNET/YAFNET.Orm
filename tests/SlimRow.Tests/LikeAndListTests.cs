@@ -145,7 +145,7 @@ public class LikeAndListTests
     [TestCaseSource(typeof(Check), nameof(Check.Dialects))]
     public void More_Integers_Than_Parameters_Are_Numbers(Dialect dialect)
     {
-        var ids = Enumerable.Range(-1, dialect.MaxParameters + 1).ToArray();
+        var ids = Enumerable.Range(-1, Check.PreferredParameters(dialect) + 1).ToArray();
         var fitting = ids.Skip(2).ToArray();
         var query = dialect.From<User>().Where(x => x.Name == "a" && Sql.In(x.ID, ids)).ToSql();
         var fittingQuery = dialect.From<User>().Where(x => x.Name == "a" && Sql.In(x.ID, fitting)).ToSql();
@@ -154,7 +154,7 @@ public class LikeAndListTests
         {
             Assert.That(Check.Values(query), Is.EqualTo(new object[] { "a" }));
             Assert.That(query.Text, Does.Contain(" IN ((-1), 0, 1, 2, "));
-            Assert.That(fittingQuery.Parameters, Has.Count.EqualTo(dialect.MaxParameters));
+            Assert.That(fittingQuery.Parameters, Has.Count.EqualTo(Check.PreferredParameters(dialect)));
         });
     }
 
