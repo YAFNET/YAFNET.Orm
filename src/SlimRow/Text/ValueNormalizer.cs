@@ -37,6 +37,37 @@ internal static class ValueNormalizer
         };
     }
 
+    /// <summary>
+    /// Gets the type a value has after <see cref="Normalize"/>, or object for a type that is not known.
+    /// </summary>
+    public static Type NormalizeType(Type type)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+
+        if (type == typeof(Guid) || type == typeof(byte[]))
+        {
+            return type;
+        }
+
+        if (type == typeof(DateTimeOffset))
+        {
+            return typeof(DateTime);
+        }
+
+        // the code of an enum is the one of its number
+        return Type.GetTypeCode(type) switch
+        {
+            TypeCode.SByte or TypeCode.Byte or TypeCode.Int16 or TypeCode.UInt16 or TypeCode.Int32 => typeof(int),
+            TypeCode.UInt32 or TypeCode.Int64 => typeof(long),
+            TypeCode.UInt64 or TypeCode.Decimal => typeof(decimal),
+            TypeCode.Single or TypeCode.Double => typeof(double),
+            TypeCode.Char or TypeCode.String => typeof(string),
+            TypeCode.Boolean => typeof(bool),
+            TypeCode.DateTime => typeof(DateTime),
+            _ => typeof(object)
+        };
+    }
+
     public static bool IsSupported(Type type)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;

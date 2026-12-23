@@ -49,7 +49,7 @@ internal static class KeyCondition
 
         return items.Length == 0
             ? "1 = 0"
-            : SqlFragment.Of(dialect.QuoteColumn(column), " IN (", new CompositeFragment(items, ", "), ")");
+            : SqlFragment.Of(dialect.QuoteColumn(column), " IN (", new ListFragment(items), ")");
     }
 
     /// <summary>

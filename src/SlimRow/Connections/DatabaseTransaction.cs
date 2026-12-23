@@ -49,6 +49,11 @@ public sealed class DatabaseTransaction : DbTransaction
     public override IsolationLevel IsolationLevel => this.InnerTransaction.IsolationLevel;
 
     /// <summary>
+    /// Gets or sets a value indicating whether a command failed. The application decides if it commits the others nevertheless.
+    /// </summary>
+    internal bool HasFailedCommand { get; set; }
+
+    /// <summary>
     /// Gets the connection, or null after the end of the transaction.
     /// </summary>
     protected override DbConnection? DbConnection => this.isEnded ? null : this.connection;
@@ -125,6 +130,23 @@ public sealed class DatabaseTransaction : DbTransaction
     internal async ValueTask CommitAsync(bool isAsync, CancellationToken token)
     {
         this.EnsureOpen();
+
+        if (this.HasFailedCommand && this.connection.Dialect.TransactionCheck is { } check)
+        {
+            using var command = this.driverConnection.CreateCommand();
+            command.Transaction = this.InnerTransaction;
+            command.CommandText = check;
+
+            if (isAsync)
+            {
+                await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+            }
+            else
+            {
+                command.ExecuteNonQuery();
+            }
+        }
+
         await AsyncAdoNet.CommitAsync(this.InnerTransaction, isAsync, token).ConfigureAwait(false);
         this.End();
     }

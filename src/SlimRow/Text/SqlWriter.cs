@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace SlimRow.Text;
@@ -95,9 +96,33 @@ internal sealed class SqlWriter
         this.text.Append(sql);
     }
 
+    /// <summary>
+    /// Writes the values of an IN list. If all of them are written as numbers, the database can have a special form for many.
+    /// </summary>
+    public void WriteList(IReadOnlyList<SqlFragment> items)
+    {
+        var form = items.All(item => item is ParameterFragment { IsListItem: true } value && ValueNormalizer.IsInteger(value.Value) && this.IsLiteral(value))
+            ? this.Dialect.GetNumberList(items.Count)
+            : NumberListForm.Plain;
+
+        this.text.Append(form.Start);
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (i > 0)
+            {
+                this.text.Append(form.Separator);
+            }
+
+            items[i].WriteTo(this);
+        }
+
+        this.text.Append(form.End);
+    }
+
     public void WriteValue(ParameterFragment fragment)
     {
-        if (this.inlineValues || (this.inlineIntegerLists && fragment.IsListItem && ValueNormalizer.IsInteger(fragment.Value)))
+        if (this.IsLiteral(fragment))
         {
             this.WriteLiteral(fragment.Value);
             return;
@@ -110,6 +135,12 @@ internal sealed class SqlWriter
         }
 
         var value = this.Dialect.ToParameterValue(fragment.Value);
+
+        if (value == null && !this.Dialect.AllowsNullParameters)
+        {
+            this.text.Append("NULL");
+            return;
+        }
 
         if (this.SharedParameters != null && !fragment.IsListItem)
         {
@@ -140,6 +171,11 @@ internal sealed class SqlWriter
             this.namedParameters ??= [];
             this.namedParameters.Add(fragment, parameter.Name);
         }
+    }
+
+    private bool IsLiteral(ParameterFragment fragment)
+    {
+        return this.inlineValues || (this.inlineIntegerLists && fragment.IsListItem && ValueNormalizer.IsInteger(fragment.Value));
     }
 
     /// <summary>

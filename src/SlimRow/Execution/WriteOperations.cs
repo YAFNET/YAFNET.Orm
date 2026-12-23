@@ -68,9 +68,7 @@ internal static class WriteOperations
         where T : class
     {
         var update = new StatementBuilder(executor.Dialect).Update(entity, Guard.NotNull(where, nameof(where)));
-        var isKnown = update == null
-            ? await executor.ExistsAsync(ReadStatements.Where(executor.Dialect, where)).ConfigureAwait(false)
-            : await executor.ExecuteAsync(update).ConfigureAwait(false) > 0;
+        var isKnown = await executor.UpdateOrFindAsync(update, () => ReadStatements.Where(executor.Dialect, where)).ConfigureAwait(false);
 
         return !isKnown && await executor.InsertAsync(entity, false).ConfigureAwait(false) > 0;
     }
@@ -83,29 +81,44 @@ internal static class WriteOperations
         where T : class
     {
         var model = EntityModel.For<T>();
-        var builder = new StatementBuilder(executor.Dialect);
-        bool isKnown;
-
-        if (IsNew(model, Guard.NotNull(entity, nameof(entity))))
-        {
-            isKnown = false;
-        }
-        else if (builder.Update(entity) is { } update)
-        {
-            isKnown = await executor.ExecuteAsync(update).ConfigureAwait(false) > 0;
-        }
-        else
-        {
-            var condition = Expressions.Operand.OfText(KeyCondition.MatchEntity(executor.Dialect, model, entity), typeof(bool));
-            isKnown = await executor.ExistsAsync(executor.Dialect.From<T>().AddWhere(condition, false)).ConfigureAwait(false);
-        }
+        var isKnown = !IsNew(model, Guard.NotNull(entity, nameof(entity)))
+                      && await executor.UpdateOrFindAsync(new StatementBuilder(executor.Dialect).Update(entity), FindEntity).ConfigureAwait(false);
 
         return !isKnown && await executor.InsertAsync(entity, false).ConfigureAwait(false) > 0;
+
+        Query<T> FindEntity()
+        {
+            var condition = Expressions.Operand.OfText(KeyCondition.MatchEntity(executor.Dialect, model, entity), typeof(bool));
+
+            return executor.Dialect.From<T>().AddWhere(condition, false);
+        }
     }
 
     public static ValueTask<int> ExecuteTextAsync(this CommandExecutor executor, string sql, object? parameters, Action<DbCommand>? prepare = null)
     {
         return executor.ExecuteAsync(ReadStatements.ForText(executor.Dialect, sql, parameters), prepare);
+    }
+
+    /// <summary>
+    /// Runs an UPDATE and finds out if there are rows. They have to be searched if there is nothing to update, or if a driver only reports the
+    /// rows whose values are different now.
+    /// </summary>
+    private static async ValueTask<bool> UpdateOrFindAsync<T>(this CommandExecutor executor, SqlStatement? update, Func<Query<T>> find)
+    {
+        if (update != null)
+        {
+            if (await executor.ExecuteAsync(update).ConfigureAwait(false) > 0)
+            {
+                return true;
+            }
+
+            if (executor.ReportsFoundRows)
+            {
+                return false;
+            }
+        }
+
+        return await executor.ExistsAsync(find()).ConfigureAwait(false);
     }
 
     private static bool IsNew(EntityModel model, object entity)

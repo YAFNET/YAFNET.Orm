@@ -75,7 +75,8 @@ public sealed class Database(Dialect dialect, string connectionString)
     /// <param name="connection">The open connection of the driver.</param>
     /// <param name="transaction">
     /// The transaction of the connection if it was started with the driver. A transaction that was started with
-    /// <see cref="DatabaseConnection.BeginTransaction()"/> is known, also if the connection is wrapped again.
+    /// <see cref="DatabaseConnection.BeginTransaction()"/> is known, also if the connection is wrapped again. Not every driver tells when
+    /// its transaction has ended, so the connection has to be wrapped again afterwards.
     /// </param>
     /// <returns>The connection with the dialect.</returns>
     public DatabaseConnection Wrap(IDbConnection connection, IDbTransaction? transaction = null)
@@ -109,6 +110,9 @@ public sealed class Database(Dialect dialect, string connectionString)
 
     private async ValueTask<DatabaseConnection> OpenAsync(bool isAsync, CancellationToken token)
     {
+        // not every driver looks at the token if it has a connection in its pool
+        token.ThrowIfCancellationRequested();
+
         var connection = this.Dialect.CreateConnection(this.ConnectionString);
 
         try

@@ -194,7 +194,7 @@ internal sealed partial class ExpressionTranslator
 
         return values.Length == 0
             ? isNull
-            : OperandComposer.Or(this.IsIn(item, new CompositeFragment(values, ", ")), isNull);
+            : OperandComposer.Or(this.IsIn(item, new ListFragment(values)), isNull);
     }
 
     private static ParameterFragment ToListItem(object value, Operand item, Expression whole)

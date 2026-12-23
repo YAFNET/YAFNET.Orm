@@ -8,7 +8,10 @@ using System.Data.Common;
 using System.Globalization;
 using System.Linq.Expressions;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
+using SlimRow.Execution;
 using SlimRow.Expressions;
 using SlimRow.Models;
 using SlimRow.Reading;
@@ -72,6 +75,17 @@ public abstract class Dialect
     /// integers of the IN lists are written as numbers.
     /// </summary>
     protected internal virtual int PreferredParameters => this.MaxParameters;
+
+    /// <summary>
+    /// Gets a value indicating whether a parameter can be NULL. If not, NULL is a part of the SQL.
+    /// </summary>
+    protected internal virtual bool AllowsNullParameters => true;
+
+    /// <summary>
+    /// Gets a statement that fails if a transaction can't be committed any more, or null if a COMMIT fails in this case. It runs before the
+    /// COMMIT if a command of the transaction has failed.
+    /// </summary>
+    protected internal virtual string? TransactionCheck => null;
 
     /// <summary>
     /// Gets a value indicating whether a boolean value is a condition. Otherwise it is compared with 1 or 0.
@@ -307,6 +321,16 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the form of an IN list whose integers are written as numbers.
+    /// </summary>
+    /// <param name="count">The number of integers.</param>
+    /// <returns>The form.</returns>
+    protected internal virtual NumberListForm GetNumberList(int count)
+    {
+        return NumberListForm.Plain;
+    }
+
+    /// <summary>
     /// Gets the SQL that inserts a row and returns the value the database generated.
     /// </summary>
     /// <param name="insert">The INSERT.</param>
@@ -350,6 +374,58 @@ public abstract class Dialect
     {
         Guard.NotNull(parameter, nameof(parameter)).ParameterName = Guard.NotNull(value, nameof(value)).Name;
         parameter.Value = value.Value ?? DBNull.Value;
+    }
+
+    /// <summary>
+    /// Runs an asynchronous command and reads its result. A dialect overrides it if the driver does not stop a command that is cancelled or
+    /// takes too long, or reports it in another way than with an <see cref="OperationCanceledException"/>.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="command">The command.</param>
+    /// <param name="run">The action that runs the command and reads its result. It has the token already.</param>
+    /// <param name="token">The token that cancels the command.</param>
+    /// <returns>The result.</returns>
+    protected internal virtual ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
+    {
+        return Guard.NotNull(run, nameof(run))(command);
+    }
+
+    /// <summary>
+    /// Runs an asynchronous command and stops it with <see cref="DbCommand.Cancel"/> if it is cancelled or takes too long. For
+    /// <see cref="RunAsync"/> of a dialect whose driver does not do this.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="command">The command.</param>
+    /// <param name="run">The action that runs the command and reads its result.</param>
+    /// <param name="token">The token that cancels the command, or none if the driver looks at it.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="OperationCanceledException">The token was cancelled while the command was running.</exception>
+    /// <exception cref="TimeoutException">The command needed more time than its timeout.</exception>
+    protected static ValueTask<T> RunWatchedAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
+    {
+        return CommandWatch.RunAsync(Guard.NotNull(command, nameof(command)), Guard.NotNull(run, nameof(run)), token);
+    }
+
+    /// <summary>
+    /// Gets the type that decides about the database type of a parameter. It is known for NULL as well, unless the application gave no type.
+    /// </summary>
+    /// <param name="value">The parameter.</param>
+    /// <returns>int, long, decimal, double, bool, string, Guid, byte[] or DateTime; object if it is not known.</returns>
+    protected static Type GetParameterType(SqlParameterValue value)
+    {
+        Guard.NotNull(value, nameof(value));
+
+        return ValueNormalizer.NormalizeType(value.Value?.GetType() ?? value.Type);
+    }
+
+    /// <summary>
+    /// Checks if the driver reports the rows an UPDATE found. If not, it only reports those whose values are different now.
+    /// </summary>
+    /// <param name="connection">The connection of the driver.</param>
+    /// <returns>True for the rows that were found.</returns>
+    protected internal virtual bool ReportsFoundRows(DbConnection connection)
+    {
+        return true;
     }
 
     /// <summary>

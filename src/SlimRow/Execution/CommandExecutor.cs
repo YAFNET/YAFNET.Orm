@@ -34,6 +34,11 @@ internal sealed class CommandExecutor
 
     public Dialect Dialect => this.connection.Dialect;
 
+    /// <summary>
+    /// Gets a value indicating whether the number of rows of an UPDATE is the number of rows it found.
+    /// </summary>
+    public bool ReportsFoundRows => this.Dialect.ReportsFoundRows(this.connection.InnerConnection);
+
     public static CommandExecutor Sync(IDbConnection connection)
     {
         return new CommandExecutor(connection, false, CancellationToken.None);
@@ -186,11 +191,18 @@ internal sealed class CommandExecutor
 
             try
             {
-                return await run(command).ConfigureAwait(false);
+                return this.isAsync
+                    ? await this.Dialect.RunAsync(command, run, this.token).ConfigureAwait(false)
+                    : await run(command).ConfigureAwait(false);
             }
             catch (Exception exception)
             {
                 activity.SetError(exception);
+
+                if (this.connection.CurrentTransaction is DatabaseTransaction transaction)
+                {
+                    transaction.HasFailedCommand = true;
+                }
 
                 throw;
             }
