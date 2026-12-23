@@ -88,7 +88,7 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     /// <returns>The result.</returns>
     protected override ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
     {
-        return RunWatchedAsync(command, run, CancellationToken.None);
+        return RunWatchedAsync(command, run);
     }
 
 #endif

@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace SlimRow.Execution;
 
 /// <summary>
-/// Stops an asynchronous command that is cancelled or takes too long, for drivers that do not do this themselves.
+/// Stops an asynchronous command that takes too long, for drivers that do not do this themselves.
 /// </summary>
 internal sealed class CommandWatch(DbCommand command)
 {
@@ -28,18 +28,15 @@ internal sealed class CommandWatch(DbCommand command)
     /// <summary>
     /// Runs the command with its own timeout.
     /// </summary>
-    /// <exception cref="OperationCanceledException">The token was cancelled while the command was running.</exception>
     /// <exception cref="TimeoutException">The command needed more time than its timeout.</exception>
-    public static async ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
+    public static async ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run)
     {
-        token.ThrowIfCancellationRequested();
-
         var timeout = command.CommandTimeout;
         command.CommandTimeout = 0;
 
         try
         {
-            return await new CommandWatch(command).RunAsync(run, timeout, token).ConfigureAwait(false);
+            return await new CommandWatch(command).RunAsync(run, timeout).ConfigureAwait(false);
         }
         finally
         {
@@ -47,9 +44,9 @@ internal sealed class CommandWatch(DbCommand command)
         }
     }
 
-    private async ValueTask<T> RunAsync<T>(Func<DbCommand, ValueTask<T>> run, int timeout, CancellationToken token)
+    private async ValueTask<T> RunAsync<T>(Func<DbCommand, ValueTask<T>> run, int timeout)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var limit = new CancellationTokenSource();
 
         if (timeout > 0)
         {
@@ -63,7 +60,7 @@ internal sealed class CommandWatch(DbCommand command)
         {
             var result = await run(command).ConfigureAwait(false);
 
-            // the driver has no error of its own for a stopped command, some even seem to be successful
+            // it was too late to stop the command, or the server has no error for it
             if (!await this.WasStoppedAsync(registration).ConfigureAwait(false))
             {
                 return result;
@@ -84,9 +81,7 @@ internal sealed class CommandWatch(DbCommand command)
             this.finished.Dispose();
         }
 
-        throw token.IsCancellationRequested
-            ? new OperationCanceledException("The command was cancelled.", error, token)
-            : new TimeoutException($"The command was stopped after its timeout of {timeout} seconds.", error);
+        throw new TimeoutException($"The command was stopped after its timeout of {timeout} seconds.", error);
     }
 
     /// <summary>

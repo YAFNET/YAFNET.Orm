@@ -404,19 +404,17 @@ public abstract class Dialect
     }
 
     /// <summary>
-    /// Runs an asynchronous command and stops it with <see cref="DbCommand.Cancel"/> if it is cancelled or takes too long. For
-    /// <see cref="RunAsync"/> of a dialect whose driver does not do this.
+    /// Runs an asynchronous command and stops it with <see cref="DbCommand.Cancel"/> if it takes too long. For <see cref="RunAsync"/> of a
+    /// dialect whose driver does not do this.
     /// </summary>
     /// <typeparam name="T">The type of the result.</typeparam>
     /// <param name="command">The command.</param>
     /// <param name="run">The action that runs the command and reads its result.</param>
-    /// <param name="token">The token that cancels the command, or none if the driver looks at it.</param>
     /// <returns>The result.</returns>
-    /// <exception cref="OperationCanceledException">The token was cancelled while the command was running.</exception>
     /// <exception cref="TimeoutException">The command needed more time than its timeout.</exception>
-    protected static ValueTask<T> RunWatchedAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
+    protected static ValueTask<T> RunWatchedAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run)
     {
-        return CommandWatch.RunAsync(Guard.NotNull(command, nameof(command)), Guard.NotNull(run, nameof(run)), token);
+        return CommandWatch.RunAsync(Guard.NotNull(command, nameof(command)), Guard.NotNull(run, nameof(run)));
     }
 
     /// <summary>
