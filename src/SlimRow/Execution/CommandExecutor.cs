@@ -114,12 +114,18 @@ internal sealed class CommandExecutor
     /// <summary>
     /// Reads all rows.
     /// </summary>
-    public ValueTask<List<T>> ReadAsync<T>(SqlStatement statement, RowShape shape = RowShape.Row)
+    /// <typeparam name="T">The type of a row.</typeparam>
+    /// <param name="statement">The statement.</param>
+    /// <param name="shape">How the columns belong to the type.</param>
+    /// <param name="isInternal">True if the library reads for itself, an unused column is not reported then.</param>
+    /// <returns>The rows.</returns>
+    public ValueTask<List<T>> ReadAsync<T>(SqlStatement statement, RowShape shape = RowShape.Row, bool isInternal = false)
     {
         return this.ReadAsync<T, List<T>>(
             statement,
             shape,
-            async (reader, row) =>
+            isInternal,
+            async (_, reader, row) =>
             {
                 if (!this.isAsync)
                 {
@@ -145,7 +151,8 @@ internal sealed class CommandExecutor
         return this.ReadAsync<T, (bool, T?)>(
             statement,
             shape,
-            async (reader, row) =>
+            false,
+            async (_, reader, row) =>
                 (this.isAsync ? await reader.ReadAsync(this.token).ConfigureAwait(false) : reader.Read())
                     ? (true, row.Read(reader))
                     : (false, default));
@@ -191,7 +198,50 @@ internal sealed class CommandExecutor
     private ValueTask<TResult> ReadAsync<T, TResult>(
         SqlStatement statement,
         RowShape shape,
-        Func<DbDataReader, RowReader<T>, ValueTask<TResult>> read)
+        bool isInternal,
+        Func<DbCommand, DbDataReader, RowReader<T>, ValueTask<TResult>> read)
+    {
+        return this.connection.Source.OnUnusedColumn is { } report && !isInternal
+            ? this.ReadAndReportAsync(statement, shape, read, report)
+            : this.ReadAsync(statement, shape, read);
+    }
+
+    /// <summary>
+    /// Reads and reports the unused columns afterwards. The command has ended then: an exception of the callback is no error of the command,
+    /// and the callback can use the connection.
+    /// </summary>
+    private async ValueTask<TResult> ReadAndReportAsync<T, TResult>(
+        SqlStatement statement,
+        RowShape shape,
+        Func<DbCommand, DbDataReader, RowReader<T>, ValueTask<TResult>> read,
+        Action<UnusedColumn> report)
+    {
+        string[] names = [];
+        var sql = statement.Text;
+
+        var result = await this.ReadAsync<T, TResult>(
+            statement,
+            shape,
+            (command, reader, row) =>
+            {
+                names = row.UnusedColumns;
+                sql = command.CommandText;
+
+                return read(command, reader, row);
+            }).ConfigureAwait(false);
+
+        foreach (var name in names)
+        {
+            report(new UnusedColumn(typeof(T), name, sql));
+        }
+
+        return result;
+    }
+
+    private ValueTask<TResult> ReadAsync<T, TResult>(
+        SqlStatement statement,
+        RowShape shape,
+        Func<DbCommand, DbDataReader, RowReader<T>, ValueTask<TResult>> read)
     {
         return this.RunAsync(
             statement,
@@ -204,7 +254,7 @@ internal sealed class CommandExecutor
 
                 try
                 {
-                    return await read(reader, this.Dialect.RowReaders.Get<T>(this.Dialect, reader, shape, statement.GetColumnNames(command.CommandText))).ConfigureAwait(false);
+                    return await read(command, reader, this.Dialect.RowReaders.Get<T>(this.Dialect, reader, shape, statement.GetColumnNames(command.CommandText))).ConfigureAwait(false);
                 }
                 finally
                 {

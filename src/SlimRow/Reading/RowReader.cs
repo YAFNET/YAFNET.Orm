@@ -20,12 +20,20 @@ internal delegate T ReadRow<out T>(DbDataReader reader, ref int ordinal);
 /// Reads rows with a compiled delegate. It has no state and can be used by several threads.
 /// </summary>
 /// <typeparam name="T">The type of the result.</typeparam>
-internal sealed class RowReader<T>(ReadRow<T> read)
+/// <param name="read">The delegate.</param>
+/// <param name="unusedColumns">The names of the columns that no property takes.</param>
+internal sealed class RowReader<T>(ReadRow<T> read, string[] unusedColumns)
 {
     /// <summary>
     /// The reader for a statement without a result. The drivers have no row then; if there is one, it has no value.
     /// </summary>
-    public static readonly RowReader<T> WithoutColumns = new((DbDataReader _, ref int _) => default!);
+    public static readonly RowReader<T> WithoutColumns = new((DbDataReader _, ref int _) => default!, []);
+
+    /// <summary>
+    /// Gets the names of the columns that no property takes. They are always known, so a reader that was compiled without a callback is
+    /// also right with one.
+    /// </summary>
+    public string[] UnusedColumns { get; } = unusedColumns;
 
     /// <summary>
     /// Reads the current row. If a value can't be converted, the exception names the column.

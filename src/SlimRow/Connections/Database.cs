@@ -61,6 +61,33 @@ public sealed class Database(Dialect dialect, string connectionString)
     public Action<DatabaseConnection>? AfterOpen { get; init; }
 
     /// <summary>
+    /// Gets the action that is called for each column of a result that no property of the class takes, for example the column TopicName if the
+    /// class has only the property Topic. Without the action such a column is dropped and nobody notices it. A test can throw an exception
+    /// in it, an application can write a log.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// var database = new Database(dialect, connectionString)
+    /// {
+    ///     OnUnusedColumn = column =&gt; throw new InvalidOperationException(column.ToString())
+    /// };
+    /// </code>
+    /// </example>
+    /// <remarks>
+    /// <para>
+    /// It is called for each command that reads rows into a class, also if there is no row. A property with Ignore or Reference or without a
+    /// public setter takes no column. Of several columns with the same name the first one is taken, the others are reported. It is not
+    /// called for single values, tuples and dynamic rows, for the methods that read only the first columns, for example Scalar and
+    /// Dictionary, and for what the library reads for itself, for example the schema.
+    /// </para>
+    /// <para>
+    /// The rows are read and the command is closed at this time, so the action can use the connection. If it throws, the caller gets the
+    /// exception instead of the rows; the connection and its transaction can still be used. Several threads can call it at the same time.
+    /// </para>
+    /// </remarks>
+    public Action<UnusedColumn>? OnUnusedColumn { get; init; }
+
+    /// <summary>
     /// Opens a new connection.
     /// </summary>
     /// <returns>The connection. The caller has to dispose it.</returns>

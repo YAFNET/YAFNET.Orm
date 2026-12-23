@@ -33,6 +33,8 @@ internal sealed class RowReaderCompiler
 
     private readonly ParameterExpression current = Expression.Parameter(typeof(int).MakeByRefType(), "ordinal");
 
+    private string[] unusedColumns = [];
+
     public RowReaderCompiler(Dialect dialect, RowLayout layout)
     {
         this.dialect = dialect;
@@ -55,7 +57,7 @@ internal sealed class RowReaderCompiler
             body = Expression.Block([this.row], Expression.Assign(this.row, this.openRow), body);
         }
 
-        return new RowReader<T>(Expression.Lambda<ReadRow<T>>(body, this.reader, this.current).Compile());
+        return new RowReader<T>(Expression.Lambda<ReadRow<T>>(body, this.reader, this.current).Compile(), this.unusedColumns);
     }
 
     private static bool IsTuple(Type type)
@@ -161,6 +163,8 @@ internal sealed class RowReaderCompiler
                 bindings.Add(Expression.Bind(property, this.ReadColumn(i, property.PropertyType)));
             }
         }
+
+        this.unusedColumns = [.. this.layout.Names.Where((_, ordinal) => properties[ordinal] == null)];
 
         return Expression.MemberInit(instance, bindings);
     }

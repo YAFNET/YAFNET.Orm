@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 using NUnit.Framework;
 
@@ -205,6 +207,43 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
         var failing = new Database(this.Database.Dialect, this.ConnectionString) { AfterOpen = _ => throw new TimeoutException() };
         Assert.That(() => new Migrator(failing, typeof(Migration2)).Run(), Throws.TypeOf<TimeoutException>());
         Assert.That(this.Db.Exists<MigrationRecord>(x => x.Name == "Migration2"), Is.False);
+    }
+
+    /// <summary>
+    /// The library reads the catalog and its own table without a report, the reads of a migration belong to the application.
+    /// </summary>
+    [Test]
+    public async Task Unused_Columns_Of_The_Library_Are_Not_Reported()
+    {
+        var found = new List<string>();
+        var database = new Database(this.Database.Dialect, this.ConnectionString) { OnUnusedColumn = column => found.Add(column.Name) };
+        var migrator = new Migrator(database, typeof(Migration2), typeof(FailingMigration));
+        step = _ => throw new TimeoutException();
+        migrator.InitializeTable();
+        this.Run("ALTER TABLE [yaf_Migration] ADD [Extra] INT NULL");
+        Assert.That(migrator.Run().IsSuccess, Is.False);
+
+        step = db => db.Select<Owner>("SELECT 1 AS id, 2 AS extra");
+        Assert.That(migrator.Run(true).Completed, Is.EqualTo(new[] { "FailingMigration" }));
+        Assert.That(found, Is.EqualTo(new[] { "extra" }));
+        found.Clear();
+        Assert.That(migrator.Revert<Migration2>(), Is.True);
+
+        using var db = database.Open();
+        db.CreateTable<Owner>();
+        db.CreateTable<Item>();
+        Assert.That(db.GetSchemaDiff([typeof(Owner), typeof(Item), typeof(MigrationRecord)]), Has.Count.EqualTo(1));
+        Assert.That(await db.GetSchemaDiffAsync<Item>(), Is.Empty);
+        db.GetColumns<Item>();
+        db.GetIndexes<Item>();
+        db.GetTableNames();
+
+        if (this.Kind == DatabaseKind.Sqlite)
+        {
+            db.RebuildTable<Item>();
+        }
+
+        Assert.That(found, Is.Empty);
     }
 
     [Test]

@@ -56,7 +56,7 @@ public sealed class SchemaSession
     /// <returns>The rows.</returns>
     public ValueTask<List<T>> ReadAsync<T>(SqlFragment sql)
     {
-        return this.executor.ReadAsync<T>(SqlWriter.ToStatement(this.executor.Dialect, sql));
+        return this.executor.ReadAsync<T>(SqlWriter.ToStatement(this.executor.Dialect, sql), isInternal: true);
     }
 
     /// <summary>

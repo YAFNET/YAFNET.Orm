@@ -113,7 +113,7 @@ internal static class SchemaReader
 
     private static ValueTask<List<T>> ReadRowsAsync<T>(this CommandExecutor executor, SqlFragment query)
     {
-        return executor.ReadAsync<T>(SqlWriter.ToStatement(executor.Dialect, query));
+        return executor.ReadAsync<T>(SqlWriter.ToStatement(executor.Dialect, query), isInternal: true);
     }
 
     private static async ValueTask<bool> HasRowAsync(this CommandExecutor executor, SqlFragment query)
