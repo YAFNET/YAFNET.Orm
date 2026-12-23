@@ -42,6 +42,32 @@ public class YafSchemaTests(TestDriver driver) : SchemaTest(driver)
             Is.Empty);
     }
 
+    /// <summary>
+    /// Forums of old versions have the same constraints with other names.
+    /// </summary>
+    [Test]
+    public void The_Tables_Of_Yaf_With_Other_Names_Of_The_Constraints()
+    {
+        var number = 0;
+
+        foreach (var table in YafTables.InOrder.Select(this.Database.Dialect.Schema.DefineTable))
+        {
+            var changed = table with
+            {
+                ForeignKeys = [.. table.ForeignKeys.Select(key => key with { Name = $"FK_old_{++number}" })],
+                UniqueConstraints = [.. table.UniqueConstraints.Select(key => key with { Name = $"IX_old_{++number}" })]
+            };
+
+            foreach (var statement in this.Database.Dialect.Schema.CreateTableStatements(changed))
+            {
+                this.Db.Execute(statement);
+            }
+        }
+
+        Assert.That(number, Is.GreaterThan(60));
+        Assert.That(this.Diff([.. YafTables.InOrder]), Is.Empty);
+    }
+
     private CatalogText CreateCatalog(DbConnection connection)
     {
         return this.Kind switch

@@ -43,4 +43,9 @@ public sealed class ForeignKeyRow
     /// Gets or sets the rule for deleted rows.
     /// </summary>
     public string? OnDelete { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rule for changed keys.
+    /// </summary>
+    public string? OnUpdate { get; set; }
 }

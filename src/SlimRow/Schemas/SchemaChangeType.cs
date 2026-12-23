@@ -45,27 +45,27 @@ public enum SchemaChangeType
     AlterPrimaryKey,
 
     /// <summary>
-    /// The unique constraint is not in the database.
+    /// The unique constraint is not in the database, also not with another name.
     /// </summary>
     AddConstraint,
 
     /// <summary>
-    /// The unique constraint is not in the model.
+    /// The unique constraint is not in the model, or the database has a second one with the same columns.
     /// </summary>
     DropConstraint,
 
     /// <summary>
-    /// The foreign key is not in the database.
+    /// The foreign key is not in the database, also not with another name.
     /// </summary>
     AddForeignKey,
 
     /// <summary>
-    /// The foreign key has other columns or another rule.
+    /// The foreign key has another rule, or one with its name has other columns. Another name alone is no difference.
     /// </summary>
     AlterForeignKey,
 
     /// <summary>
-    /// The foreign key is not in the model.
+    /// The foreign key is not in the model, or the database has a second one that is the same.
     /// </summary>
     DropForeignKey,
 

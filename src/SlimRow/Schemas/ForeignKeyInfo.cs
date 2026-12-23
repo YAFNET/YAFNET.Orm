@@ -19,4 +19,10 @@ public sealed record ForeignKeyInfo(
     IReadOnlyList<string> Columns,
     ObjectName ReferencedTable,
     IReadOnlyList<string> ReferencedColumns,
-    string? OnDelete);
+    string? OnDelete)
+{
+    /// <summary>
+    /// Gets the rule for changed keys, for example CASCADE, or null if they can't be changed. A model always wants the last.
+    /// </summary>
+    public string? OnUpdate { get; init; }
+}

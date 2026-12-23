@@ -11,7 +11,7 @@ namespace SlimRow.Schemas;
 /// </summary>
 /// <param name="Type">The type of the change.</param>
 /// <param name="Table">The name of the table in the database.</param>
-/// <param name="Name">The name of the table, column, constraint or index. SQLite does not report the names of constraints, there it is the list
+/// <param name="Name">The name of the table, column, constraint or index. An existing constraint has the name in the database here. SQLite does not report the names of constraints, there it is the list
 /// of the columns.</param>
 /// <param name="Description">The difference as a text.</param>
 /// <param name="Columns">The names of the columns as the database has them. If there are none, as the model has them.</param>

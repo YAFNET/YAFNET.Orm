@@ -46,7 +46,6 @@ public class OldSchemaTests(TestDriver driver) : SchemaTest(driver)
         var changes = this.Db.GetSchemaDiff<Visit>();
         Assert.That(changes.Select(change => change.ToString()), Is.EqualTo(new[]
         {
-            "DropForeignKey: Foreign key FK_yaf_Visit_yaf_Owner of yaf_Visit isn't in Visit: (OwnerID) REFERENCES yaf_Owner (OwnerID) ON DELETE CASCADE",
             "AlterColumn: Column yaf_Visit.IP is " + this.Select(
                 "VARCHAR(39) NOT NULL in the database, NVARCHAR(39) NOT NULL in Visit",
                 $"VARCHAR(39) COLLATE {this.OldCollation} NOT NULL in the database, VARCHAR(39) COLLATE utf8mb4_unicode_ci NOT NULL in Visit",
@@ -59,7 +58,8 @@ public class OldSchemaTests(TestDriver driver) : SchemaTest(driver)
                 string.Empty),
             $"AlterDefault: Default of yaf_Visit.BoardId is no default in the database, DEFAULT {this.Select("((1))", "1", "1", "1")} in Visit",
             $"DropColumn: Column yaf_Visit.ShowVoters isn't in Visit: {this.Select("BIT", "TINYINT(1)", "BOOLEAN", string.Empty)} NULL",
-            "AddForeignKey: Foreign key FK_yaf_Visit_yaf_Owner_OwnerID of yaf_Visit isn't in the database: (OwnerID) REFERENCES yaf_Owner (OwnerID)",
+            "AlterForeignKey: Foreign key FK_yaf_Visit_yaf_Owner of yaf_Visit is (OwnerID) REFERENCES yaf_Owner (OwnerID) ON DELETE CASCADE in the database, "
+            + "(OwnerID) REFERENCES yaf_Owner (OwnerID) in Visit",
             "CreateIndex: Index idx_visit_ownerid of yaf_Visit isn't in the database",
             "IndexNotInModel: Index IX_yaf_Visit_OwnerID of yaf_Visit isn't in Visit: (OwnerID). It has the columns of idx_visit_ownerid, CreateMissingIndexes replaces it"
         }));

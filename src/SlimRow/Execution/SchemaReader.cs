@@ -74,7 +74,10 @@ internal static class SchemaReader
                 [.. group.Select(row => row.ColumnName)],
                 new ObjectName(group.First().ReferencedSchema, group.First().ReferencedTable),
                 [.. group.Select(row => row.ReferencedColumn ?? string.Empty)],
-                ForeignKeyRule.Normalize(group.First().OnDelete)))
+                ForeignKeyRule.Normalize(group.First().OnDelete))
+            {
+                OnUpdate = ForeignKeyRule.Normalize(group.First().OnUpdate)
+            })
         ];
     }
 

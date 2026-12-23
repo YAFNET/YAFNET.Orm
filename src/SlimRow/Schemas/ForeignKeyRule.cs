@@ -7,7 +7,7 @@ using System;
 namespace SlimRow.Schemas;
 
 /// <summary>
-/// The rules of a foreign key for deleted rows. NO ACTION and RESTRICT are the same as no rule: the databases report one or the other.
+/// The rules of a foreign key for deleted rows and changed keys. NO ACTION and RESTRICT are the same as no rule: the databases report one or the other.
 /// </summary>
 internal static class ForeignKeyRule
 {

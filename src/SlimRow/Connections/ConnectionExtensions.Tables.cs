@@ -211,7 +211,7 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
-    /// Compares the table in the database with the class.
+    /// Compares the table in the database with the class. Another name of a foreign key or a unique constraint is no difference.
     /// </summary>
     /// <typeparam name="T">The class of the table.</typeparam>
     /// <param name="db">The connection.</param>
@@ -225,7 +225,7 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
-    /// Compares the table in the database with the class.
+    /// Compares the table in the database with the class. Another name of a foreign key or a unique constraint is no difference.
     /// </summary>
     /// <typeparam name="T">The class of the table.</typeparam>
     /// <param name="db">The connection.</param>
@@ -243,7 +243,8 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
-    /// Compares tables in the database with their classes. Tables without a class are not reported.
+    /// Compares tables in the database with their classes. Tables without a class are not reported, and another name of a foreign key or a unique
+    /// constraint is no difference.
     /// </summary>
     /// <param name="db">The connection.</param>
     /// <param name="types">The classes.</param>
@@ -257,7 +258,8 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
-    /// Compares tables in the database with their classes. Tables without a class are not reported.
+    /// Compares tables in the database with their classes. Tables without a class are not reported, and another name of a foreign key or a unique
+    /// constraint is no difference.
     /// </summary>
     /// <param name="db">The connection.</param>
     /// <param name="types">The classes.</param>

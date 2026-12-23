@@ -286,7 +286,8 @@ internal sealed class SqlServerSchema(SqlServerDialect dialect) : SchemaDialect(
         return SqlFragment.Of(
             """
             SELECT CAST(f.object_id AS NVARCHAR(20)) AS Id, f.name AS Name, c.name AS ColumnName, SCHEMA_NAME(t.schema_id) AS ReferencedSchema,
-                   t.name AS ReferencedTable, r.name AS ReferencedColumn, f.delete_referential_action_desc AS OnDelete
+                   t.name AS ReferencedTable, r.name AS ReferencedColumn, f.delete_referential_action_desc AS OnDelete,
+                   f.update_referential_action_desc AS OnUpdate
             FROM sys.foreign_keys f
             JOIN sys.foreign_key_columns k ON k.constraint_object_id = f.object_id
             JOIN sys.columns c ON c.object_id = k.parent_object_id AND c.column_id = k.parent_column_id

@@ -16,6 +16,7 @@
     <Compile Include="../../src/SlimRow/Polyfills/AllowNullAttribute.cs" Link="Shared/AllowNullAttribute.cs" />
     <Compile Include="../../src/SlimRow/Polyfills/IsExternalInit.cs" Link="Shared/IsExternalInit.cs" />
     <Compile Include="../SlimRow.Tests/ConnectionTests.cs" Link="Shared/ConnectionTests.cs" />
+    <Compile Include="../SlimRow.Tests/ConstraintDiffTests.cs" Link="Shared/ConstraintDiffTests.cs" />
     <Compile Include="../SlimRow.Tests/CultureScope.cs" Link="Shared/CultureScope.cs" />
     <Compile Include="../SlimRow.Tests/DatabaseTest.cs" Link="Shared/DatabaseTest.cs" />
     <Compile Include="../SlimRow.Tests/FakeConnection.cs" Link="Shared/FakeConnection.cs" />

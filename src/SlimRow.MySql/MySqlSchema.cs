@@ -302,7 +302,8 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
         return SqlFragment.Of(
             """
             SELECT k.CONSTRAINT_NAME AS Id, k.CONSTRAINT_NAME AS Name, k.COLUMN_NAME AS ColumnName, k.REFERENCED_TABLE_SCHEMA AS ReferencedSchema,
-                   k.REFERENCED_TABLE_NAME AS ReferencedTable, k.REFERENCED_COLUMN_NAME AS ReferencedColumn, r.DELETE_RULE AS OnDelete
+                   k.REFERENCED_TABLE_NAME AS ReferencedTable, k.REFERENCED_COLUMN_NAME AS ReferencedColumn, r.DELETE_RULE AS OnDelete,
+                   r.UPDATE_RULE AS OnUpdate
             FROM information_schema.KEY_COLUMN_USAGE k
             JOIN information_schema.REFERENTIAL_CONSTRAINTS r
                 ON r.CONSTRAINT_SCHEMA = k.CONSTRAINT_SCHEMA AND r.TABLE_NAME = k.TABLE_NAME AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME

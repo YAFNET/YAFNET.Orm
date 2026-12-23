@@ -268,7 +268,8 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
         return SqlFragment.Of(
             """
             SELECT CAST(f.id AS TEXT) AS Id, NULL AS Name, f."from" AS ColumnName, f."table" AS ReferencedTable,
-                   COALESCE(f."to", (SELECT p.name FROM pragma_table_info(f."table") p WHERE p.pk = f.seq + 1)) AS ReferencedColumn, f.on_delete AS OnDelete
+                   COALESCE(f."to", (SELECT p.name FROM pragma_table_info(f."table") p WHERE p.pk = f.seq + 1)) AS ReferencedColumn, f.on_delete AS OnDelete,
+                   f.on_update AS OnUpdate
             FROM pragma_foreign_key_list(
             """,
             SqlFragment.Parameter(table.Name),

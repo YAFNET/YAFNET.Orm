@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace SlimRow.Schemas;
@@ -13,6 +14,13 @@ namespace SlimRow.Schemas;
 /// </summary>
 internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition table, TableInfo current)
 {
+    private readonly ConstraintMatch match = new(dialect, table, current);
+
+    /// <summary>
+    /// The names of the constraints that are in the database when the next change is made.
+    /// </summary>
+    private readonly HashSet<string> constraintNames = new(current.Constraints.Select(constraint => constraint.Name).OfType<string>(), dialect.NameComparer);
+
     public static SchemaChange CreateTable(SchemaDialect dialect, TableDefinition table)
     {
         return new SchemaChange(
@@ -35,7 +43,7 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
             .. this.FindColumnsToDrop(),
             .. this.ComparePrimaryKey(),
             .. this.FindConstraintsToAdd(),
-            .. table.ForeignKeys.SelectMany(this.CompareForeignKey),
+            .. table.ForeignKeys.Zip(this.match.ForeignKeys, this.CompareForeignKey).SelectMany(changes => changes),
             .. table.Indexes.SelectMany(this.CompareIndex),
             .. this.FindOtherIndexes()
         ];
@@ -77,7 +85,8 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
 
     private static string DescribeForeignKey(ForeignKeyInfo key)
     {
-        return DescribeReference(key.Columns, key.ReferencedTable, key.ReferencedColumns, key.OnDelete);
+        return DescribeReference(key.Columns, key.ReferencedTable, key.ReferencedColumns, key.OnDelete)
+               + (key.OnUpdate == null ? string.Empty : " ON UPDATE " + key.OnUpdate);
     }
 
     private static string DescribeDefault(string? value)
@@ -96,6 +105,32 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
     private string? IfTablesCanChange(params Func<string>[] statements)
     {
         return dialect.CanAlterTables ? Join(statements.Select(statement => statement())) : null;
+    }
+
+    /// <summary>
+    /// Gets the name for a new constraint. A constraint with other columns can have the name of the model and stay, then the new one gets a number.
+    /// The name of a unique constraint can't be the one of an index either.
+    /// </summary>
+    private string AddName(string name, bool isUnique = false)
+    {
+        var free = name;
+
+        for (var i = 2;
+             (isUnique && current.Indexes.Any(index => !index.IsConstraint && dialect.NameComparer.Equals(index.Name, free))) || !this.constraintNames.Add(free);
+             i++)
+        {
+            free = dialect.LimitName($"{name}_{i.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        return free;
+    }
+
+    private void RemoveName(string? name)
+    {
+        if (name != null)
+        {
+            this.constraintNames.Remove(name);
+        }
     }
 
     private IEnumerable<SchemaChange> CompareColumn(ColumnDefinition column)
@@ -169,6 +204,9 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
         }
         else if (!this.AreSame(known.Columns, table.PrimaryKey.Columns))
         {
+            this.RemoveName(known.Name);
+            this.constraintNames.Add(table.PrimaryKey.Name);
+
             yield return this.Change(
                 SchemaChangeType.AlterPrimaryKey,
                 known.Name ?? table.PrimaryKey.Name,
@@ -178,83 +216,79 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
         }
     }
 
-    /// <summary>
-    /// Gets the unique constraints. MySQL reports each unique index as one, those are compared as indexes.
-    /// </summary>
-    private IEnumerable<ConstraintInfo> GetUniqueConstraints()
-    {
-        return current.Constraints.Where(constraint =>
-            constraint.Kind == ConstraintKind.Unique
-            && !current.Indexes.Any(index => !index.IsConstraint && dialect.NameComparer.Equals(index.Name, constraint.Name)));
-    }
-
     private IEnumerable<SchemaChange> FindConstraintsToDrop()
     {
-        return this.GetUniqueConstraints()
-            .Where(known => !table.UniqueConstraints.Any(constraint => this.IsSame(constraint, known)))
-            .Select(known => this.Change(
+        foreach (var known in this.match.OtherUniqueConstraints)
+        {
+            this.RemoveName(known.Name);
+
+            yield return this.Change(
                 SchemaChangeType.DropConstraint,
                 known.Name ?? DescribeColumns(known.Columns),
                 $"Unique constraint {(known.Name == null ? string.Empty : known.Name + " ")}of {table.Name} isn't in {table.ModelName}: {DescribeColumns(known.Columns)}",
                 known.Columns,
-                this.IfTablesCanChange(() => dialect.DropConstraint(table.Name, known.Name!, ConstraintKind.Unique))));
+                this.IfTablesCanChange(() => dialect.DropConstraint(table.Name, known.Name!, ConstraintKind.Unique)));
+        }
     }
 
     private IEnumerable<SchemaChange> FindConstraintsToAdd()
     {
-        var known = this.GetUniqueConstraints().ToList();
-
-        // PostgreSQL has one constraint if the primary key has the same columns, with the name of the unique one
-        if (current.PrimaryKey is { Name: not null } key)
+        foreach (var wanted in table.UniqueConstraints.Where((_, i) => this.match.UniqueConstraints[i] == null))
         {
-            known.Add(key);
-        }
+            var constraint = wanted with { Name = this.AddName(wanted.Name, true) };
 
-        return table.UniqueConstraints
-            .Where(constraint => !known.Exists(other => this.IsSame(constraint, other)))
-            .Select(constraint => this.Change(
+            yield return this.Change(
                 SchemaChangeType.AddConstraint,
                 constraint.Name,
                 $"Unique constraint {constraint.Name} of {table.Name} isn't in the database: {DescribeColumns(constraint.Columns)}",
                 constraint.Columns,
-                this.IfTablesCanChange(() => dialect.AddUniqueConstraint(table.Name, constraint))));
+                this.IfTablesCanChange(() => dialect.AddUniqueConstraint(table.Name, constraint)));
+        }
     }
 
     private IEnumerable<SchemaChange> FindForeignKeysToDrop()
     {
-        return current.ForeignKeys
-            .Where(known => !table.ForeignKeys.Any(key => this.IsSameObject(key, known)))
-            .Select(known => this.Change(
+        foreach (var known in this.match.OtherForeignKeys)
+        {
+            this.RemoveName(known.Name);
+
+            yield return this.Change(
                 SchemaChangeType.DropForeignKey,
                 known.Name ?? DescribeColumns(known.Columns),
                 $"Foreign key {(known.Name == null ? string.Empty : known.Name + " ")}of {table.Name} isn't in {table.ModelName}: {DescribeForeignKey(known)}",
                 known.Columns,
-                this.IfTablesCanChange(() => dialect.DropForeignKey(table.Name, known.Name!, current))));
+                this.IfTablesCanChange(() => dialect.DropForeignKey(table.Name, known.Name!, current)));
+        }
     }
 
-    private IEnumerable<SchemaChange> CompareForeignKey(ForeignKeyDefinition key)
+    private IEnumerable<SchemaChange> CompareForeignKey(ForeignKeyDefinition wanted, ForeignKeyInfo? known)
     {
-        var known = current.ForeignKeys.FirstOrDefault(other => this.IsSameObject(key, other));
-        var wanted = DescribeReference(key.Columns, key.ReferencedTable, key.ReferencedColumns, key.OnDelete);
+        var description = DescribeReference(wanted.Columns, wanted.ReferencedTable, wanted.ReferencedColumns, wanted.OnDelete);
 
         if (known == null)
         {
-            if (!this.IsAddedWithColumn(key))
+            if (!this.IsAddedWithColumn(wanted))
             {
+                var key = wanted with { Name = this.AddName(wanted.Name) };
+
                 yield return this.Change(
                     SchemaChangeType.AddForeignKey,
                     key.Name,
-                    $"Foreign key {key.Name} of {table.Name} isn't in the database: {wanted}",
+                    $"Foreign key {key.Name} of {table.Name} isn't in the database: {description}",
                     key.Columns,
                     this.IfTablesCanChange(() => dialect.AddForeignKey(table.Name, key)));
             }
         }
-        else if (!this.IsSame(key, known))
+        else if (!this.match.IsSame(wanted, known) || !ConstraintMatch.HasSameRules(wanted, known))
         {
+            this.RemoveName(known.Name);
+            var key = wanted with { Name = this.AddName(wanted.Name) };
+            var name = known.Name ?? wanted.Name;
+
             yield return this.Change(
                 SchemaChangeType.AlterForeignKey,
-                key.Name,
-                $"Foreign key {key.Name} of {table.Name} is {DescribeForeignKey(known)} in the database, {wanted} in {table.ModelName}",
+                name,
+                $"Foreign key {name} of {table.Name} is {DescribeForeignKey(known)} in the database, {description} in {table.ModelName}",
                 known.Columns,
                 this.IfTablesCanChange(
                     () => dialect.DropForeignKey(table.Name, known.Name!, current),
@@ -296,6 +330,7 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
             !index.IsPrimaryKey
             && !index.IsConstraint
             && !table.Indexes.Any(other => dialect.NameComparer.Equals(other.Name, index.Name))
+            && !this.match.IsUniqueConstraint(index)
             && index.Columns.Concat(index.IncludedColumns).Any(column => !this.IsInModel(column)) == hasUnknownColumn);
     }
 
@@ -350,29 +385,5 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
     private bool AreSame(IReadOnlyList<string> first, IReadOnlyList<string> second)
     {
         return first.SequenceEqual(second, dialect.NameComparer);
-    }
-
-    /// <summary>
-    /// The names of the constraints are a part of the format, migrations find them by name.
-    /// </summary>
-    private bool IsSame(KeyDefinition constraint, ConstraintInfo known)
-    {
-        return this.AreSame(constraint.Columns, known.Columns) && (known.Name == null || dialect.NameComparer.Equals(known.Name, constraint.Name));
-    }
-
-    private bool IsSameObject(ForeignKeyDefinition key, ForeignKeyInfo known)
-    {
-        return known.Name == null ? this.AreSame(key.Columns, known.Columns) : dialect.NameComparer.Equals(known.Name, key.Name);
-    }
-
-    private bool IsSame(ForeignKeyDefinition key, ForeignKeyInfo known)
-    {
-        return this.AreSame(key.Columns, known.Columns)
-               && this.AreSame(key.ReferencedColumns, known.ReferencedColumns)
-               && dialect.NameComparer.Equals(key.ReferencedTable.Name, known.ReferencedTable.Name)
-               && (string.IsNullOrEmpty(key.ReferencedTable.Schema)
-                   || known.ReferencedTable.Schema == null
-                   || dialect.NameComparer.Equals(key.ReferencedTable.Schema, known.ReferencedTable.Schema))
-               && key.OnDelete == known.OnDelete;
     }
 }

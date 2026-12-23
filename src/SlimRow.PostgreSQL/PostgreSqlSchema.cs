@@ -243,7 +243,8 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
             """
             SELECT c.oid::text AS "Id", c.conname AS "Name", a.attname AS "ColumnName", n.nspname AS "ReferencedSchema", t.relname AS "ReferencedTable",
                    r.attname AS "ReferencedColumn",
-                   CASE c.confdeltype WHEN 'c' THEN 'CASCADE' WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT' ELSE 'NO ACTION' END AS "OnDelete"
+                   CASE c.confdeltype WHEN 'c' THEN 'CASCADE' WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT' ELSE 'NO ACTION' END AS "OnDelete",
+                   CASE c.confupdtype WHEN 'c' THEN 'CASCADE' WHEN 'n' THEN 'SET NULL' WHEN 'd' THEN 'SET DEFAULT' ELSE 'NO ACTION' END AS "OnUpdate"
             FROM pg_catalog.pg_constraint c
             CROSS JOIN LATERAL unnest(c.conkey, c.confkey) WITH ORDINALITY k (attnum, refnum, position)
             JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum
