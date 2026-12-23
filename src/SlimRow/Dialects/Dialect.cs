@@ -1,0 +1,560 @@
+// Copyright (c) Ingo Herbote
+// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: Apache-2.0
+
+using System;
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Linq.Expressions;
+using System.Text;
+
+using SlimRow.Expressions;
+using SlimRow.Models;
+using SlimRow.Text;
+
+namespace SlimRow;
+
+/// <summary>
+/// The SQL of one database. A dialect has no state that changes, it can be used by several threads.
+/// </summary>
+public abstract class Dialect
+{
+    private readonly ConcurrentDictionary<string, string> quotedNames = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Dialect"/> class.
+    /// </summary>
+    /// <param name="options">The options, or null for the defaults.</param>
+    protected Dialect(DialectOptions? options)
+    {
+        this.Naming = options?.Naming ?? new NamingStrategy();
+    }
+
+    /// <summary>
+    /// Gets the database.
+    /// </summary>
+    public abstract DatabaseKind Kind { get; }
+
+    /// <summary>
+    /// Gets the name of the database server for display.
+    /// </summary>
+    public abstract string ServerName { get; }
+
+    /// <summary>
+    /// Gets the largest number of parameters of a command.
+    /// </summary>
+    public abstract int MaxParameters { get; }
+
+    /// <summary>
+    /// Gets the strategy for the names in the database.
+    /// </summary>
+    public NamingStrategy Naming { get; }
+
+    /// <summary>
+    /// Gets the SQL for the current time in UTC.
+    /// </summary>
+    public abstract string UtcNow { get; }
+
+    /// <summary>
+    /// Gets the largest number of rows of one INSERT.
+    /// </summary>
+    protected internal virtual int MaxInsertRows => int.MaxValue;
+
+    /// <summary>
+    /// Gets a value indicating whether a boolean value is a condition. Otherwise it is compared with 1 or 0.
+    /// </summary>
+    protected internal virtual bool HasBooleanType => false;
+
+    /// <summary>
+    /// Gets a value indicating whether a sub-query can have an ORDER BY without a limit of the rows.
+    /// </summary>
+    protected internal virtual bool AllowsOrderInSubquery => true;
+
+    /// <summary>
+    /// Gets a value indicating whether the query of an IN can limit its rows.
+    /// </summary>
+    protected internal virtual bool AllowsLimitInList => true;
+
+    /// <summary>
+    /// Gets the VALUES part of an INSERT without columns.
+    /// </summary>
+    protected internal virtual string EmptyInsertValues => "DEFAULT VALUES";
+
+    /// <summary>
+    /// Gets the syntax that has to be known to find the parameters in a SQL text.
+    /// </summary>
+    protected internal abstract SqlTextSyntax TextSyntax { get; }
+
+    /// <summary>
+    /// Gets the operator for a text comparison with wildcards.
+    /// </summary>
+    protected virtual string LikeOperator => "LIKE";
+
+    /// <summary>
+    /// Gets the characters with a special meaning in a LIKE pattern, without the escape character.
+    /// </summary>
+    protected virtual string LikeWildcards => "%_";
+
+    /// <summary>
+    /// Gets the character in front of a name.
+    /// </summary>
+    protected virtual char OpeningQuote => '"';
+
+    /// <summary>
+    /// Gets the character behind a name.
+    /// </summary>
+    protected virtual char ClosingQuote => '"';
+
+    /// <summary>
+    /// Quotes a name. A quote in the name is doubled.
+    /// </summary>
+    /// <param name="name">The name as it is in the database.</param>
+    /// <returns>The quoted name.</returns>
+    public string QuoteName(string name)
+    {
+        Guard.NotNull(name, nameof(name));
+
+        return this.quotedNames.TryGetValue(name, out var quoted)
+            ? quoted
+            : this.quotedNames.GetOrAdd(
+                name,
+                this.OpeningQuote + name.Replace(this.ClosingQuote.ToString(), new string(this.ClosingQuote, 2)) + this.ClosingQuote);
+    }
+
+    /// <summary>
+    /// Gets the quoted name of a table with its schema.
+    /// </summary>
+    /// <typeparam name="T">The class of the table.</typeparam>
+    /// <returns>The quoted name.</returns>
+    public string QuoteTable<T>()
+    {
+        return this.QuoteTable(EntityModel.For<T>());
+    }
+
+    /// <summary>
+    /// Gets the quoted name of a table with its schema.
+    /// </summary>
+    /// <param name="model">The model of the table.</param>
+    /// <returns>The quoted name.</returns>
+    public string QuoteTable(EntityModel model)
+    {
+        Guard.NotNull(model, nameof(model));
+
+        var name = this.QuoteName(this.Naming.GetTableName(model.TableName));
+        var schema = this.Naming.GetSchema(model.TableName);
+
+        return string.IsNullOrEmpty(schema) ? name : this.QuoteName(schema!) + "." + name;
+    }
+
+    /// <summary>
+    /// Gets the quoted name of a column.
+    /// </summary>
+    /// <param name="column">The column.</param>
+    /// <returns>The quoted name.</returns>
+    public string QuoteColumn(ColumnModel column)
+    {
+        Guard.NotNull(column, nameof(column));
+
+        return this.QuoteName(this.Naming.GetColumnName(column.Name));
+    }
+
+    /// <summary>
+    /// Gets the quoted name of a column.
+    /// </summary>
+    /// <typeparam name="T">The class of the table.</typeparam>
+    /// <param name="property">The property, for example x => x.Name.</param>
+    /// <param name="withTable">True to have the name of the table in front, without its schema.</param>
+    /// <returns>The quoted name.</returns>
+    public string QuoteColumn<T>(Expression<Func<T, object?>> property, bool withTable = false)
+    {
+        var column = PropertyExpression.FindColumn(property);
+        var name = this.QuoteColumn(column);
+
+        return withTable
+            ? this.QuoteName(this.Naming.GetTableName(EntityModel.For<T>().TableName)) + "." + name
+            : name;
+    }
+
+    /// <summary>
+    /// Writes a value as a literal.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The SQL. It does not depend on the culture of the thread.</returns>
+    public string QuoteValue(object? value)
+    {
+        return ValueNormalizer.Normalize(value) switch
+        {
+            null => "NULL",
+            string text => this.FormatText(text),
+            bool flag => this.FormatBoolean(flag),
+            int number => number.ToString(CultureInfo.InvariantCulture),
+            long number => number.ToString(CultureInfo.InvariantCulture),
+            decimal number => FormatDecimal(number),
+            double number => FormatDouble(number),
+            DateTime date => this.FormatDate(date),
+            Guid guid => this.FormatGuid(guid),
+            byte[] bytes => this.FormatBytes(bytes),
+            var other => throw new NotSupportedException($"A value of the type {other.GetType()} can't be written as SQL.")
+        };
+    }
+
+    /// <summary>
+    /// Converts a value to the one that is given to the driver. An enum is its number, a date is in UTC.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The converted value, or null for null and DBNull.</returns>
+    public object? ToParameterValue(object? value)
+    {
+        var normalized = ValueNormalizer.Normalize(value);
+
+        return normalized == null ? null : this.ConvertValue(normalized);
+    }
+
+    /// <summary>
+    /// Gets the SQL for the first value that is not NULL.
+    /// </summary>
+    /// <param name="value">The SQL of the value.</param>
+    /// <param name="replacement">The SQL of the value that is used for NULL.</param>
+    /// <returns>The SQL.</returns>
+    public string IsNull(string value, string replacement)
+    {
+        return $"COALESCE({value}, {replacement})";
+    }
+
+    /// <summary>
+    /// Gets the SQL that makes a number with flags, for example flags &amp; 4, a value that is read as bool.
+    /// </summary>
+    /// <param name="flags">The SQL of the number.</param>
+    /// <returns>The SQL of a value. It is true if the number is not 0.</returns>
+    public virtual string FlagCondition(string flags)
+    {
+        return $"(({flags}) <> 0)";
+    }
+
+    /// <summary>
+    /// Gets the SQL for the number of whole minutes or days between two times. A part that is not complete does not count: from
+    /// 23:00 to 01:00 is no day.
+    /// </summary>
+    /// <param name="part">The unit: minute, day or dd.</param>
+    /// <param name="from">The SQL of the first time.</param>
+    /// <param name="to">The SQL of the second time.</param>
+    /// <returns>The SQL. The number is negative if the second time is before the first.</returns>
+    public string DateDiff(string part, string from, string to)
+    {
+        Guard.NotNull(part, nameof(part));
+
+        if (string.Equals(part, "minute", StringComparison.OrdinalIgnoreCase))
+        {
+            return this.FormatDateDiff(false, from, to);
+        }
+
+        return string.Equals(part, "day", StringComparison.OrdinalIgnoreCase) || string.Equals(part, "dd", StringComparison.OrdinalIgnoreCase)
+            ? this.FormatDateDiff(true, from, to)
+            : throw new NotSupportedException($"DateDiff knows minute, day and dd, not '{part}'.");
+    }
+
+    /// <summary>
+    /// Starts a query.
+    /// </summary>
+    /// <typeparam name="T">The class of the main table.</typeparam>
+    /// <param name="alias">The alias of the table, or null.</param>
+    /// <returns>The query.</returns>
+    public Query<T> From<T>(string? alias = null)
+    {
+        return new Query<T>(this, alias);
+    }
+
+    /// <summary>
+    /// Gets the SQL for the difference of two times, see <see cref="DateDiff"/>.
+    /// </summary>
+    /// <param name="inDays">True for days, false for minutes.</param>
+    /// <param name="from">The SQL of the first time.</param>
+    /// <param name="to">The SQL of the second time.</param>
+    /// <returns>The SQL.</returns>
+    protected abstract string FormatDateDiff(bool inDays, string from, string to);
+
+    /// <summary>
+    /// Gets the parts of a SELECT that limit the rows. It is only called if there is something to limit.
+    /// </summary>
+    /// <param name="skip">The number of rows to skip, 0 for none.</param>
+    /// <param name="take">The largest number of rows, or null for all.</param>
+    /// <param name="isUnion">True if the rows come from several SELECT.</param>
+    /// <returns>The parts.</returns>
+    protected internal virtual PagingClauses GetPaging(int skip, int? take, bool isUnion)
+    {
+        var limit = take == null ? this.UnlimitedRows : SqlFragment.Of("LIMIT ", SqlFragment.Parameter(take.Value));
+
+        if (skip > 0)
+        {
+            var offset = SqlFragment.Of("OFFSET ", SqlFragment.Parameter(skip));
+            limit = limit == null ? offset : SqlFragment.Of(limit, " ", offset);
+        }
+
+        return new PagingClauses(null, limit);
+    }
+
+    /// <summary>
+    /// Gets the SQL that inserts a row and returns the value the database generated.
+    /// </summary>
+    /// <param name="insert">The INSERT.</param>
+    /// <param name="column">The quoted name of the generated column.</param>
+    /// <returns>The SQL.</returns>
+    protected internal abstract SqlFragment ReturnIdentity(SqlFragment insert, string column);
+
+    /// <summary>
+    /// Gets the SQL for two texts behind each other.
+    /// </summary>
+    /// <param name="left">The first text.</param>
+    /// <param name="right">The second text.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment Concat(SqlFragment left, SqlFragment right)
+    {
+        return SqlFragment.Of(left, " || ", right);
+    }
+
+    /// <summary>
+    /// Gets the SQL for a part of a text.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="start">The first character, 1 is the first of the text.</param>
+    /// <param name="length">The number of characters, or null for the rest of the text.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment Substring(SqlFragment text, SqlFragment start, SqlFragment? length)
+    {
+        return length == null
+            ? SqlFragment.Of("SUBSTRING(", text, ", ", start, ")")
+            : SqlFragment.Of("SUBSTRING(", text, ", ", start, ", ", length, ")");
+    }
+
+    /// <summary>
+    /// Gets the SQL for a text without spaces at both ends.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment Trim(SqlFragment text)
+    {
+        return SqlFragment.Of("TRIM(", text, ")");
+    }
+
+    /// <summary>
+    /// Gets the SQL for the number of characters of a text.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment Length(SqlFragment text)
+    {
+        return SqlFragment.Of("LENGTH(", text, ")");
+    }
+
+    /// <summary>
+    /// Changes the case of a value in the same way as LOWER and UPPER of the database, so that both can be compared.
+    /// </summary>
+    /// <param name="text">The value.</param>
+    /// <param name="toUpper">True for upper case, false for lower case.</param>
+    /// <returns>The changed value.</returns>
+    protected internal virtual string ChangeCase(string text, bool toUpper)
+    {
+        Guard.NotNull(text, nameof(text));
+
+        return toUpper ? text.ToUpperInvariant() : text.ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// Gets the SQL for the division of two integers. The result has no fraction.
+    /// </summary>
+    /// <param name="left">The dividend.</param>
+    /// <param name="right">The divisor.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment DivideIntegers(SqlFragment left, SqlFragment right)
+    {
+        return SqlFragment.Of(left, " / ", right);
+    }
+
+    /// <summary>
+    /// Gets the SQL for an operation with the bits of two numbers.
+    /// </summary>
+    /// <param name="operation">The operation.</param>
+    /// <param name="left">The first number.</param>
+    /// <param name="right">The second number.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment CombineBits(BitwiseOperator operation, SqlFragment left, SqlFragment right)
+    {
+        var symbol = operation switch
+        {
+            BitwiseOperator.And => " & ",
+            BitwiseOperator.Or => " | ",
+            _ => " ^ "
+        };
+
+        return SqlFragment.Of(left, symbol, right);
+    }
+
+    /// <summary>
+    /// Gets the SQL for a number with all bits inverted.
+    /// </summary>
+    /// <param name="value">The number.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment InvertBits(SqlFragment value)
+    {
+        return SqlFragment.Of("~", value);
+    }
+
+    /// <summary>
+    /// Gets the SQL that makes an integer a number with a fraction.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <param name="toDecimal">True for a decimal, false for a double.</param>
+    /// <returns>The SQL.</returns>
+    protected internal abstract SqlFragment WidenInteger(SqlFragment value, bool toDecimal);
+
+    /// <summary>
+    /// Gets the SQL that compares a text with a pattern.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="pattern">The pattern.</param>
+    /// <param name="isNegated">True for NOT LIKE.</param>
+    /// <returns>The SQL.</returns>
+    internal SqlFragment Like(SqlFragment text, SqlFragment pattern, bool isNegated)
+    {
+        return SqlFragment.Of(text, isNegated ? " NOT " : " ", this.LikeOperator, " ", pattern, " ESCAPE '", LikeEscape, "'");
+    }
+
+    /// <summary>
+    /// Escapes the wildcards of a value.
+    /// </summary>
+    internal string EscapeLike(string value)
+    {
+        var result = new StringBuilder(value.Length + 2);
+
+        foreach (var character in value)
+        {
+            if (character == LikeEscape[0] || this.LikeWildcards.IndexOf(character) >= 0)
+            {
+                result.Append(LikeEscape);
+            }
+
+            result.Append(character);
+        }
+
+        return result.ToString();
+    }
+
+    /// <summary>
+    /// Escapes the wildcards of a text that is not known before the query runs.
+    /// </summary>
+    internal SqlFragment EscapeLike(SqlFragment value)
+    {
+        foreach (var character in LikeEscape + this.LikeWildcards)
+        {
+            value = SqlFragment.Of("REPLACE(", value, $", '{character}', '{LikeEscape}{character}')");
+        }
+
+        return value;
+    }
+
+    /// <summary>
+    /// Converts a value to the one that is given to the driver.
+    /// </summary>
+    /// <param name="value">An int, long, decimal, double, bool, string, Guid, byte[] or a DateTime in UTC.</param>
+    /// <returns>The value for the driver.</returns>
+    protected virtual object ConvertValue(object value)
+    {
+        return value;
+    }
+
+    /// <summary>
+    /// Writes a text as a literal.
+    /// </summary>
+    /// <param name="value">The text.</param>
+    /// <returns>The SQL.</returns>
+    protected virtual string FormatText(string value)
+    {
+        Guard.NotNull(value, nameof(value));
+
+        return "'" + value.Replace("'", "''") + "'";
+    }
+
+    /// <summary>
+    /// Writes a boolean value as a literal.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The SQL.</returns>
+    protected virtual string FormatBoolean(bool value)
+    {
+        return value ? "1" : "0";
+    }
+
+    /// <summary>
+    /// Writes a date as a literal.
+    /// </summary>
+    /// <param name="value">The date in UTC.</param>
+    /// <returns>The SQL.</returns>
+    protected abstract string FormatDate(DateTime value);
+
+    /// <summary>
+    /// Writes a GUID as a literal.
+    /// </summary>
+    /// <param name="value">The GUID.</param>
+    /// <returns>The SQL.</returns>
+    protected abstract string FormatGuid(Guid value);
+
+    /// <summary>
+    /// Writes bytes as a literal.
+    /// </summary>
+    /// <param name="value">The bytes.</param>
+    /// <returns>The SQL.</returns>
+    protected virtual string FormatBytes(byte[] value)
+    {
+        return "X'" + ToHex(value) + "'";
+    }
+
+    /// <summary>
+    /// Gets the hexadecimal digits of bytes.
+    /// </summary>
+    /// <param name="value">The bytes.</param>
+    /// <returns>Two digits for each byte.</returns>
+    protected static string ToHex(byte[] value)
+    {
+        Guard.NotNull(value, nameof(value));
+
+        const string Digits = "0123456789ABCDEF";
+        var result = new char[value.Length * 2];
+
+        for (var i = 0; i < value.Length; i++)
+        {
+            result[2 * i] = Digits[value[i] >> 4];
+            result[(2 * i) + 1] = Digits[value[i] & 15];
+        }
+
+        return new string(result);
+    }
+
+    /// <summary>
+    /// Gets the LIMIT that is needed for an OFFSET without a limit, or null if the database needs none.
+    /// </summary>
+    protected virtual SqlFragment? UnlimitedRows => null;
+
+    private const string LikeEscape = "!";
+
+    /// <summary>
+    /// A number without a fraction would be an integer, and a division would be one of integers.
+    /// </summary>
+    private static string FormatDecimal(decimal value)
+    {
+        var text = value.ToString(CultureInfo.InvariantCulture);
+
+        return text.IndexOf('.') < 0 ? text + ".0" : text;
+    }
+
+    private static string FormatDouble(double value)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value))
+        {
+            throw new NotSupportedException($"{value.ToString(CultureInfo.InvariantCulture)} can't be written as SQL.");
+        }
+
+        var text = value.ToString("R", CultureInfo.InvariantCulture);
+
+        return text.IndexOf('E') < 0 ? text + "E0" : text;
+    }
+}

@@ -1,0 +1,145 @@
+// Copyright (c) Ingo Herbote
+// Licensed under the Apache License, Version 2.0
+// SPDX-License-Identifier: Apache-2.0
+
+using System;
+using System.Globalization;
+
+namespace SlimRow.Sqlite;
+
+/// <summary>
+/// The SQL of SQLite.
+/// </summary>
+/// <param name="options">The options, or null for the defaults.</param>
+public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(options)
+{
+    /// <inheritdoc />
+    public override DatabaseKind Kind => DatabaseKind.Sqlite;
+
+    /// <inheritdoc />
+    public override string ServerName => "SQLite";
+
+    /// <summary>
+    /// Gets the largest number of parameters, this is the default of versions before 3.32.
+    /// </summary>
+    public override int MaxParameters => 999;
+
+    /// <summary>
+    /// Gets the SQL for the current time in the format of the stored dates: without zeros at the end of the fraction, and with a Z.
+    /// </summary>
+    public override string UtcNow => "(RTRIM(RTRIM(STRFTIME('%Y-%m-%d %H:%M:%f', 'now'), '0'), '.') || 'Z')";
+
+    /// <inheritdoc />
+    protected override SqlTextSyntax TextSyntax => SqlTextSyntax.BracketNames | SqlTextSyntax.BacktickNames;
+
+    /// <inheritdoc />
+    protected override SqlFragment? UnlimitedRows => "LIMIT -1";
+
+    /// <inheritdoc />
+    protected override SqlFragment ReturnIdentity(SqlFragment insert, string column)
+    {
+        return SqlFragment.Of(insert, "; SELECT LAST_INSERT_ROWID()");
+    }
+
+    /// <summary>
+    /// Gets the SQL for a part of a text. SUBSTRING exists since SQLite 3.34 only.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="start">The first character, 1 is the first of the text.</param>
+    /// <param name="length">The number of characters, or null for the rest of the text.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment Substring(SqlFragment text, SqlFragment start, SqlFragment? length)
+    {
+        return length == null
+            ? SqlFragment.Of("SUBSTR(", text, ", ", start, ")")
+            : SqlFragment.Of("SUBSTR(", text, ", ", start, ", ", length, ")");
+    }
+
+    /// <summary>
+    /// Changes the letters a to z only, like LOWER and UPPER of SQLite.
+    /// </summary>
+    /// <param name="text">The value.</param>
+    /// <param name="toUpper">True for upper case, false for lower case.</param>
+    /// <returns>The changed value.</returns>
+    protected override string ChangeCase(string text, bool toUpper)
+    {
+        var result = text.ToCharArray();
+
+        for (var i = 0; i < result.Length; i++)
+        {
+            if (toUpper ? result[i] is >= 'a' and <= 'z' : result[i] is >= 'A' and <= 'Z')
+            {
+                result[i] = (char)(result[i] ^ 32);
+            }
+        }
+
+        return new string(result);
+    }
+
+    /// <summary>
+    /// Gets the SQL for an operation with bits. SQLite has no operator for XOR.
+    /// </summary>
+    /// <param name="operation">The operation.</param>
+    /// <param name="left">The first number.</param>
+    /// <param name="right">The second number.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment CombineBits(BitwiseOperator operation, SqlFragment left, SqlFragment right)
+    {
+        return operation == BitwiseOperator.Xor
+            ? SqlFragment.Of("(", left, " | ", right, ") - (", left, " & ", right, ")")
+            : base.CombineBits(operation, left, right);
+    }
+
+    /// <inheritdoc />
+    protected override SqlFragment WidenInteger(SqlFragment value, bool toDecimal)
+    {
+        return SqlFragment.Of("CAST(", value, " AS REAL)");
+    }
+
+    /// <summary>
+    /// Gets the difference. The days of JULIANDAY are exact to a millisecond only, so they are rounded to one first.
+    /// </summary>
+    /// <param name="inDays">True for days, false for minutes.</param>
+    /// <param name="from">The SQL of the first time.</param>
+    /// <param name="to">The SQL of the second time.</param>
+    /// <returns>The SQL.</returns>
+    protected override string FormatDateDiff(bool inDays, string from, string to)
+    {
+        return $"(CAST(ROUND((JULIANDAY({to}) - JULIANDAY({from})) * 86400000) AS INTEGER) / {(inDays ? "86400000" : "60000")})";
+    }
+
+    /// <summary>
+    /// Converts a value for the driver, so that every driver stores the same: dates as text, a GUID as 16 bytes, a bool as 0 or 1 and
+    /// a decimal as a number.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The value for the driver.</returns>
+    protected override object ConvertValue(object value)
+    {
+        return value switch
+        {
+            DateTime date => ToText(date),
+            Guid guid => guid.ToByteArray(),
+            bool flag => flag ? 1 : 0,
+            decimal number => (double)number,
+            _ => value
+        };
+    }
+
+    /// <inheritdoc />
+    protected override string FormatDate(DateTime value)
+    {
+        return "'" + ToText(value) + "'";
+    }
+
+    /// <inheritdoc />
+    protected override string FormatGuid(Guid value)
+    {
+        return this.FormatBytes(value.ToByteArray());
+    }
+
+    private static string ToText(DateTime value)
+    {
+        return value.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
+    }
+}
