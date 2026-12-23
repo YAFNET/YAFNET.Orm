@@ -17,6 +17,13 @@ namespace SlimRow.Tests;
 [TestFixture]
 public class ConditionTests
 {
+    private sealed class ValueHolder
+    {
+        public int Number;
+
+        public int Broken => throw new NotSupportedException("broken");
+    }
+
     private static readonly int StaticId = 7;
 
     private static int StaticProperty => 8;
@@ -34,6 +41,26 @@ public class ConditionTests
         Check.Where(q => q.Where(x => string.Equals(x.Name, "a")), "[Name] = @p0");
         Check.Where(q => q.Where(x => x.RankID == 5), "[RankID] = @p0");
         Check.Where(q => q.Where(x => x.Joined > new DateTime(2026, 1, 1)), "[Joined] > @p0");
+    }
+
+    /// <summary>
+    /// The errors are those of the same code without the library.
+    /// </summary>
+    [Test]
+    public void A_Value_Of_Null_Or_With_An_Error_Throws_Like_In_Code()
+    {
+        Tuple<int>? nothing = null;
+        ValueHolder? holder = null;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => Check.Sqlite.From<User>().Where(x => x.ID == nothing!.Item1), Throws.TypeOf<NullReferenceException>());
+            Assert.That(() => Check.Sqlite.From<User>().Where(x => x.ID == holder!.Number), Throws.TypeOf<NullReferenceException>());
+            Assert.That(() => Check.Sqlite.From<User>().Where(x => x.ID == new ValueHolder().Broken), Throws.TypeOf<NotSupportedException>().With.Message.EqualTo("broken"));
+        });
+
+        holder = new ValueHolder { Number = 4 };
+        Assert.That(Check.Values(Check.Sqlite.From<User>().Where(x => x.ID == holder.Number).ToSql()), Is.EqualTo(new object[] { 4 }));
     }
 
     /// <summary>

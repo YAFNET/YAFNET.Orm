@@ -29,7 +29,7 @@ internal static class ValueReader
             case ConstantExpression constant:
                 return constant.Value;
             case MemberExpression member when !IsByRefLike(member.Type):
-                return MemberReader.For(member.Member)(member.Expression == null ? null : Read(member.Expression));
+                return ReadMember(member);
             case UnaryExpression { NodeType: not (ExpressionType.Quote or ExpressionType.Throw) } unary
                 when !IsByRefLike(unary.Type) && !IsByRefLike(unary.Operand.Type):
                 return ReadUnary(unary);
@@ -46,6 +46,19 @@ internal static class ValueReader
             default:
                 return Compile(expression);
         }
+    }
+
+    /// <summary>
+    /// A captured variable is a field of a class of its own, a compiled delegate for each one would cost time at the first use and stay in
+    /// memory. The exceptions of a property would be wrapped, so it has a delegate, like a field of null.
+    /// </summary>
+    private static object? ReadMember(MemberExpression member)
+    {
+        var instance = member.Expression == null ? null : Read(member.Expression);
+
+        return member.Member is FieldInfo field && (field.IsStatic || instance != null)
+            ? field.GetValue(instance)
+            : MemberReader.For(member.Member)(instance);
     }
 
     private static object? ReadUnary(UnaryExpression unary)

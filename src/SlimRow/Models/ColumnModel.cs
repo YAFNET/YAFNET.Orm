@@ -15,12 +15,14 @@ namespace SlimRow.Models;
 /// </summary>
 public sealed class ColumnModel
 {
-    private readonly Func<object?, object?> reader;
+    /// <summary>
+    /// Is compiled when it is needed: an application has many entities that are only read at its start.
+    /// </summary>
+    private Func<object?, object?>? reader;
 
     internal ColumnModel(PropertyInfo property, bool isPrimaryKey)
     {
         this.Property = property;
-        this.reader = MemberReader.For(property);
         this.ValueType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
         this.Name = Get<AliasAttribute>(property)?.Name ?? property.Name;
         this.IsPrimaryKey = isPrimaryKey;
@@ -132,7 +134,7 @@ public sealed class ColumnModel
     /// <returns>The value as it is stored: the name of an enum if the column wants it, otherwise the value of the property.</returns>
     public object? GetValue(object entity)
     {
-        return this.ToStoredValue(this.reader(entity));
+        return this.ToStoredValue((this.reader ??= MemberReader.For(this.Property))(entity));
     }
 
     /// <summary>
