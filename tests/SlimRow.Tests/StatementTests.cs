@@ -337,6 +337,16 @@ public class StatementTests
         });
     }
 
+    /// <summary>
+    /// The default of a column is only for statements that do not name the column.
+    /// </summary>
+    [Test]
+    public void Insert_Writes_Null_For_A_Column_With_A_Default()
+    {
+        Check.Sql(d => new StatementBuilder(d).Insert(new WithDefault()).Text, "INSERT INTO [dbo].[yaf_WithDefault] ([Number], [Text]) VALUES (@p0, @p1)");
+        Assert.That(Check.Values(new StatementBuilder(Check.Sqlite).Insert(new WithDefault())), Is.EqualTo(new object?[] { null, null }));
+    }
+
     public class OnlyKey
     {
         [Attributes.AutoIncrement]

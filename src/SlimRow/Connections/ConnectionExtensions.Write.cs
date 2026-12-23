@@ -29,6 +29,10 @@ public static partial class ConnectionExtensions
     /// <param name="selectIdentity">True to return the generated key. It has no effect for a table without one. The entity is not
     /// changed.</param>
     /// <returns>The generated key, or the number of rows.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public static long Insert<T>(this IDbConnection db, T entity, bool selectIdentity = false)
         where T : class
     {
@@ -47,6 +51,10 @@ public static partial class ConnectionExtensions
     /// changed.</param>
     /// <param name="token">The token that cancels the operation.</param>
     /// <returns>The generated key, or the number of rows.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public static async Task<long> InsertAsync<T>(
         this IDbConnection db,
         T entity,
@@ -66,6 +74,10 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="entities">The entities.</param>
     /// <returns>The number of rows.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public static int InsertAll<T>(this IDbConnection db, IEnumerable<T> entities)
         where T : class
     {
@@ -82,6 +94,10 @@ public static partial class ConnectionExtensions
     /// <param name="entities">The entities.</param>
     /// <param name="token">The token that cancels the operation.</param>
     /// <returns>The number of rows.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public static async Task<int> InsertAllAsync<T>(this IDbConnection db, IEnumerable<T> entities, CancellationToken token = default)
         where T : class
     {
@@ -98,6 +114,10 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="entities">The entities.</param>
     /// <returns>The number of rows.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public static int BulkInsert<T>(this IDbConnection db, IEnumerable<T> entities)
         where T : class
     {
@@ -115,6 +135,10 @@ public static partial class ConnectionExtensions
     /// <param name="entities">The entities.</param>
     /// <param name="token">The token that cancels the operation.</param>
     /// <returns>The number of rows.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public static async Task<int> BulkInsertAsync<T>(this IDbConnection db, IEnumerable<T> entities, CancellationToken token = default)
         where T : class
     {

@@ -7,8 +7,13 @@ using System;
 namespace SlimRow.Attributes;
 
 /// <summary>
-/// The DEFAULT of the column.
+/// The DEFAULT of the column. The database uses it for a column that is missing in a statement, for example when a column is added to a table that
+/// has rows.
 /// </summary>
+/// <remarks>
+/// An INSERT of the library writes all columns that the database does not generate or compute. A property that is null is NULL in the row and not
+/// the default. For a default value of new entities, set it in the class.
+/// </remarks>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class DefaultAttribute : Attribute
 {

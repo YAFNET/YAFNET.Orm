@@ -30,6 +30,10 @@ public sealed class StatementBuilder(Dialect dialect)
     /// <param name="entity">The entity.</param>
     /// <param name="selectIdentity">True to return the generated key. It has no effect for a table without one.</param>
     /// <returns>The SQL.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public SqlStatement Insert<T>(T entity, bool selectIdentity = false)
         where T : class
     {
@@ -51,6 +55,10 @@ public sealed class StatementBuilder(Dialect dialect)
     /// <typeparam name="T">The class of the table.</typeparam>
     /// <param name="entities">The entities.</param>
     /// <returns>The statements. There are none if there is no entity.</returns>
+    /// <remarks>
+    /// All columns are written, except those the database generates or computes. A property that is null is NULL in the row, also if the column has a
+    /// default: the database uses the default only for a column that is missing in the statement.
+    /// </remarks>
     public IEnumerable<SqlStatement> BulkInsert<T>(IEnumerable<T> entities)
         where T : class
     {

@@ -81,6 +81,19 @@ public class Item
     public string Title { get; set; } = string.Empty;
 }
 
+public class WithDefault
+{
+    [AutoIncrement]
+    public int ID { get; set; }
+
+    [Default(5)]
+    public int? Number { get; set; }
+
+    [Default("a")]
+    [StringLength(20)]
+    public string? Text { get; set; }
+}
+
 [CompositePrimaryKey(nameof(ItemID), nameof(OwnerID))]
 public class ItemLink
 {

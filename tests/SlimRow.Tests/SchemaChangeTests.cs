@@ -55,6 +55,22 @@ public class SchemaChangeTests(TestDriver driver) : SchemaTest(driver)
     }
 
     [Test]
+    public async Task A_Default_Is_For_Columns_That_Are_Missing_In_The_Statement()
+    {
+        this.Db.CreateTable<WithDefault>();
+        this.Db.Insert(new WithDefault());
+        await this.Db.InsertAsync(new WithDefault());
+        this.Db.InsertAll([new WithDefault(), new WithDefault { Number = 1 }]);
+        this.Db.BulkInsert([new WithDefault(), new WithDefault { Text = "b" }]);
+        this.Run("INSERT INTO [yaf_WithDefault] ([Text]) VALUES (NULL)");
+        this.Run("INSERT INTO [yaf_WithDefault] ([Number]) VALUES (NULL)");
+
+        Assert.That(
+            this.Db.Select<(int?, string?)>(this.Db.From<WithDefault>().OrderBy(x => x.ID).Select(x => new { x.Number, x.Text })),
+            Is.EqualTo(new (int?, string?)[] { (null, null), (null, null), (null, null), (1, null), (null, null), (null, "b"), (5, null), (null, "a") }));
+    }
+
+    [Test]
     public void A_Table_Is_Created_Completely_Or_Not_At_All()
     {
         if (this.Kind == DatabaseKind.SqlServer)
