@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="MySql.Data" Version="26.10.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../SlimRow/SlimRow.csproj" />
   </ItemGroup>
 

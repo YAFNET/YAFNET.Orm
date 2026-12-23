@@ -3,7 +3,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Data.Common;
 using System.Globalization;
+using System.Linq.Expressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+using MySql.Data.MySqlClient;
+using MySql.Data.Types;
 
 namespace SlimRow.MySql;
 
@@ -22,8 +29,20 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     /// <inheritdoc />
     public override int MaxParameters => 65535;
 
+    /// <summary>
+    /// Gets the number of parameters a statement should not exceed. More do not make an INSERT faster, but the server rejects a command that is
+    /// larger than max_allowed_packet.
+    /// </summary>
+    protected override int PreferredParameters => 1000;
+
     /// <inheritdoc />
     public override string UtcNow => "UTC_TIMESTAMP()";
+
+    /// <summary>
+    /// Gets a value indicating whether a parameter can be NULL. The driver writes the user variable @NULL for it, which has the collation of the
+    /// connection: the server rejects a comparison with a column of another collation.
+    /// </summary>
+    protected override bool AllowsNullParameters => false;
 
     /// <inheritdoc />
     protected override bool AllowsLimitInList => false;
@@ -45,6 +64,69 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     /// Gets the limit the documentation of MySQL recommends for all rows after an offset.
     /// </summary>
     protected override SqlFragment? UnlimitedRows => "LIMIT 18446744073709551615";
+
+    /// <inheritdoc />
+    protected override DbConnection CreateConnection(string connectionString)
+    {
+        return new MySqlConnection(connectionString);
+    }
+
+    /// <inheritdoc />
+    protected override bool IsSupported(DbConnection connection)
+    {
+        return connection is MySqlConnection;
+    }
+
+    /// <summary>
+    /// Checks if the driver reports the rows an UPDATE found. It is the default, the option UseAffectedRows of the connection string changes it.
+    /// </summary>
+    /// <param name="connection">The connection of the driver.</param>
+    /// <returns>True for the rows that were found.</returns>
+    protected override bool ReportsFoundRows(DbConnection connection)
+    {
+        return !new MySqlConnectionStringBuilder(connection.ConnectionString).UseAffectedRows;
+    }
+
+    /// <summary>
+    /// Runs an asynchronous command and stops it if it is cancelled or takes too long. The driver does not do this: a token has no effect
+    /// on a command that runs, and a command never comes back after its timeout.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="command">The command.</param>
+    /// <param name="run">The action that runs the command and reads its result.</param>
+    /// <param name="token">The token that cancels the command.</param>
+    /// <returns>The result.</returns>
+    protected override ValueTask<T> RunAsync<T>(DbCommand command, Func<DbCommand, ValueTask<T>> run, CancellationToken token)
+    {
+        return RunWatchedAsync(command, run, token);
+    }
+
+    /// <summary>
+    /// Gets the expression that reads a value. The driver reports TINYINT(1) as bool, but it can have other numbers than 1; CHAR(36) as Guid,
+    /// but it can have other texts; and with the option AllowZeroDateTime a type of its own for dates.
+    /// </summary>
+    /// <param name="reader">The expression of the reader.</param>
+    /// <param name="ordinal">The expression of the position of the column.</param>
+    /// <param name="fieldType">The type the driver reports for the column.</param>
+    /// <param name="valueType">The wanted type.</param>
+    /// <returns>The expression.</returns>
+    protected override Expression ReadValue(Expression reader, Expression ordinal, Type fieldType, Type valueType)
+    {
+        if (fieldType == typeof(bool) && valueType != typeof(bool) && valueType != typeof(object))
+        {
+            // the other methods of the driver change the number to 1; this one throws if it is negative
+            return base.ReadValue(reader, ordinal, typeof(byte), valueType);
+        }
+
+        if (fieldType == typeof(Guid) && valueType != typeof(Guid))
+        {
+            var value = base.ReadValue(reader, ordinal, typeof(object), valueType);
+
+            return valueType == typeof(string) ? Expression.Call(value, nameof(this.ToString), null) : value;
+        }
+
+        return base.ReadValue(reader, ordinal, fieldType == typeof(MySqlDateTime) ? typeof(DateTime) : fieldType, valueType);
+    }
 
     /// <inheritdoc />
     protected override SqlFragment ReturnIdentity(SqlFragment insert, string column)
