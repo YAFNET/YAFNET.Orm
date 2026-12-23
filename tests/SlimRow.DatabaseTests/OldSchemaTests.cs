@@ -79,7 +79,49 @@ public class OldSchemaTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(this.Db.Single<Visit>(), Is.EqualTo(new Visit { ID = 1, OwnerID = 1, IP = "::1", Text = "text", Key = "key", BoardId = 3 }).UsingPropertiesComparer());
     }
 
+    /// <summary>
+    /// The owner of the database can have changed a column. ALTER TABLE would remove what it does not repeat.
+    /// </summary>
+    [Test]
+    public void Collation_And_Comment_Of_A_Changed_Column_Stay()
+    {
+        this.Db.Execute(this.Select(
+            "CREATE TABLE [dbo].[yaf_Visitor] ([ID] INT PRIMARY KEY, [Name] NVARCHAR(10) COLLATE Latin1_General_BIN NULL, [Seen] DATETIME NULL)",
+            """
+            CREATE TABLE `yaf_Visitor` (`ID` INT PRIMARY KEY, `Name` VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'a''\\\\b' COMMENT 'it''s',
+              `Seen` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)
+            """,
+            "CREATE TABLE \"yaf_Visitor\" (\"ID\" INT PRIMARY KEY, \"Name\" VARCHAR(10) COLLATE \"C\" NULL, \"Seen\" TIMESTAMP NULL)",
+            string.Empty));
+        var before = this.Db.GetColumns<Visitor>();
+
+        this.Db.AlterColumn<Visitor>(x => x.Name);
+        this.Db.AlterColumn<Visitor>(x => x.Seen);
+
+        var after = this.Db.GetColumns<Visitor>();
+        Assert.That(after.Select(column => (column.Collation, column.Options, column.Default)), Is.EqualTo(before.Select(column => (column.Collation, column.Options, column.Default))));
+        Assert.That(after[1].Collation, Is.Not.Null);
+        Assert.That(after[1].MaxLength, Is.EqualTo(20));
+        Assert.That(after[2].IsNullable, Is.True);
+
+        if (this.Kind == DatabaseKind.MySql)
+        {
+            Assert.That(after[1].Options, Is.EqualTo(" COMMENT 'it''s'"));
+            Assert.That(after[2].Options, Is.EqualTo("on update CURRENT_TIMESTAMP").IgnoreCase.Or.EqualTo("on update current_timestamp()"));
+        }
+    }
+
     private string OldCollation => this.Driver == MySqlDriver.MySql ? "utf8mb3_general_ci" : "utf8mb3_uca1400_ai_ci";
+
+    private class Visitor
+    {
+        public int ID { get; set; }
+
+        [StringLength(20)]
+        public string? Name { get; set; }
+
+        public System.DateTime? Seen { get; set; }
+    }
 
     private class Visit
     {
