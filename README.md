@@ -1,0 +1,239 @@
+# YAFNET.Orm
+
+A small data access library for .NET Framework 4.8.1 and .NET 10: typed queries from lambda expressions, inserts, updates and deletes, tables from classes, schema changes and migrations. It is made for [YAF.NET](https://github.com/YAFNET/YAFNET) and has the features the forum needs, but it does not depend on it.
+
+[![NuGet](https://img.shields.io/nuget/v/YAFNET.Orm.svg)](https://www.nuget.org/packages/YAFNET.Orm)
+[![build dotnet](https://github.com/YAFNET/YAFNET.Orm/actions/workflows/build.yml/badge.svg)](https://github.com/YAFNET/YAFNET.Orm/actions/workflows/build.yml)
+[![Coverage](https://github.com/YAFNET/YAFNET.Orm/raw/badges/badge_linecoverage.svg)](https://github.com/YAFNET/YAFNET.Orm/actions/workflows/build.yml)
+
+## Packages
+
+Install the package of your database, it brings the core package with it.
+
+| Package | Database | Driver |
+|---|---|---|
+| [YAFNET.Orm](https://www.nuget.org/packages/YAFNET.Orm) | the core, without a driver | |
+| [YAFNET.Orm.SqlServer](https://www.nuget.org/packages/YAFNET.Orm.SqlServer) | SQL Server | Microsoft.Data.SqlClient, on .NET Framework System.Data.SqlClient |
+| [YAFNET.Orm.MySql](https://www.nuget.org/packages/YAFNET.Orm.MySql) | MySQL and MariaDB | MySqlConnector |
+| [YAFNET.Orm.PostgreSQL](https://www.nuget.org/packages/YAFNET.Orm.PostgreSQL) | PostgreSQL | Npgsql |
+| [YAFNET.Orm.Sqlite](https://www.nuget.org/packages/YAFNET.Orm.Sqlite) | SQLite | System.Data.SQLite |
+| [YAFNET.Orm.Sqlite.Data](https://www.nuget.org/packages/YAFNET.Orm.Sqlite.Data) | SQLite, only .NET 10 | Microsoft.Data.Sqlite |
+
+```
+dotnet add package YAFNET.Orm.Sqlite
+```
+
+The namespace is `YAF.Orm`.
+
+## Classes
+
+A class is a table and a property is a column. Attributes describe what the names and types do not say.
+
+```csharp
+using YAF.Orm.Attributes;
+
+public class Forum
+{
+    [AutoIncrement]
+    [Alias("ForumID")]
+    public int ID { get; set; }
+
+    [Required]
+    [StringLength(50)]
+    public string Name { get; set; }
+}
+
+public class Topic
+{
+    [AutoIncrement]
+    [Alias("TopicID")]
+    public int ID { get; set; }
+
+    [References(typeof(Forum))]
+    [Index]
+    public int ForumID { get; set; }
+
+    [Required]
+    [StringLength(100)]
+    public string Title { get; set; }
+
+    [Default(0)]
+    public int Views { get; set; }
+
+    public DateTime Posted { get; set; }
+}
+```
+
+## Connections
+
+A `Database` has the dialect and the connection string. Create it once and keep it.
+
+```csharp
+using YAF.Orm;
+using YAF.Orm.Sqlite;
+
+var database = new Database(new SqliteDialect(), "Data Source=forum.db");
+
+using var db = database.Open();
+```
+
+The other dialects are `SqlServerDialect`, `MySqlDialect` and `PostgreSqlDialect`. `database.Wrap(connection, transaction)` uses a connection that is already open.
+
+## Writing
+
+```csharp
+db.CreateTableIfNotExists<Forum>();
+db.CreateTableIfNotExists<Topic>();
+
+var forumId = (int)db.Insert(new Forum { Name = "News" }, selectIdentity: true);
+
+db.InsertAll(new[]
+{
+    new Topic { ForumID = forumId, Title = "Welcome", Posted = DateTime.UtcNow },
+    new Topic { ForumID = forumId, Title = "Rules", Posted = DateTime.UtcNow }
+});
+
+// only the named columns
+db.UpdateOnly(() => new Topic { Title = "Forum rules" }, x => x.Title == "Rules");
+
+// Views = Views + 1
+db.UpdateAdd(() => new Topic { Views = 1 }, x => x.ForumID == forumId);
+
+db.Delete<Topic>(x => x.Views == 0);
+```
+
+`Update`, `Upsert`, `BulkInsert` and `DeleteById` exist as well.
+
+## Reading
+
+```csharp
+var topic = db.Single<Topic>(x => x.Title == "Welcome");
+
+var titles = db.Column<string>(db.From<Topic>().OrderBy(x => x.Title).Select(x => x.Title));
+
+var page = db.SelectMulti<Topic, Forum>(
+    db.From<Topic>()
+        .Join<Forum>((t, f) => f.ID == t.ForumID)
+        .Where<Topic, Forum>((t, f) => t.Views > 0 && f.Name.StartsWith("N"))
+        .OrderByDescending(t => t.Posted)
+        .Limit(0, 20));
+
+foreach (var (t, f) in page)
+{
+    Console.WriteLine($"{f.Name}: {t.Title}");
+}
+```
+
+A projection is read into any class with properties of the same names, and sub-queries are values:
+
+```csharp
+// Sql.Outer is a column of the query around it
+var topics = db.From<Topic>()
+    .Where<Topic, Forum>((t, f) => t.ForumID == Sql.Outer(f.ID))
+    .Select(t => Sql.Count(t.ID));
+
+var forums = db.Select<ForumLine>(
+    db.From<Forum>().Select(f => new { f.Name, Topics = Sql.Query<int>(topics) }));
+```
+
+```csharp
+public class ForumLine
+{
+    public string Name { get; set; }
+
+    public int Topics { get; set; }
+}
+```
+
+SQL as a text works too, the values are always parameters:
+
+```csharp
+var count = db.Scalar<int>("SELECT COUNT(*) FROM Topic WHERE Views > @views", new { views = 0 });
+```
+
+Every method has an asynchronous version, for example `SelectAsync`, with a `CancellationToken`.
+
+## Transactions
+
+```csharp
+using (var transaction = db.BeginTransaction())
+{
+    db.Insert(new Forum { Name = "Support" });
+
+    transaction.Commit();
+}
+```
+
+## Schema and migrations
+
+There are methods for tables, columns, keys, indexes and views, and `GetSchemaDiff` compares the classes with the database. A migration runs once, in its own transaction, and is saved in the table `Migration`:
+
+```csharp
+using YAF.Orm.Migrations;
+
+var result = new Migrator(database, typeof(Migration1)).Run();
+```
+
+```csharp
+[Description("Topics can be locked")]
+public class Migration1 : MigrationBase
+{
+    public override void Up()
+    {
+        this.Db.Execute("ALTER TABLE Topic ADD IsLocked int NULL");
+    }
+}
+```
+
+## Names of tables
+
+A `NamingStrategy` changes the names of tables, columns and indexes, for example to add a prefix:
+
+```csharp
+var options = new DialectOptions { Naming = new PrefixNaming() };
+var prefixed = new Database(new SqliteDialect(options), "Data Source=prefixed.db");
+```
+
+```csharp
+public class PrefixNaming : NamingStrategy
+{
+    public override string GetTableName(string name) => "yaf_" + name;
+}
+```
+
+## Watching the commands
+
+`Database` has the callbacks `BeforeExecute`, `AfterExecute` and `AfterOpen`. `OnUnusedColumn` reports a column of a result that no property of the class takes, so its value would be lost. That is usually a wrong name in a projection, a test can throw there:
+
+```csharp
+var strict = new Database(new SqliteDialect(), "Data Source=forum.db")
+{
+    OnUnusedColumn = column => throw new InvalidOperationException(column.ToString())
+};
+```
+
+The library also writes an activity for each command, for OpenTelemetry its source is `Database.ActivitySourceName`.
+
+## What it does not do
+
+There is no change tracking, no lazy loading and no `IQueryable` provider.
+
+## Build and test
+
+```
+dotnet build
+dotnet test tests/YAFNET.Orm.Tests
+dotnet test tests/YAFNET.Orm.DatabaseTests
+```
+
+`YAFNET.Orm.Tests` only needs SQLite. `YAFNET.Orm.DatabaseTests` starts SQL Server, MySQL, MariaDB and PostgreSQL in Docker containers and skips a database it can't start. The .NET Framework tests need Windows.
+
+The benchmarks compare the library with plain ADO.NET, Dapper and EF Core:
+
+```
+dotnet run -c Release -f net10.0 --project benchmarks/YAFNET.Orm.Benchmarks -- --filter '*'
+```
+
+## License
+
+[Apache License 2.0](https://github.com/YAFNET/YAFNET.Orm/blob/master/LICENSE.md), see also the [NOTICE](https://github.com/YAFNET/YAFNET.Orm/blob/master/NOTICE) file

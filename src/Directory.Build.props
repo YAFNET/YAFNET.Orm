@@ -7,8 +7,21 @@
     <IsPackable>true</IsPackable>
     <PackageId>$(MSBuildProjectName)</PackageId>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/YAFNET/YAFNET.Orm</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YAFNET/YAFNET.Orm.git</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>orm;sql;database;sqlserver;mysql;mariadb;postgresql;sqlite;yaf.net</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
+
+  <!-- the paths of the sources in the symbols are the same on every machine -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../README.md;$(MSBuildThisFileDirectory)../LICENSE.md;$(MSBuildThisFileDirectory)../NOTICE" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
 
 </Project>

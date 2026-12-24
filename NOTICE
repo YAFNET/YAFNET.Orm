@@ -1,0 +1,8 @@
+YAFNET.Orm
+Copyright (C) 2026 Ingo Herbote
+https://www.yetanotherforum.net/
+
+YAFNET.Orm is licensed under the Apache License, Version 2.0 (see LICENSE.md).
+
+The repository contains no third-party source code. The referenced NuGet packages
+stay under their own licenses (see the license of each package).
