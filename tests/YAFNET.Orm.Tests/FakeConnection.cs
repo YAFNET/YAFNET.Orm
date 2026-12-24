@@ -19,6 +19,8 @@ namespace YAF.Orm.Tests;
 /// </summary>
 internal sealed class FakeConnection : DbConnection
 {
+    private string databaseName = string.Empty;
+
     public DataTable Result { get; set; } = new();
 
     /// <summary>
@@ -28,10 +30,17 @@ internal sealed class FakeConnection : DbConnection
 
     public List<FakeCommand> Commands { get; } = [];
 
+    /// <summary>
+    /// Gets or sets the action that is called when a command is cancelled.
+    /// </summary>
+    public Action? Cancelling { get; set; }
+
+    public int CancelCalls { get; private set; }
+
     [AllowNull]
     public override string ConnectionString { get; set; } = string.Empty;
 
-    public override string Database => string.Empty;
+    public override string Database => this.databaseName;
 
     public override string DataSource => string.Empty;
 
@@ -66,6 +75,13 @@ internal sealed class FakeConnection : DbConnection
 
     public override void ChangeDatabase(string databaseName)
     {
+        this.databaseName = databaseName;
+    }
+
+    public void Cancel()
+    {
+        this.CancelCalls++;
+        this.Cancelling?.Invoke();
     }
 
     public override void Close()
@@ -119,6 +135,7 @@ internal sealed class FakeCommand(FakeConnection connection) : DbCommand
 
     public override void Cancel()
     {
+        connection.Cancel();
     }
 
     public override int ExecuteNonQuery()

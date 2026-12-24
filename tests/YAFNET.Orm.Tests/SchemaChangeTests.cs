@@ -475,6 +475,140 @@ public class SchemaChangeTests(TestDriver driver) : SchemaTest(driver)
     }
 
     [Test]
+    public async Task Columns_Are_Described_Asynchronously()
+    {
+        this.Db.CreateTable<Owner>();
+        this.Db.CreateTable<Item>();
+
+        Assert.That(await this.Db.GetColumnsAsync<Item>(), Is.EqualTo(this.Db.GetColumns<Item>()).UsingPropertiesComparer());
+        Assert.That(await this.Db.ColumnDataTypeAsync<Item>(x => x.Note), Is.EqualTo(this.Db.ColumnDataType<Item>(x => x.Note)));
+        Assert.That(await this.Db.ColumnDataTypeAsync<Item>("Note"), Is.EqualTo(this.Db.ColumnDataType<Item>("Note")));
+        Assert.That(await this.Db.ColumnMaxLengthAsync<Item>("Note"), Is.EqualTo(100));
+        Assert.That(await this.Db.ColumnIsNullableAsync<Item>(x => x.Name), Is.False);
+        Assert.That(this.Db.ColumnIsNullable<Item>("Note"), Is.True);
+        Assert.That(this.Db.ColumnIsNullable<Item>("Name"), Is.False);
+        Assert.That(async () => await this.Db.ColumnIsNullableAsync<Item>("Nothing"), Throws.InvalidOperationException);
+
+        Assert.That(await this.Db.ColumnExistsAsync<Item>("Note"), Is.True);
+        await this.Db.DropColumnAsync<Item>("Note");
+        Assert.That(await this.Db.ColumnExistsAsync<Item>("Note"), Is.False);
+    }
+
+    [Test]
+    public async Task Keys_And_Indexes_Asynchronously()
+    {
+        this.Db.CreateTable<Owner>();
+        this.Db.CreateTable<Item>();
+
+        Assert.That(await this.Db.GetConstraintsAsync<Item>(), Is.Not.Empty.And.EqualTo(this.Db.GetConstraints<Item>()).UsingPropertiesComparer());
+        Assert.That(await this.Db.GetForeignKeysAsync<Item>(), Has.Count.EqualTo(1).And.EqualTo(this.Db.GetForeignKeys<Item>()).UsingPropertiesComparer());
+        Assert.That((await this.Db.GetConstraintAsync<Item>(x => x.OwnerID, ConstraintKind.ForeignKey))!.Columns, Is.EqualTo(new[] { "OwnerID" }));
+        Assert.That((await this.Db.GetConstraintAsync<Item>("OwnerID", ConstraintKind.Unique))!.Columns, Is.EqualTo(new[] { "OwnerID", "Name" }));
+        Assert.That(await this.Db.GetConstraintAsync<Item>("Note"), Is.Null);
+
+        await this.Db.CreateIndexAsync<Item>(x => new { x.Name, x.Points }, true, "own");
+        Assert.That(await this.Db.GetIndexesAsync<Item>(), Is.EqualTo(this.Db.GetIndexes<Item>()).UsingPropertiesComparer());
+        Assert.That(this.Db.GetIndexes<Item>().Single(index => index.Name == "own").IsUnique, Is.True);
+        await this.Db.CreateIndexAsync<Item>(x => x.Small);
+        Assert.That(await this.Db.DropIndexAsync<Item>(x => x.Small), Is.True);
+        Assert.That(await this.Db.DropIndexAsync<Item>(x => x.Small), Is.False);
+    }
+
+    [Test]
+    public async Task Keys_Are_Changed_Asynchronously()
+    {
+        const string Key = "FK_yaf_Item_yaf_Owner_OwnerID";
+        this.Db.CreateTable<Owner>();
+        this.CreateChanged<Item>((@"<Note> (\w[\w ]*)\(100\)", "<OldNote> $1(80)"));
+        this.Db.CreateTable<ItemLink>();
+
+        if (!this.CanAlterTables)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(async () => await this.Db.AddForeignKeyAsync<Item>(x => x.OwnerID), Throws.TypeOf<NotSupportedException>());
+                Assert.That(async () => await this.Db.AddForeignKeyAsync<Item, Owner>(x => x.OwnerID, x => x.ID), Throws.TypeOf<NotSupportedException>());
+                Assert.That(async () => await this.Db.DropForeignKeyAsync<Item>(Key), Throws.TypeOf<NotSupportedException>());
+                Assert.That(async () => await this.Db.DropPrimaryKeyAsync<ItemLink>(), Throws.TypeOf<NotSupportedException>());
+                Assert.That(async () => await this.Db.AddCompositePrimaryKeyAsync<ItemLink>(x => x.Position), Throws.TypeOf<NotSupportedException>());
+                Assert.That(async () => await this.Db.AlterColumnAsync<Item>(x => x.Note, "OldNote"), Throws.TypeOf<NotSupportedException>());
+            });
+
+            return;
+        }
+
+        await this.Db.AlterColumnAsync<Item>(x => x.Note, "OldNote");
+        Assert.That(this.Diff(typeof(Item)), Is.Empty);
+
+        Assert.That(await this.Db.DropForeignKeyAsync<Item>(Key), Is.True);
+        Assert.That(await this.Db.DropForeignKeyAsync<Item>(Key), Is.False);
+        await this.Db.AddForeignKeyAsync<Item>(x => x.OwnerID);
+        Assert.That(this.Db.DropForeignKey<Item>(Key), Is.True);
+        await this.Db.AddForeignKeyAsync<Item, Owner>(x => x.OwnerID, x => x.ID, "CASCADE", "FK_own");
+        Assert.That(this.Db.GetForeignKeys<Item>().Single().OnDelete, Is.EqualTo("CASCADE"));
+
+        if (this.Kind == DatabaseKind.MySql)
+        {
+            // the foreign key of ItemID uses the index of the key
+            this.Db.CreateIndex<ItemLink>(x => x.ItemID);
+        }
+
+        Assert.That(await this.Db.DropPrimaryKeyAsync<ItemLink>(), Is.True);
+        await this.Db.AddCompositePrimaryKeyAsync<ItemLink>(x => new { x.Position, x.OwnerID });
+        Assert.That(this.Db.GetPrimaryKey<ItemLink>()!.Columns, Is.EqualTo(new[] { "Position", "OwnerID" }));
+    }
+
+    [Test]
+    public async Task Views_And_Names_Asynchronously()
+    {
+        await this.Db.CreateViewAsync<ItemView>("SELECT 1 AS " + this.QuoteBrackets("[ID]"));
+        Assert.That(await this.Db.ViewExistsAsync<ItemView>(), Is.True);
+        Assert.That(await this.Db.DropViewIndexAsync<ItemView>("Item_PK"), Is.False);
+        Assert.That(await this.Db.DropViewAsync<ItemView>(), Is.True);
+        Assert.That(await this.Db.ViewExistsAsync<ItemView>(), Is.False);
+        Assert.That(await this.Db.DropFunctionAsync("yaf_test"), Is.False);
+
+        this.Db.CreateTable<Owner>();
+        this.Db.CreateTable<Item>();
+
+        if (this.Kind == DatabaseKind.SqlServer)
+        {
+            this.Db.CreateView<ItemView>(this.Db.From<Item>().Select(x => new { x.ID, x.Name }), true);
+            await this.Db.CreateViewIndexAsync<ItemView>("Item_PK", x => x.ID);
+            Assert.That(await this.Db.DropViewIndexAsync<ItemView>("Item_PK"), Is.True);
+            this.Db.DropView<ItemView>();
+        }
+        else
+        {
+            Assert.That(async () => await this.Db.CreateViewIndexAsync<ItemView>("Item_PK", x => x.ID), Throws.TypeOf<NotSupportedException>());
+        }
+
+        Assert.That(await this.Db.DropTableAsync("yaf_Item"), Is.True);
+        Assert.That(await this.Db.DropTableAsync("yaf_Item"), Is.False);
+    }
+
+    /// <summary>
+    /// Only SQLite needs it, there the asynchronous method does the same as the other one.
+    /// </summary>
+    [Test]
+    public async Task Rebuild_Table_Asynchronously()
+    {
+        this.CreateItems();
+
+        if (this.CanAlterTables)
+        {
+            Assert.That(() => this.Db.RebuildTable<Item>(), Throws.TypeOf<NotSupportedException>().With.Message.Contains("does not have to be built again"));
+
+            return;
+        }
+
+        this.Run("ALTER TABLE [yaf_Item] ADD [Old] INTEGER NULL");
+        await this.Db.RebuildTableAsync<Item>(true);
+        Assert.That(this.Diff(typeof(Item)), Is.Empty);
+        Assert.That(this.Db.Single<Item>()!.Name, Is.EqualTo("item"));
+    }
+
+    [Test]
     public void The_Changes_Of_An_Open_Transaction_Are_Seen()
     {
         this.CreateItems();

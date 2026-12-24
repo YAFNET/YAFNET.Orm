@@ -214,6 +214,73 @@ public class TransactionTests(TestDriver driver) : DatabaseTest(driver)
         again.BeginTransaction().Commit();
     }
 
+    /// <summary>
+    /// With a savepoint the transaction can go on after an error, also in PostgreSQL.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Commit_After_An_Error_And_A_Savepoint(bool isAsync)
+    {
+        var isSqlServer = this.Db.Dialect.Kind == DatabaseKind.SqlServer;
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            this.Db.Insert(NewUser("a"));
+            this.Db.Execute(isSqlServer ? "SAVE TRANSACTION s" : "SAVEPOINT s");
+            Assert.That(() => this.Db.Execute("SELECT * FROM missing"), Throws.Exception);
+            this.Db.Execute(isSqlServer ? "ROLLBACK TRANSACTION s" : "ROLLBACK TO SAVEPOINT s");
+
+            if (isAsync)
+            {
+                await transaction.CommitAsync();
+            }
+            else
+            {
+                transaction.Commit();
+            }
+        }
+
+        Assert.That(this.Db.Count<User>(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public async Task Transactions_By_The_Interfaces()
+    {
+        IDbConnection db = this.Db;
+
+        using (var transaction = await db.BeginTransactionAsync())
+        {
+            Assert.That(transaction, Is.SameAs(this.Db.CurrentTransaction));
+            Assert.That(transaction.IsolationLevel, Is.EqualTo(transaction.InnerTransaction.IsolationLevel));
+        }
+
+#if !NET481
+        await using (var transaction = await ((System.Data.Common.DbConnection)this.Db).BeginTransactionAsync())
+        {
+            Assert.That(transaction, Is.SameAs(this.Db.CurrentTransaction));
+        }
+
+#endif
+        Assert.That(this.Db.CurrentTransaction, Is.Null);
+    }
+
+    [Test]
+    public void Wrap_With_A_Transaction_Of_The_Library_Or_A_Strange_One()
+    {
+        using var raw = this.OpenRaw();
+        using var first = this.Database.Wrap(raw);
+
+        using (var transaction = first.BeginTransaction())
+        {
+            using var second = this.Database.Wrap(raw, transaction);
+            second.Insert(NewUser("a"));
+            transaction.Rollback();
+        }
+
+        Assert.That(first.Count<User>(), Is.Zero);
+        Assert.That(() => this.Database.Wrap(raw, new StrangeTransaction()), Throws.ArgumentException.With.Message.Contains(nameof(StrangeTransaction)));
+    }
+
     [Test]
     public void Closing_The_Connection_Takes_Back_The_Transaction()
     {
@@ -242,5 +309,24 @@ public class TransactionTests(TestDriver driver) : DatabaseTest(driver)
 
         Assert.That(this.Commands, Has.Count.EqualTo(3));
         Assert.That(this.Commands, Has.All.StartsWith("INSERT"));
+    }
+
+    private sealed class StrangeTransaction : IDbTransaction
+    {
+        public IDbConnection? Connection => null;
+
+        public IsolationLevel IsolationLevel => IsolationLevel.Unspecified;
+
+        public void Commit()
+        {
+        }
+
+        public void Rollback()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }

@@ -299,4 +299,23 @@ public class SqliteFormatTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(this.Db.Column<object>("SELECT 1 UNION ALL SELECT 'a' UNION ALL SELECT NULL UNION ALL SELECT 1.5"), Is.EqualTo(new object?[] { 1L, "a", null, 1.5 }));
         });
     }
+
+    /// <summary>
+    /// A column of SQLite can have values of each type.
+    /// </summary>
+    [Test]
+    public void Values_Of_Another_Type()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Scalar<bool>("SELECT 0.5"), Is.True);
+            Assert.That(this.Db.Scalar<bool>("SELECT 0.0"), Is.False);
+            Assert.That(this.Db.Scalar<object>("SELECT X'0102'"), Is.EqualTo(new byte[] { 1, 2 }));
+            Assert.That(() => this.Db.Scalar<double>("SELECT 'a'"), Throws.TypeOf<InvalidCastException>().With.Message.Contains("not a number"));
+            Assert.That(() => this.Db.Scalar<decimal>("SELECT X'01'"), Throws.TypeOf<InvalidCastException>().With.Message.Contains("not a number"));
+            Assert.That(() => this.Db.Scalar<string>("SELECT X'01'"), Throws.TypeOf<InvalidCastException>().With.Message.Contains("not a text"));
+            Assert.That(() => this.Db.Scalar<Guid>("SELECT 5"), Throws.TypeOf<InvalidCastException>().With.Message.Contains("not a GUID"));
+            Assert.That(() => this.Db.Scalar<DateTime>("SELECT '2026-1x-01 00:00:00Z'"), Throws.Exception);
+        });
+    }
 }

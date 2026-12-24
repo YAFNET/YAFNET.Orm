@@ -10,7 +10,7 @@ namespace YAF.Orm.Tests;
 /// <summary>
 /// A dialect without a driver. It only has what every dialect needs, the rest is the code of the base class.
 /// </summary>
-internal sealed class FakeDialect() : Dialect(new DialectOptions { Naming = new TestNaming(null) })
+internal class FakeDialect() : Dialect(new DialectOptions { Naming = new TestNaming(null) })
 {
     public override DatabaseKind Kind => DatabaseKind.Sqlite;
 

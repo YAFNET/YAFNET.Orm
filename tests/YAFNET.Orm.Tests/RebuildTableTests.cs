@@ -139,6 +139,22 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(this.Db.Scalar<int>("SELECT COUNT(*) FROM \"yaf_Child\""), Is.EqualTo(2));
     }
 
+    /// <summary>
+    /// The foreign keys only prevent it for a table that others refer to.
+    /// </summary>
+    [Test]
+    public void A_Table_Without_References_In_An_Open_Transaction()
+    {
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            this.Db.RebuildTable<Owner>();
+            transaction.Commit();
+        }
+
+        Assert.That(this.Db.Single<Owner>()!.Name, Is.EqualTo("a"));
+        Assert.That(this.Diff(typeof(Owner)), Is.Empty);
+    }
+
     [Test]
     public void A_Cancelled_Rebuild_Restores_The_Settings()
     {

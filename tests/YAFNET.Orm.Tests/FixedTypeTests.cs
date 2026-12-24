@@ -180,6 +180,40 @@ public class FixedTypeTests
     }
 
     [Test]
+    public void A_Command_Is_Closed_If_A_Parameter_Fails()
+    {
+        using var other = new Database(new DialectWithoutParameters(), string.Empty).Wrap(this.connection);
+
+        Assert.That(() => other.Execute("a = @a", new { a = 1 }), Throws.TypeOf<NotSupportedException>());
+        Assert.That(this.connection.Commands, Has.Count.EqualTo(1));
+        this.EnsureClosed();
+    }
+
+    [Test]
+    public void The_Database_Of_The_Connection_Can_Change()
+    {
+        this.db.ChangeDatabase("other");
+
+        Assert.That((this.connection.Database, this.db.Database), Is.EqualTo(("other", "other")));
+    }
+
+    [Test]
+    public void No_Key_For_A_New_Row()
+    {
+        this.connection.Result = new System.Data.DataTable { Columns = { { "UserID", typeof(int) } } };
+
+        Assert.That(() => this.db.Insert(new User(), true), Throws.InvalidOperationException.With.Message.Contains("no key for the new row of User"));
+    }
+
+    [Test]
+    public void Values_That_Do_Not_Fit()
+    {
+        Assert.That(() => this.Read<float>(1e300), Throws.TypeOf<OverflowException>());
+        Assert.That(this.Read<float>(double.PositiveInfinity), Is.EqualTo(float.PositiveInfinity));
+        Assert.That(() => this.Read<char>("xy"), Throws.TypeOf<FormatException>().With.Message.Contains("single character"));
+    }
+
+    [Test]
     public async Task Scalar_Without_Columns()
     {
         this.connection.Result = new System.Data.DataTable();
@@ -223,5 +257,13 @@ public class FixedTypeTests
     {
         Assert.That(this.connection.Commands, Has.All.Property("IsDisposed").True);
         Assert.That(this.connection.Commands.Where(x => x.Reader != null).Select(x => x.Reader!.IsClosed), Has.All.True);
+    }
+
+    private sealed class DialectWithoutParameters : FakeDialect
+    {
+        protected override void SetParameter(System.Data.Common.DbParameter parameter, SqlParameterValue value)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

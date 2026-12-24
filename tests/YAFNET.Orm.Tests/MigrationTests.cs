@@ -246,6 +246,28 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(found, Is.Empty);
     }
 
+    /// <summary>
+    /// Neither of the two errors is lost.
+    /// </summary>
+    [Test]
+    public void The_Error_Of_A_Migration_Can_Not_Be_Saved()
+    {
+        step = db =>
+        {
+            db.DropTable<MigrationRecord>();
+
+            throw new InvalidOperationException("step");
+        };
+
+        var error = new Migrator(this.Database, typeof(FailingMigrationWithoutTransaction)).Run().Error!;
+        var errors = ((AggregateException)error.InnerException!).InnerExceptions;
+
+        Assert.That(error.Migration, Is.EqualTo(nameof(FailingMigrationWithoutTransaction)));
+        Assert.That(errors, Has.Count.EqualTo(2));
+        Assert.That(errors[0].Message, Is.EqualTo("step"));
+        Assert.That(errors[1], Is.InstanceOf<System.Data.Common.DbException>());
+    }
+
     [Test]
     public void The_Classes_Are_Checked()
     {
@@ -310,6 +332,11 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
                 this.Db.RebuildTable<Owner>();
             }
         }
+    }
+
+    private class FailingMigrationWithoutTransaction : FailingMigration
+    {
+        protected override bool UsesTransaction => false;
     }
 
     private class WithParameter(int number) : MigrationBase

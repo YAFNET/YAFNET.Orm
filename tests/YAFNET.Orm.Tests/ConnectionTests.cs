@@ -178,6 +178,50 @@ public class ConnectionTests(TestDriver driver) : DatabaseTest(driver)
         });
     }
 
+    /// <summary>
+    /// The connection can be used like the one of the driver.
+    /// </summary>
+    [Test]
+    public void The_Members_Of_The_Driver()
+    {
+        using var raw = this.OpenRaw();
+        using var db = this.Database.Wrap(raw);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(db.DataSource, Is.EqualTo(raw.DataSource));
+            Assert.That(db.ConnectionTimeout, Is.EqualTo(raw.ConnectionTimeout));
+            Assert.That(db.ServerVersion, Is.EqualTo(raw.ServerVersion));
+            Assert.That(db.GetSchema().Rows, Has.Count.EqualTo(raw.GetSchema().Rows.Count).And.Count.GreaterThan(0));
+            Assert.That(db.GetSchema("MetaDataCollections").Rows, Has.Count.EqualTo(raw.GetSchema().Rows.Count));
+            Assert.That(db.GetSchema("MetaDataCollections", []).Rows, Has.Count.EqualTo(raw.GetSchema().Rows.Count));
+        });
+    }
+
+    [Test]
+    public void The_Events_And_The_Connection_String_Of_The_Driver()
+    {
+        using var db = this.Database.Open();
+        var states = new List<ConnectionState>();
+        db.StateChange += OnChange;
+        db.Close();
+        db.ConnectionString = this.ConnectionString;
+        db.Open();
+        db.StateChange -= OnChange;
+        db.Close();
+
+        Assert.That(states, Is.EqualTo(new[] { ConnectionState.Closed, ConnectionState.Open }));
+
+        void OnChange(object sender, StateChangeEventArgs e)
+        {
+            // only some drivers report this one
+            if (e.CurrentState != ConnectionState.Connecting)
+            {
+                states.Add(e.CurrentState);
+            }
+        }
+    }
+
     [Test]
     public void Wrap_Rejects_Connections_That_Can_Not_Work()
     {

@@ -82,6 +82,7 @@ public class ModelTests
             Assert.That(model.FindColumn("UserName")!.MaxLength, Is.EqualTo(50));
             Assert.That(model.PrimaryKey.Single().Name, Is.EqualTo("Id"));
             Assert.That(model.Name, Is.EqualTo("DerivedModel"));
+            Assert.That(model.ToString(), Is.EqualTo("DerivedModel"));
             Assert.That(model.TableName, Is.EqualTo("Derived"));
             Assert.That(EntityModel.For<BaseModel<string>>().Name, Is.EqualTo("BaseModel"));
             Assert.That(model.FindColumn("Other")!.GetValue(new DerivedModel()), Is.EqualTo(5));
@@ -102,6 +103,8 @@ public class ModelTests
 
         Assert.Multiple(() =>
         {
+            Assert.That(model.FindColumn("On")!.DefaultValue, Is.True);
+            Assert.That(model.FindColumn("Rights")!.DefaultValue, Is.EqualTo(UserFlags.Approved));
             Assert.That(model.FindColumn("Off")!.DefaultValue, Is.False);
             Assert.That(model.FindColumn("Empty")!.DefaultValue, Is.EqualTo(string.Empty));
             Assert.That(model.FindColumn("Nothing")!.HasDefault, Is.True);
@@ -115,6 +118,7 @@ public class ModelTests
     {
         Assert.Multiple(() =>
         {
+            Assert.That(() => EntityModel.For<WithoutColumns>(), Throws.InvalidOperationException.With.Message.Contains("no property that can be a column"));
             Assert.That(() => EntityModel.For<WrongKey>(), Throws.InvalidOperationException.With.Message.Contains("Missing"));
             Assert.That(() => EntityModel.For<WrongType>(), Throws.InvalidOperationException.With.Message.Contains("WrongType.Value"));
             Assert.That(() => EntityModel.For<WrongDefault>(), Throws.InvalidOperationException.With.Message.Contains("abc"));
@@ -189,6 +193,12 @@ public class ModelTests
         [Default(typeof(bool), "0")]
         public bool Off { get; set; }
 
+        [Default(typeof(bool), "true")]
+        public bool On { get; set; }
+
+        [Default("Approved")]
+        public UserFlags Rights { get; set; }
+
         [Default("")]
         public string? Empty { get; set; }
 
@@ -197,6 +207,11 @@ public class ModelTests
 
         [Default(3)]
         public short Small { get; set; }
+    }
+
+    public class WithoutColumns
+    {
+        public int Number => 5;
     }
 
     [CompositePrimaryKey("Missing")]

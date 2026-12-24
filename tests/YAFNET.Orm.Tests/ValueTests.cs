@@ -164,6 +164,40 @@ public class ValueTests
         });
     }
 
+    /// <summary>
+    /// The types without a type in the database become a larger one.
+    /// </summary>
+    [Test]
+    public void Small_And_Large_Numbers()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var number in new object[] { (sbyte)5, (byte)5, (short)5, (ushort)5, 5u, 5L })
+            {
+                Assert.That(Check.Sqlite.QuoteValue(number), Is.EqualTo("5"), number.GetType().Name);
+            }
+
+            Assert.That(Check.Sqlite.QuoteValue(ulong.MaxValue), Is.EqualTo("18446744073709551615.0"));
+            Assert.That(Check.Sqlite.QuoteValue(0.5f), Is.EqualTo("0.5E0"));
+            Assert.That(Check.Sqlite.QuoteValue(1e300), Is.EqualTo("1E+300"));
+            Assert.That(Check.Sqlite.QuoteValue('x'), Is.EqualTo("'x'"));
+        });
+    }
+
+    [Test]
+    public void The_Smallest_And_The_Largest_Date_Of_PostgreSql()
+    {
+        Assert.That(Check.PostgreSql.QuoteValue(DateTime.MinValue), Is.EqualTo("TIMESTAMP '-infinity'"));
+        Assert.That(Check.PostgreSql.QuoteValue(DateTime.MaxValue), Is.EqualTo("TIMESTAMP 'infinity'"));
+    }
+
+    [Test]
+    public void Names_Without_A_Strategy_Do_Not_Change()
+    {
+        Assert.That(new Sqlite.SqliteDialect().QuoteTable<Topic>(), Is.EqualTo("\"Topic\""));
+        Assert.That(new SqlServer.SqlServerDialect().QuoteTable<Topic>(), Is.EqualTo("[Topic]"));
+    }
+
     [Test]
     public void Server_Names()
     {
