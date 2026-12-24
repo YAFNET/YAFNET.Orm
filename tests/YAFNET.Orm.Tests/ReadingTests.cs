@@ -551,7 +551,7 @@ public class ReadingTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
-    /// Section 10.5: every method keeps the paging.
+    /// Every method keeps the paging.
     /// </summary>
     [Test]
     public async Task Every_Method_Keeps_The_Paging()

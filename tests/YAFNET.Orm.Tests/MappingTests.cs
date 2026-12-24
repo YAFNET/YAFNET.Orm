@@ -33,7 +33,7 @@ public class MappingTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
-    /// Section 10.1: in every method, synchronous and asynchronous.
+    /// NULL is read as the default value in every method, synchronous and asynchronous.
     /// </summary>
     [Test]
     public async Task Null_In_Every_Method()

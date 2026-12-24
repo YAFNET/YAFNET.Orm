@@ -10,7 +10,8 @@ using BenchmarkDotNet.Running;
 namespace YAF.Orm.Benchmarks;
 
 /// <summary>
-/// The commands are described in docs/benchmarks.md.
+/// Commands: "check" compares the results of all candidates, "coldstart" measures the first call in a new process, "sqlserver" adds SQL
+/// Server in a container; everything else goes to BenchmarkDotNet, for example --filter '*'.
 /// </summary>
 internal static class Program
 {
