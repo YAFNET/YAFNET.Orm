@@ -10,7 +10,7 @@
     <PackageProjectUrl>https://github.com/YAFNET/YAFNET.Orm</PackageProjectUrl>
     <RepositoryUrl>https://github.com/YAFNET/YAFNET.Orm.git</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>yaf.png</PackageIcon>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageTags>orm;sql;database;sqlserver;mysql;mariadb;postgresql;sqlite;yaf.net</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -29,7 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)../README.md;$(MSBuildThisFileDirectory)../LICENSE.md;$(MSBuildThisFileDirectory)../NOTICE;$(MSBuildThisFileDirectory)../yaf.png" Pack="true" PackagePath="" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../README.md;$(MSBuildThisFileDirectory)../LICENSE.md;$(MSBuildThisFileDirectory)../NOTICE;$(MSBuildThisFileDirectory)../icon.png" Pack="true" PackagePath="" Visible="false" />
   </ItemGroup>
 
 </Project>
