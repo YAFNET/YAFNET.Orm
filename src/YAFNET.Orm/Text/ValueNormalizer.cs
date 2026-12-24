@@ -14,7 +14,7 @@ namespace YAF.Orm.Text;
 internal static class ValueNormalizer
 {
     /// <summary>
-    /// Converts a value; DBNull is null, an enum its number.
+    /// Converts a value; DBNull is null, an enum its number, a TimeSpan its ticks.
     /// </summary>
     public static object? Normalize(object? value)
     {
@@ -33,6 +33,7 @@ internal static class ValueNormalizer
             char letter => letter.ToString(),
             DateTime date => ToUtc(date),
             DateTimeOffset date => date.UtcDateTime,
+            TimeSpan span => span.Ticks,
             _ => throw new NotSupportedException($"A value of the type {value.GetType()} can't be used in SQL.")
         };
     }
@@ -54,6 +55,11 @@ internal static class ValueNormalizer
             return typeof(DateTime);
         }
 
+        if (type == typeof(TimeSpan))
+        {
+            return typeof(long);
+        }
+
         // the code of an enum is the one of its number
         return Type.GetTypeCode(type) switch
         {
@@ -72,7 +78,7 @@ internal static class ValueNormalizer
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
 
-        return type.IsEnum || type == typeof(Guid) || type == typeof(byte[]) || type == typeof(DateTimeOffset)
+        return type.IsEnum || type == typeof(Guid) || type == typeof(byte[]) || type == typeof(DateTimeOffset) || type == typeof(TimeSpan)
                || Type.GetTypeCode(type) is not (TypeCode.Object or TypeCode.Empty);
     }
 

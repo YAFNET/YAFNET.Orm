@@ -28,7 +28,7 @@ public sealed class ColumnModel
         this.IsPrimaryKey = isPrimaryKey;
         this.IsAutoIncrement = Has<AutoIncrementAttribute>(property);
         this.IsComputed = Has<ComputeAttribute>(property);
-        this.IsRequired = Has<RequiredAttribute>(property);
+        this.IsRequired = Has<RequiredAttribute>(property) || Has<System.ComponentModel.DataAnnotations.RequiredAttribute>(property);
         this.IsMaxText = Has<MaxTextAttribute>(property);
         this.IsEnumText = this.ValueType.IsEnum && Has<EnumAsTextAttribute>(property);
         this.MaxLength = Get<StringLengthAttribute>(property)?.Length;
@@ -68,7 +68,7 @@ public sealed class ColumnModel
     public bool IsNullable { get; }
 
     /// <summary>
-    /// Gets a value indicating whether the property is marked as required.
+    /// Gets a value indicating whether the property is marked as required, with the attribute of this library or the one of .NET.
     /// </summary>
     public bool IsRequired { get; }
 

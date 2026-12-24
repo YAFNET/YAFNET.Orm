@@ -47,6 +47,11 @@ internal static class ValueConversion
             return Expression.ConvertChecked(Expression.Condition(value, Expression.Constant(1), Expression.Constant(0)), target);
         }
 
+        if (target == typeof(TimeSpan) && IsNumber(source))
+        {
+            return Call(nameof(ToTimeSpan), Expression.ConvertChecked(value, typeof(long)));
+        }
+
         return ConvertSpecial(value, target)
                ?? throw new InvalidCastException($"The type {source} can't be read as {target}.");
     }
@@ -116,6 +121,11 @@ internal static class ValueConversion
         return float.IsInfinity(result) && !double.IsInfinity(value)
             ? throw new OverflowException($"{value.ToString(CultureInfo.InvariantCulture)} is too large for a float.")
             : result;
+    }
+
+    private static TimeSpan ToTimeSpan(long ticks)
+    {
+        return TimeSpan.FromTicks(ticks);
     }
 
     private static string ToText(IFormattable value)

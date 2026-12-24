@@ -64,6 +64,8 @@ public class Topic
 }
 ```
 
+`[Required]` can also be the attribute of `System.ComponentModel.DataAnnotations`, then ASP.NET validates the input with it as well.
+
 ## Connections
 
 A `Database` has the dialect and the connection string. Create it once and keep it.
@@ -200,6 +202,16 @@ public class PrefixNaming : NamingStrategy
     public override string GetTableName(string name) => "yaf_" + name;
 }
 ```
+
+## Dates
+
+Dates are stored in UTC: a local `DateTime` is converted, one without a kind is taken as UTC, and what is read has the kind UTC. For a database with local dates the values can be stored as they are, then nothing is converted and a date that is read has no kind:
+
+```csharp
+var local = new Database(new SqliteDialect(new DialectOptions { DateStyle = DateStyle.AsGiven }), "Data Source=local.db");
+```
+
+A `TimeSpan` is stored as its ticks, in a column for a `long`.
 
 ## Watching the commands
 

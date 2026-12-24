@@ -229,7 +229,7 @@ public abstract partial class SchemaDialect
         var type = column.GetDeclaredType(this.Dialect.Kind) is { } declared
             ? this.NormalizeType(declared.ToUpperInvariant())
             : this.GetType(column);
-        var value = column.HasDefault ? ValueNormalizer.Normalize(column.ToStoredValue(column.DefaultValue)) : null;
+        var value = column.HasDefault ? this.Dialect.Normalize(column.ToStoredValue(column.DefaultValue)) : null;
         var hasEmptyDefault = value is string { Length: 0 };
 
         return new ColumnDefinition(

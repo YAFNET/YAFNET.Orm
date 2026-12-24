@@ -115,6 +115,11 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
             return Call(nameof(SqliteRow.ReadDate), row, ordinal);
         }
 
+        if (valueType == typeof(TimeSpan))
+        {
+            return Call(nameof(SqliteRow.ReadInteger), row, ordinal);
+        }
+
         var method = Type.GetTypeCode(valueType) switch
         {
             TypeCode.Boolean => nameof(SqliteRow.ReadBoolean),
@@ -218,7 +223,7 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     {
         return value switch
         {
-            DateTime date => SqliteDate.Format(date),
+            DateTime date => SqliteDate.Format(date, this.DateStyle),
             Guid guid => guid.ToByteArray(),
             bool flag => flag ? 1 : 0,
             decimal number => (double)number,
@@ -229,7 +234,7 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     /// <inheritdoc />
     protected override string FormatDate(DateTime value)
     {
-        return "'" + SqliteDate.Format(value) + "'";
+        return "'" + SqliteDate.Format(value, this.DateStyle) + "'";
     }
 
     /// <inheritdoc />

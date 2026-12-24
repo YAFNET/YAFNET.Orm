@@ -234,7 +234,15 @@ internal sealed class RowReaderCompiler
 
     private Expression ReadValue(Expression position, Type fieldType, Type valueType)
     {
-        return ValueConversion.Convert(this.dialect.ReadValue(this.row, position, fieldType, valueType), valueType);
+        var value = this.dialect.ReadValue(this.row, position, fieldType, valueType);
+
+        // a DateTimeOffset is a point in time, it is stored in UTC with every style
+        if (this.dialect.DateStyle == DateStyle.AsGiven && value.Type == typeof(DateTime) && valueType != typeof(DateTimeOffset))
+        {
+            value = Expression.Call(typeof(DateTime), nameof(DateTime.SpecifyKind), null, value, Expression.Constant(DateTimeKind.Unspecified));
+        }
+
+        return ValueConversion.Convert(value, valueType);
     }
 
     private Expression ReadEnum(Expression position, Type fieldType, Type type)

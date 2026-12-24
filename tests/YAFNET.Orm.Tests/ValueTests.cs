@@ -70,6 +70,35 @@ public class ValueTests
         });
     }
 
+    [TestCase(DateTimeKind.Local)]
+    [TestCase(DateTimeKind.Utc)]
+    [TestCase(DateTimeKind.Unspecified)]
+    public void Dates_Can_Be_Stored_As_Given(DateTimeKind kind)
+    {
+        var options = new DialectOptions { DateStyle = DateStyle.AsGiven };
+        var date = DateTime.SpecifyKind(Date, kind);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(new SqlServer.SqlServerDialect(options).QuoteValue(date), Is.EqualTo("CAST('2026-12-02T05:28:40.000' AS DATETIME)"));
+            Assert.That(new SqlServer.SqlServerDialect(options).ToParameterValue(date), Is.EqualTo(Date));
+            Assert.That(new MySql.MySqlDialect(options).ToParameterValue(date), Is.EqualTo(Date));
+            Assert.That(new PostgreSQL.PostgreSqlDialect(options).ToParameterValue(date), Is.EqualTo(Date));
+            Assert.That(new Sqlite.SqliteDialect(options).ToParameterValue(date), Is.EqualTo("2026-12-02 05:28:40"));
+            Assert.That(new Sqlite.SqliteDialect(options).QuoteValue(date), Is.EqualTo("'2026-12-02 05:28:40'"));
+        });
+    }
+
+    [Test]
+    public void TimeSpan_Is_Its_Ticks()
+    {
+        foreach (var dialect in Check.All)
+        {
+            Assert.That(dialect.ToParameterValue(TimeSpan.FromHours(6)), Is.EqualTo(216000000000L));
+            Assert.That(dialect.QuoteValue(TimeSpan.FromHours(-6)), Is.EqualTo("-216000000000"));
+        }
+    }
+
     [Test]
     public void PostgreSql_Date_Has_No_Kind()
     {
@@ -159,7 +188,7 @@ public class ValueTests
         Assert.Multiple(() =>
         {
             Assert.That(() => dialect.QuoteValue(new Version(1, 0)), Throws.TypeOf<NotSupportedException>());
-            Assert.That(() => dialect.ToParameterValue(TimeSpan.Zero), Throws.TypeOf<NotSupportedException>());
+            Assert.That(() => dialect.ToParameterValue(new Version(1, 0)), Throws.TypeOf<NotSupportedException>());
             Assert.That(() => dialect.QuoteValue(double.NaN), Throws.TypeOf<NotSupportedException>());
         });
     }

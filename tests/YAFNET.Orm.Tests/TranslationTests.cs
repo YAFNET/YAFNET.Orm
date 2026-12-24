@@ -132,7 +132,7 @@ public class TranslationTests
     {
         var isKnown = false;
         var ids = new List<int> { 1 };
-        var strange = new List<object> { TimeSpan.Zero };
+        var strange = new List<object> { new Version(1, 0) };
 
         Values(x => x.Points == (decimal)(isKnown ? x.ID : 4), 4m);
         Values(x => x.Rights == (UserFlags)(isKnown ? x.ID : 2), 2);
@@ -162,7 +162,7 @@ public class TranslationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(() => query.Where("1 = @p", new { p = TimeSpan.Zero }), Throws.TypeOf<NotSupportedException>().With.Message.Contains("parameter p"));
+            Assert.That(() => query.Where("1 = @p", new { p = new Version(1, 0) }), Throws.TypeOf<NotSupportedException>().With.Message.Contains("parameter p"));
             Assert.That(() => query.Where("1 = @p", new System.Collections.Hashtable { [1] = 1 }), Throws.ArgumentException.With.Message.Contains("strings"));
             Assert.That(
                 Check.Values(Check.Sqlite.From<User>().Where("1 = @p", new System.Collections.Hashtable { ["p"] = null }).ToSql()),

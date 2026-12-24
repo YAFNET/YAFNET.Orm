@@ -20,6 +20,7 @@
     <Compile Include="../YAFNET.Orm.Tests/ConstraintDiffTests.cs" Link="Shared/ConstraintDiffTests.cs" />
     <Compile Include="../YAFNET.Orm.Tests/CultureScope.cs" Link="Shared/CultureScope.cs" />
     <Compile Include="../YAFNET.Orm.Tests/DatabaseTest.cs" Link="Shared/DatabaseTest.cs" />
+    <Compile Include="../YAFNET.Orm.Tests/DateStyleTests.cs" Link="Shared/DateStyleTests.cs" />
     <Compile Include="../YAFNET.Orm.Tests/FakeConnection.cs" Link="Shared/FakeConnection.cs" />
     <Compile Include="../YAFNET.Orm.Tests/MappingTests.cs" Link="Shared/MappingTests.cs" />
     <Compile Include="../YAFNET.Orm.Tests/Models.cs" Link="Shared/Models.cs" />

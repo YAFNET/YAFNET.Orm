@@ -36,6 +36,7 @@ public abstract class Dialect
     protected Dialect(DialectOptions? options)
     {
         this.Naming = options?.Naming ?? new NamingStrategy();
+        this.DateStyle = options?.DateStyle ?? DateStyle.Utc;
     }
 
     /// <summary>
@@ -57,6 +58,11 @@ public abstract class Dialect
     /// Gets the strategy for the names in the database.
     /// </summary>
     public NamingStrategy Naming { get; }
+
+    /// <summary>
+    /// Gets the way dates are stored and read.
+    /// </summary>
+    public DateStyle DateStyle { get; }
 
     /// <summary>
     /// Gets the SQL for tables, views and their parts.
@@ -222,7 +228,7 @@ public abstract class Dialect
     /// <returns>The SQL. It does not depend on the culture of the thread.</returns>
     public string QuoteValue(object? value)
     {
-        return ValueNormalizer.Normalize(value) switch
+        return this.Normalize(value) switch
         {
             null => "NULL",
             string text => this.FormatText(text),
@@ -239,13 +245,14 @@ public abstract class Dialect
     }
 
     /// <summary>
-    /// Converts a value to the one that is given to the driver. An enum is its number, a date is in UTC.
+    /// Converts a value to the one that is given to the driver. An enum is its number, a date is in UTC unless <see cref="DateStyle"/> says
+    /// something else, a TimeSpan is its ticks.
     /// </summary>
     /// <param name="value">The value.</param>
     /// <returns>The converted value, or null for null and DBNull.</returns>
     public object? ToParameterValue(object? value)
     {
-        var normalized = ValueNormalizer.Normalize(value);
+        var normalized = this.Normalize(value);
 
         return normalized == null ? null : this.ConvertValue(normalized);
     }
@@ -399,6 +406,16 @@ public abstract class Dialect
     protected internal virtual bool IsSupported(DbConnection connection)
     {
         return true;
+    }
+
+    /// <summary>
+    /// Converts a value to one of the types every database can store. A date always has the kind UTC afterwards, with
+    /// <see cref="DateStyle.AsGiven"/> its time is not changed.
+    /// </summary>
+    internal object? Normalize(object? value)
+    {
+        return ValueNormalizer.Normalize(
+            this.DateStyle == DateStyle.AsGiven && value is DateTime date ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : value);
     }
 
     /// <summary>
@@ -663,7 +680,7 @@ public abstract class Dialect
     /// <summary>
     /// Converts a value to the one that is given to the driver.
     /// </summary>
-    /// <param name="value">An int, long, decimal, double, bool, string, Guid, byte[] or a DateTime in UTC.</param>
+    /// <param name="value">An int, long, decimal, double, bool, string, Guid, byte[] or a DateTime with the kind UTC.</param>
     /// <returns>The value for the driver.</returns>
     protected virtual object ConvertValue(object value)
     {
@@ -695,7 +712,7 @@ public abstract class Dialect
     /// <summary>
     /// Writes a date as a literal.
     /// </summary>
-    /// <param name="value">The date in UTC.</param>
+    /// <param name="value">The date, its kind is UTC.</param>
     /// <returns>The SQL.</returns>
     protected abstract string FormatDate(DateTime value);
 

@@ -7,7 +7,7 @@ using System;
 namespace YAF.Orm.Attributes;
 
 /// <summary>
-/// The column is NOT NULL.
+/// The column is NOT NULL. System.ComponentModel.DataAnnotations.RequiredAttribute does the same, and validates the input of a form as well.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class RequiredAttribute : Attribute;

@@ -35,9 +35,12 @@ internal static class SqliteDate
         "yyyy-MM-ddTHH:mm:ss.FFFFFFFK"
     ];
 
-    public static string Format(DateTime value)
+    /// <summary>
+    /// Writes a date. Only one in UTC has the Z.
+    /// </summary>
+    public static string Format(DateTime value, DateStyle style = DateStyle.Utc)
     {
-        return value.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture);
+        return value.ToString(style == DateStyle.Utc ? "yyyy-MM-dd HH:mm:ss.FFFFFFF'Z'" : "yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture);
     }
 
     /// <summary>

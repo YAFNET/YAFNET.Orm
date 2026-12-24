@@ -30,6 +30,14 @@ public class ModelTests
     }
 
     [Test]
+    public void The_Required_Attribute_Of_Net_Is_Not_Null()
+    {
+        var name = EntityModel.For<ValidatedItem>().FindColumn("Name")!;
+
+        Assert.That((name.IsRequired, name.IsNullable), Is.EqualTo((true, false)));
+    }
+
+    [Test]
     public void Attributes_Are_In_The_Model()
     {
         var model = EntityModel.For<User>();
@@ -207,6 +215,14 @@ public class ModelTests
 
         [Default(3)]
         public short Small { get; set; }
+    }
+
+    public class ValidatedItem
+    {
+        public int Id { get; set; }
+
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Name { get; set; } = string.Empty;
     }
 
     public class WithoutColumns
