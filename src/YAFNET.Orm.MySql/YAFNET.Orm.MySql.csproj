@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).MySql</AssemblyName>
+    <Description>The MySQL and MariaDB dialect</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../YAFNET.Orm/YAFNET.Orm.csproj" />
+  </ItemGroup>
+
+</Project>

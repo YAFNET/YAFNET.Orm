@@ -1,8 +1,8 @@
 <Project>
 
-  <!-- The name of the library: package prefix, assembly names and root namespace. A rename changes this property and the namespace in the sources. -->
+  <!-- The assembly names and the root namespace, as in the other projects of YAF: the package is YAFNET.Orm, the assembly and the namespace YAF.Orm. -->
   <PropertyGroup>
-    <LibraryName>SlimRow</LibraryName>
+    <LibraryName>YAF.Orm</LibraryName>
   </PropertyGroup>
 
   <PropertyGroup>

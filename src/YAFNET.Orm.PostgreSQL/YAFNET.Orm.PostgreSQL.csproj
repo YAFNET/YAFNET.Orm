@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).PostgreSQL</AssemblyName>
+    <Description>The PostgreSQL dialect</Description>
+  </PropertyGroup>
+
+  <!-- version 8 is the last one for .NET Framework -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net481'">
+    <PackageReference Include="Npgsql" Version="8.0.9" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net481'">
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../YAFNET.Orm/YAFNET.Orm.csproj" />
+  </ItemGroup>
+
+</Project>

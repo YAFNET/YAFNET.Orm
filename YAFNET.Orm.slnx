@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/YAFNET.Orm.Benchmarks/YAFNET.Orm.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/YAFNET.Orm/YAFNET.Orm.csproj" />
+    <Project Path="src/YAFNET.Orm.SqlServer/YAFNET.Orm.SqlServer.csproj" />
+    <Project Path="src/YAFNET.Orm.MySql/YAFNET.Orm.MySql.csproj" />
+    <Project Path="src/YAFNET.Orm.PostgreSQL/YAFNET.Orm.PostgreSQL.csproj" />
+    <Project Path="src/YAFNET.Orm.Sqlite/YAFNET.Orm.Sqlite.csproj" />
+    <Project Path="src/YAFNET.Orm.Sqlite.Data/YAFNET.Orm.Sqlite.Data.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/YAFNET.Orm.DatabaseTests/YAFNET.Orm.DatabaseTests.csproj" />
+    <Project Path="tests/YAFNET.Orm.Tests/YAFNET.Orm.Tests.csproj" />
+  </Folder>
+</Solution>

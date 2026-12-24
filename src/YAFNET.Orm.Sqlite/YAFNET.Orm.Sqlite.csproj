@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>$(LibraryName).Sqlite</AssemblyName>
+    <Description>The SQLite dialect with the driver System.Data.SQLite</Description>
+  </PropertyGroup>
+
+  <!-- the driver does not contain the native library since version 2 -->
+  <ItemGroup>
+    <PackageReference Include="System.Data.SQLite" Version="2.0.5" />
+    <PackageReference Include="SourceGear.sqlite3" Version="3.55.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../YAFNET.Orm/YAFNET.Orm.csproj" />
+  </ItemGroup>
+
+</Project>
