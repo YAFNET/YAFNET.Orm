@@ -66,10 +66,24 @@ jobs:
       - name: Push to NuGet.org
         if: steps.check_tag.outputs.exists == 'false'
         shell: bash
-        # --skip-duplicate: a re-run after a failed GitHub release step must not fail on the package that is already on NuGet
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        # --skip-duplicate: a re-run after a failed GitHub release step must not fail on the package that is already on NuGet.
+        # NuGet has the same answer (409) for a package id that is reserved for another owner, so the package has to be there.
         run: |
           for package in artifacts/*.nupkg; do
-            dotnet nuget push "$package" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+            output=$(dotnet nuget push "$package" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate 2>&1) || { echo "$output"; exit 1; }
+            echo "$output"
+
+            if echo "$output" | grep -q "Conflict"; then
+              id=$(basename "$package" ".$VERSION.nupkg" | tr '[:upper:]' '[:lower:]')
+
+              if ! curl -sf -o /dev/null "https://api.nuget.org/v3-flatcontainer/$id/$VERSION/$id.nuspec"; then
+                echo "::error::NuGet refused $id $VERSION, but the package is not there. Is the prefix of the id reserved for another owner?"
+                exit 1
+              fi
+            fi
           done
 
       - name: Build release notes from commits
