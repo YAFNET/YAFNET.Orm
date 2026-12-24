@@ -181,7 +181,7 @@ internal sealed partial class ExpressionTranslator
             }
         }
 
-        this.CheckEnumText(left, right, isEquality, whole);
+        CheckEnumText(left, right, isEquality, whole);
 
         var symbol = operation switch
         {
@@ -203,7 +203,7 @@ internal sealed partial class ExpressionTranslator
         return isNegated ? OperandComposer.Not(condition) : condition;
     }
 
-    private void CheckEnumText(Operand left, Operand right, bool isEquality, Expression whole)
+    private static void CheckEnumText(Operand left, Operand right, bool isEquality, Expression whole)
     {
         if (!left.IsEnumText && !right.IsEnumText)
         {

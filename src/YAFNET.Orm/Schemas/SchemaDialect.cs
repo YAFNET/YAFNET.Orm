@@ -206,9 +206,9 @@ public abstract partial class SchemaDialect
     {
         Guard.NotNull(name, nameof(name));
 
-        return string.IsNullOrEmpty(name.Schema)
-            ? this.Dialect.QuoteName(name.Name)
-            : this.Dialect.QuoteName(name.Schema!) + "." + this.Dialect.QuoteName(name.Name);
+        return name.Schema is { Length: > 0 } schema
+            ? this.Dialect.QuoteName(schema) + "." + this.Dialect.QuoteName(name.Name)
+            : this.Dialect.QuoteName(name.Name);
     }
 
     /// <summary>
@@ -236,7 +236,7 @@ public abstract partial class SchemaDialect
             this.CheckName(this.Dialect.Naming.GetColumnName(column.Name)),
             type,
             column.IsNullable && !isKey && !column.IsAutoIncrement,
-            !column.HasDefault || hasEmptyDefault ? null : value == null ? Null : this.FormatDefault(value),
+            !column.HasDefault || hasEmptyDefault ? null : this.FormatDefaultOrNull(value),
             column.IsAutoIncrement)
         {
             Collation = this.GetCollation(type),
@@ -253,6 +253,11 @@ public abstract partial class SchemaDialect
         var known = current.Default == null ? null : this.ReadDefault(current.Default);
 
         return wanted == known || (column.HasEmptyDefault && known is { Length: 0 }) || (IsNumber(wanted, out var first) && IsNumber(known, out var second) && first == second);
+    }
+
+    private string FormatDefaultOrNull(object? value)
+    {
+        return value == null ? Null : this.FormatDefault(value);
     }
 
     private string GetType(ColumnModel column)

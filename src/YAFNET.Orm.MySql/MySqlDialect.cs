@@ -206,7 +206,7 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     {
         return value switch
         {
-            DateTime date => new DateTime(date.Ticks - (date.Ticks % TimeSpan.TicksPerSecond)),
+            DateTime date => new DateTime(date.Ticks - (date.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Unspecified),
             Guid guid => guid.ToString("D"),
             _ => value
         };

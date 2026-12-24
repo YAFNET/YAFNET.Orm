@@ -114,12 +114,12 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
     private string AddName(string name, bool isUnique = false)
     {
         var free = name;
+        var number = 1;
 
-        for (var i = 2;
-             (isUnique && current.Indexes.Any(index => !index.IsConstraint && dialect.NameComparer.Equals(index.Name, free))) || !this.constraintNames.Add(free);
-             i++)
+        while ((isUnique && current.Indexes.Any(index => !index.IsConstraint && dialect.NameComparer.Equals(index.Name, free))) || !this.constraintNames.Add(free))
         {
-            free = dialect.LimitName($"{name}_{i.ToString(CultureInfo.InvariantCulture)}");
+            number++;
+            free = dialect.LimitName($"{name}_{number.ToString(CultureInfo.InvariantCulture)}");
         }
 
         return free;

@@ -44,8 +44,9 @@ internal static class DefaultText
         }
 
         var depth = 0;
+        var i = 0;
 
-        for (var i = 0; i < text.Length; i++)
+        while (i < text.Length)
         {
             switch (text[i])
             {
@@ -64,6 +65,8 @@ internal static class DefaultText
                 case ')' when --depth == 0:
                     return i == text.Length - 1;
             }
+
+            i++;
         }
 
         return false;
@@ -79,16 +82,21 @@ internal static class DefaultText
             return -1;
         }
 
-        for (var i = start + 1; i < text.Length; i++)
-        {
-            if (text[i] == '\'')
-            {
-                if (i + 1 == text.Length || text[i + 1] != '\'')
-                {
-                    return i;
-                }
+        var i = start + 1;
 
+        while (i < text.Length)
+        {
+            if (text[i] != '\'')
+            {
                 i++;
+            }
+            else if (i + 1 == text.Length || text[i + 1] != '\'')
+            {
+                return i;
+            }
+            else
+            {
+                i += 2;
             }
         }
 

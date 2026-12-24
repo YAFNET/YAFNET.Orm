@@ -78,8 +78,11 @@ internal sealed class MigrationHistory(DatabaseConnection db)
     {
         var length = this.columns.Value.Find(other => string.Equals(other.Name, column, StringComparison.OrdinalIgnoreCase))?.MaxLength;
 
-        return text == null || length == null || text.Length <= length
-            ? text
-            : text.Substring(0, char.IsHighSurrogate(text[length.Value - 1]) ? length.Value - 1 : length.Value);
+        if (text == null || length == null || text.Length <= length)
+        {
+            return text;
+        }
+
+        return text.Substring(0, char.IsHighSurrogate(text[length.Value - 1]) ? length.Value - 1 : length.Value);
     }
 }

@@ -143,7 +143,9 @@ public sealed class DatabaseTransaction : DbTransaction
             }
             else
             {
+#pragma warning disable S6966 // the synchronous branch
                 command.ExecuteNonQuery();
+#pragma warning restore S6966
             }
         }
 

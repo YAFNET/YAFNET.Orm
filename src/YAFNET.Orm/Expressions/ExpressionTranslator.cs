@@ -66,9 +66,12 @@ internal sealed partial class ExpressionTranslator
     {
         var operand = this.Visit(expression);
 
-        return operand.IsConstant
-            ? new ParameterFragment(column.ToStoredValue(operand.Constant), column.IsEnumText ? typeof(string) : column.ValueType)
-            : this.composer.ToValue(operand);
+        if (!operand.IsConstant)
+        {
+            return this.composer.ToValue(operand);
+        }
+
+        return new ParameterFragment(column.ToStoredValue(operand.Constant), column.IsEnumText ? typeof(string) : column.ValueType);
     }
 
     private static NotSupportedException Unsupported(Expression expression, string? reason = null)

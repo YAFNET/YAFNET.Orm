@@ -53,7 +53,8 @@ internal sealed class CommandWatch(DbCommand command)
             limit.CancelAfter(TimeSpan.FromSeconds(Math.Min(timeout, MaxTimeout)));
         }
 
-        var registration = limit.Token.Register(() => this.stopping = Task.Run(this.StopAsync));
+        // no token: StopAsync has to end normally, a cancelled task would throw in WasStoppedAsync
+        var registration = limit.Token.Register(() => this.stopping = Task.Run(this.StopAsync, CancellationToken.None));
         Exception? error = null;
 
         try
@@ -77,7 +78,9 @@ internal sealed class CommandWatch(DbCommand command)
         }
         finally
         {
+#pragma warning disable S6966 // the callback has ended already, and .NET Framework has no DisposeAsync here
             registration.Dispose();
+#pragma warning restore S6966
             this.finished.Dispose();
         }
 
@@ -89,9 +92,11 @@ internal sealed class CommandWatch(DbCommand command)
     /// </summary>
     private async Task<bool> WasStoppedAsync(CancellationTokenRegistration registration)
     {
+#pragma warning disable S6966 // .NET Framework has no asynchronous version of these methods, and both only take a moment
         // waits for a callback that is running, afterwards the task is known
         registration.Dispose();
         this.finished.Cancel();
+#pragma warning restore S6966
 
         if (this.stopping == null)
         {

@@ -45,11 +45,11 @@ internal static class DefaultValueConverter
 
     private static bool ToBoolean(object value)
     {
-        return System.Convert.ToString(value, CultureInfo.InvariantCulture) switch
+        return System.Convert.ToString(value, CultureInfo.InvariantCulture)! switch
         {
             "1" => true,
             "0" => false,
-            var text => bool.Parse(text!)
+            var text => bool.Parse(text)
         };
     }
 }

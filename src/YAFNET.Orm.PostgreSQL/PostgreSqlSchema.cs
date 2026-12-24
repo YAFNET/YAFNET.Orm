@@ -17,7 +17,10 @@ namespace YAF.Orm.PostgreSQL;
 /// </summary>
 internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialect(dialect)
 {
-    private static readonly Regex Conversion = new(@"^(?<value>.+?)(::[a-z_""][a-z0-9_"" .]*(\([0-9,]+\))?[a-z ]*(\[\])?)+$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+    private static readonly Regex Conversion = new(
+        @"^(?<value>.+?)(::[a-z_""][a-z0-9_"" .]*(\([0-9,]+\)[a-z ]*)?(\[\])?)+$",
+        RegexOptions.CultureInvariant | RegexOptions.Singleline,
+        TimeSpan.FromSeconds(5));
 
     /// <summary>
     /// Gets the comparer for names. They are always quoted, so upper and lower case are different names.
@@ -57,18 +60,26 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
     /// <inheritdoc />
     protected override string? GetColumnType(Type type)
     {
-        return type == typeof(Guid) ? "UUID"
-            : type == typeof(byte[]) ? "BYTEA"
-            : Type.GetTypeCode(type) switch
-            {
-                TypeCode.Int32 => "INTEGER",
-                TypeCode.Int64 => "BIGINT",
-                TypeCode.Decimal => "NUMERIC(38,10)",
-                TypeCode.Double => "DOUBLE PRECISION",
-                TypeCode.Boolean => "BOOLEAN",
-                TypeCode.DateTime => "TIMESTAMP WITHOUT TIME ZONE",
-                _ => null
-            };
+        if (type == typeof(Guid))
+        {
+            return "UUID";
+        }
+
+        if (type == typeof(byte[]))
+        {
+            return "BYTEA";
+        }
+
+        return Type.GetTypeCode(type) switch
+        {
+            TypeCode.Int32 => "INTEGER",
+            TypeCode.Int64 => "BIGINT",
+            TypeCode.Decimal => "NUMERIC(38,10)",
+            TypeCode.Double => "DOUBLE PRECISION",
+            TypeCode.Boolean => "BOOLEAN",
+            TypeCode.DateTime => "TIMESTAMP WITHOUT TIME ZONE",
+            _ => null
+        };
     }
 
     /// <inheritdoc />
@@ -109,7 +120,8 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
     /// <inheritdoc />
     protected override string DefineColumn(ColumnDefinition column, bool isKey)
     {
-        var type = !column.IsAutoIncrement ? column.Type : column.Type == "BIGINT" ? "BIGSERIAL" : "SERIAL";
+        var serial = column.Type == "BIGINT" ? "BIGSERIAL" : "SERIAL";
+        var type = column.IsAutoIncrement ? serial : column.Type;
 
         return $"{this.Dialect.QuoteName(column.Name)} {type}{DefineNullAndDefault(column)}{(isKey ? " PRIMARY KEY" : string.Empty)}";
     }
@@ -155,9 +167,12 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
     /// <inheritdoc />
     public override string DropIndex(ObjectName table, IndexInfo index)
     {
-        return index.IsPrimaryKey || index.IsConstraint
-            ? this.DropConstraint(table, index.Name, index.IsPrimaryKey ? ConstraintKind.PrimaryKey : ConstraintKind.Unique)
-            : $"DROP INDEX {this.Quote(new ObjectName(table.Schema, index.Name))}";
+        if (!index.IsPrimaryKey && !index.IsConstraint)
+        {
+            return $"DROP INDEX {this.Quote(new ObjectName(table.Schema, index.Name))}";
+        }
+
+        return this.DropConstraint(table, index.Name, index.IsPrimaryKey ? ConstraintKind.PrimaryKey : ConstraintKind.Unique);
     }
 
     /// <inheritdoc />

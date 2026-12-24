@@ -181,9 +181,9 @@ public abstract class Dialect
         Guard.NotNull(model, nameof(model));
 
         var name = this.QuoteName(this.Naming.GetTableName(model.TableName));
-        var schema = this.Naming.GetSchema(model.TableName);
+        var schemaName = this.Naming.GetSchema(model.TableName);
 
-        return string.IsNullOrEmpty(schema) ? name : this.QuoteName(schema!) + "." + name;
+        return schemaName is { Length: > 0 } ? this.QuoteName(schemaName) + "." + name : name;
     }
 
     /// <summary>
@@ -256,7 +256,9 @@ public abstract class Dialect
     /// <param name="value">The SQL of the value.</param>
     /// <param name="replacement">The SQL of the value that is used for NULL.</param>
     /// <returns>The SQL.</returns>
+#pragma warning disable S2325 // public, and a method of the dialect like the others that get SQL
     public string IsNull(string value, string replacement)
+#pragma warning restore S2325
     {
         return $"COALESCE({value}, {replacement})";
     }

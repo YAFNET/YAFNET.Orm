@@ -42,7 +42,9 @@ internal sealed class ExpressionSet
             return this.many.Contains(expression);
         }
 
+#pragma warning disable S3267 // called for every part of a lambda, Any would create a delegate each time
         foreach (var other in this.few)
+#pragma warning restore S3267
         {
             if (other == expression)
             {

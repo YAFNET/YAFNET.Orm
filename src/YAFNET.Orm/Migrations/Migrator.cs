@@ -185,8 +185,10 @@ public sealed class Migrator
             throw new ArgumentException($"{type} is no migration, it has to be derived from {nameof(MigrationBase)}.", nameof(type));
         }
 
+#pragma warning disable S3011 // the constructor of a migration can be private, see Create
         return type.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null) != null
             ? type
             : throw new ArgumentException($"The migration {type} needs a constructor without parameters.", nameof(type));
+#pragma warning restore S3011
     }
 }

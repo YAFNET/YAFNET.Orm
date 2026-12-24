@@ -23,12 +23,15 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
     /// </summary>
     private const string MaxTextLength = "1000000";
 
+    private static readonly TimeSpan RegexTimeout = TimeSpan.FromSeconds(5);
+
     /// <summary>
     /// The text after the first WHERE that does not belong to a text, a quoted name or a comment.
     /// </summary>
     private static readonly Regex IndexCondition = new(
         @"^(?>'[^']*'|""[^""]*""|`[^`]*`|\[[^\]]*\]|--[^\n]*|/\*.*?\*/|(?!WHERE(?![\w$]))[\w$]+|[^\w'""`\[])*WHERE(?<condition>.+)$",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline);
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline,
+        RegexTimeout);
 
     /// <inheritdoc />
     public override bool HasSchemas => false;
@@ -48,16 +51,24 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
     /// <inheritdoc />
     protected override string? GetColumnType(Type type)
     {
-        return type == typeof(Guid) ? "CHAR(36)"
-            : type == typeof(byte[]) ? "BLOB"
-            : Type.GetTypeCode(type) switch
-            {
-                TypeCode.Int32 or TypeCode.Int64 or TypeCode.Boolean => "INTEGER",
-                TypeCode.Decimal => "DECIMAL(38,10)",
-                TypeCode.Double => "DOUBLE",
-                TypeCode.DateTime => "VARCHAR(8000)",
-                _ => null
-            };
+        if (type == typeof(Guid))
+        {
+            return "CHAR(36)";
+        }
+
+        if (type == typeof(byte[]))
+        {
+            return "BLOB";
+        }
+
+        return Type.GetTypeCode(type) switch
+        {
+            TypeCode.Int32 or TypeCode.Int64 or TypeCode.Boolean => "INTEGER",
+            TypeCode.Decimal => "DECIMAL(38,10)",
+            TypeCode.Double => "DOUBLE",
+            TypeCode.DateTime => "VARCHAR(8000)",
+            _ => null
+        };
     }
 
     /// <inheritdoc />
@@ -69,7 +80,7 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
     /// <inheritdoc />
     public override ColumnInfo ReadColumn(ColumnRow row)
     {
-        var length = Regex.Match(row.Type, @"(CHAR|TEXT)[A-Z ]*\(\s*([0-9]+)\s*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Groups[2].Value;
+        var length = Regex.Match(row.Type, @"(CHAR|TEXT)[A-Z ]*\(\s*([0-9]+)\s*\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RegexTimeout).Groups[2].Value;
 
         return base.ReadColumn(row) with
         {

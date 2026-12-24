@@ -161,7 +161,9 @@ public sealed class Database(Dialect dialect, string connectionString)
             }
             else
             {
+#pragma warning disable S6966 // the synchronous branch
                 connection.Open();
+#pragma warning restore S6966
             }
 
             var result = new DatabaseConnection(this, connection, true, null);

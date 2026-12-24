@@ -21,6 +21,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../README.md;$(MSBuildThisFileDirectory)../LICENSE.md;$(MSBuildThisFileDirectory)../NOTICE" Pack="true" PackagePath="" Visible="false" />
   </ItemGroup>
 

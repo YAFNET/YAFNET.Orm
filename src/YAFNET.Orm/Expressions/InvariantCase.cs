@@ -45,8 +45,11 @@ internal sealed class InvariantCase : ExpressionVisitor
 
     protected override Expression VisitMethodCall(MethodCallExpression node)
     {
-        return IsCultureCall(node.Method)
-            ? Expression.Call(this.Visit(node.Object), node.Method.Name == nameof(string.ToUpper) ? ToUpper : ToLower)
-            : base.VisitMethodCall(node);
+        if (!IsCultureCall(node.Method))
+        {
+            return base.VisitMethodCall(node);
+        }
+
+        return Expression.Call(this.Visit(node.Object), node.Method.Name == nameof(string.ToUpper) ? ToUpper : ToLower);
     }
 }

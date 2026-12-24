@@ -15,7 +15,9 @@ public enum SqlTextSyntax
     /// <summary>
     /// Only the syntax that all databases have: 'text', "name", -- comment and /* comment */.
     /// </summary>
+#pragma warning disable S2346 // the name is public, and it is the syntax of the standard, not no syntax
     Standard = 0,
+#pragma warning restore S2346
 
     /// <summary>
     /// A backslash in a text escapes the next character.

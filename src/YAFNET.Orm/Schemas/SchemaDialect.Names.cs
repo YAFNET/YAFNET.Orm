@@ -54,11 +54,14 @@ public abstract partial class SchemaDialect
     /// </summary>
     internal string CheckName(string name)
     {
-        return name.Length == 0
-            ? throw new ArgumentException("The name of a table or column is empty.")
-            : this.MeasureName(name) <= this.MaxNameLength
-                ? name
-                : throw new ArgumentException(
-                    $"The name '{name}' is too long, {this.Dialect.ServerName} allows {this.MaxNameLength.ToString(CultureInfo.InvariantCulture)}.");
+        if (name.Length == 0)
+        {
+            throw new ArgumentException("The name of a table or column is empty.");
+        }
+
+        return this.MeasureName(name) <= this.MaxNameLength
+            ? name
+            : throw new ArgumentException(
+                $"The name '{name}' is too long, {this.Dialect.ServerName} allows {this.MaxNameLength.ToString(CultureInfo.InvariantCulture)}.");
     }
 }

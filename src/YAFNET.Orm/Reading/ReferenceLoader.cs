@@ -47,11 +47,13 @@ internal abstract class ReferenceLoader
         // the foreign key is in this table, or in the other one
         var own = isList ? null : FindForeignKey(model, target, property);
         var column = own ?? KeyCondition.GetSingleKey(model);
+#pragma warning disable S2234 // the other direction: the foreign key of the target to this table
         var targetColumn = own != null
             ? KeyCondition.GetSingleKey(target)
             : FindForeignKey(target, model, null)
               ?? throw new InvalidOperationException(
                   $"The reference {model.Name}.{property.Name} needs a property with References or ForeignKey between {model.Name} and {target.Name}.");
+#pragma warning restore S2234
 
         return (ReferenceLoader)Activator.CreateInstance(typeof(ReferenceLoader<>).MakeGenericType(target.Type), property, column, targetColumn, isList)!;
     }

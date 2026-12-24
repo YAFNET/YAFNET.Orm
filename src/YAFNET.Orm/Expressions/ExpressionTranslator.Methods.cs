@@ -95,15 +95,18 @@ internal sealed partial class ExpressionTranslator
         var value = this.VisitBeside(call.Arguments[0], call.Object!);
 
         var pattern = value.IsConstant
-            ? new ParameterFragment(
-                value.Constant == null ? null : before + this.dialect.EscapeLike(value.Constant.ToString()!) + after,
-                typeof(string))
+            ? this.ToConstantPattern(value.Constant, before, after)
             : this.ToPattern(this.composer.ToValue(value), before, after);
 
         return Operand.OfCondition(
             this.dialect.Like(text, pattern, false),
             this.dialect.Like(text, pattern, true),
             Precedence.Comparison);
+    }
+
+    private ParameterFragment ToConstantPattern(object? constant, string before, string after)
+    {
+        return new ParameterFragment(constant == null ? null : before + this.dialect.EscapeLike(constant.ToString()!) + after, typeof(string));
     }
 
     private SqlFragment ToPattern(SqlFragment value, string before, string after)

@@ -38,18 +38,26 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     /// <inheritdoc />
     protected override string? GetColumnType(Type type)
     {
-        return type == typeof(Guid) ? "CHAR(36)"
-            : type == typeof(byte[]) ? "BLOB"
-            : Type.GetTypeCode(type) switch
-            {
-                TypeCode.Int32 => "INT(11)",
-                TypeCode.Int64 => "BIGINT(20)",
-                TypeCode.Decimal => "DECIMAL(38,10)",
-                TypeCode.Double => "DOUBLE",
-                TypeCode.Boolean => "TINYINT(1)",
-                TypeCode.DateTime => "DATETIME",
-                _ => null
-            };
+        if (type == typeof(Guid))
+        {
+            return "CHAR(36)";
+        }
+
+        if (type == typeof(byte[]))
+        {
+            return "BLOB";
+        }
+
+        return Type.GetTypeCode(type) switch
+        {
+            TypeCode.Int32 => "INT(11)",
+            TypeCode.Int64 => "BIGINT(20)",
+            TypeCode.Decimal => "DECIMAL(38,10)",
+            TypeCode.Double => "DOUBLE",
+            TypeCode.Boolean => "TINYINT(1)",
+            TypeCode.DateTime => "DATETIME",
+            _ => null
+        };
     }
 
     /// <inheritdoc />

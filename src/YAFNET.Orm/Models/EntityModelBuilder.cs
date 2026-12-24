@@ -32,10 +32,12 @@ internal static class EntityModelBuilder
             throw new InvalidOperationException($"{type} has no property that can be a column.");
         }
 
-        foreach (var property in columnProperties.Where(property => !IsSupported(property.PropertyType)))
+        var unsupported = columnProperties.Find(property => !IsSupported(property.PropertyType));
+
+        if (unsupported != null)
         {
             throw new InvalidOperationException(
-                $"The type {property.PropertyType} of {type}.{property.Name} can't be a column. Mark the property with Ignore or Reference.");
+                $"The type {unsupported.PropertyType} of {type}.{unsupported.Name} can't be a column. Mark the property with Ignore or Reference.");
         }
 
         var key = FindPrimaryKey(type, columnProperties);

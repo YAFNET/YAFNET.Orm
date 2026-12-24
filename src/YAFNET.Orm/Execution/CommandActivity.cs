@@ -24,6 +24,7 @@ internal readonly struct CommandActivity : IDisposable
 
     public void SetError(Exception exception)
     {
+        // there is no activity on .NET Framework
     }
 
     public void Dispose()

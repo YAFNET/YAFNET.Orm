@@ -18,24 +18,34 @@ internal sealed class SqlServerSchema(SqlServerDialect dialect) : SchemaDialect(
 {
     private const int MaxTextLength = 4000;
 
+    private static readonly char[] Parentheses = ['(', ')'];
+
     /// <inheritdoc />
     public override int MaxNameLength => 128;
 
     /// <inheritdoc />
     protected override string? GetColumnType(Type type)
     {
-        return type == typeof(Guid) ? "UNIQUEIDENTIFIER"
-            : type == typeof(byte[]) ? "VARBINARY(MAX)"
-            : Type.GetTypeCode(type) switch
-            {
-                TypeCode.Int32 => "INT",
-                TypeCode.Int64 => "BIGINT",
-                TypeCode.Decimal => "DECIMAL(38,10)",
-                TypeCode.Double => "FLOAT",
-                TypeCode.Boolean => "BIT",
-                TypeCode.DateTime => "DATETIME",
-                _ => null
-            };
+        if (type == typeof(Guid))
+        {
+            return "UNIQUEIDENTIFIER";
+        }
+
+        if (type == typeof(byte[]))
+        {
+            return "VARBINARY(MAX)";
+        }
+
+        return Type.GetTypeCode(type) switch
+        {
+            TypeCode.Int32 => "INT",
+            TypeCode.Int64 => "BIGINT",
+            TypeCode.Decimal => "DECIMAL(38,10)",
+            TypeCode.Double => "FLOAT",
+            TypeCode.Boolean => "BIT",
+            TypeCode.DateTime => "DATETIME",
+            _ => null
+        };
     }
 
     /// <inheritdoc />
@@ -175,9 +185,12 @@ internal sealed class SqlServerSchema(SqlServerDialect dialect) : SchemaDialect(
     /// <inheritdoc />
     public override string DropIndex(ObjectName table, IndexInfo index)
     {
-        return index.IsPrimaryKey || index.IsConstraint
-            ? this.DropConstraint(table, index.Name, index.IsPrimaryKey ? ConstraintKind.PrimaryKey : ConstraintKind.Unique)
-            : $"DROP INDEX {this.Dialect.QuoteName(index.Name)} ON {this.Quote(table)}";
+        if (!index.IsPrimaryKey && !index.IsConstraint)
+        {
+            return $"DROP INDEX {this.Dialect.QuoteName(index.Name)} ON {this.Quote(table)}";
+        }
+
+        return this.DropConstraint(table, index.Name, index.IsPrimaryKey ? ConstraintKind.PrimaryKey : ConstraintKind.Unique);
     }
 
     /// <summary>
@@ -325,7 +338,7 @@ internal sealed class SqlServerSchema(SqlServerDialect dialect) : SchemaDialect(
 
     private static int? GetLength(string type)
     {
-        var parts = type.Split('(', ')');
+        var parts = type.Split(Parentheses);
 
         return parts.Length > 1 && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var length) ? length : null;
     }

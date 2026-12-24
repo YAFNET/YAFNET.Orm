@@ -62,9 +62,12 @@ internal static class ValueConversion
 
         if (target == typeof(Guid))
         {
-            return source == typeof(string)
-                ? Expression.Call(typeof(Guid), nameof(Guid.Parse), null, value)
-                : source == typeof(byte[]) ? Expression.New(typeof(Guid).GetConstructor([typeof(byte[])])!, value) : null;
+            if (source == typeof(string))
+            {
+                return Expression.Call(typeof(Guid), nameof(Guid.Parse), null, value);
+            }
+
+            return source == typeof(byte[]) ? Expression.New(typeof(Guid).GetConstructor([typeof(byte[])])!, value) : null;
         }
 
         if (target == typeof(char) && source == typeof(string))

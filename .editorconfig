@@ -1,0 +1,7 @@
+root = true
+
+[*.cs]
+
+# Overloads next to each other: the synchronous and the asynchronous method of a pair stand together, so that a change of one is not forgotten
+# in the other.
+dotnet_diagnostic.S4136.severity = none

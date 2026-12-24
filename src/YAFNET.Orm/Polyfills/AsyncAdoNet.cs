@@ -15,6 +15,8 @@ namespace YAF.Orm;
 /// </summary>
 internal static class AsyncAdoNet
 {
+#pragma warning disable S5034 // the operation is finished already
+
     /// <summary>
     /// Gets the result of an operation that was started without asynchronous steps, so it is finished already.
     /// </summary>
@@ -30,6 +32,8 @@ internal static class AsyncAdoNet
     {
         task.GetAwaiter().GetResult();
     }
+
+#pragma warning restore S5034
 
 #if NET481
 

@@ -153,9 +153,11 @@ internal sealed class CommandExecutor
             shape,
             false,
             async (_, reader, row) =>
-                (this.isAsync ? await reader.ReadAsync(this.token).ConfigureAwait(false) : reader.Read())
-                    ? (true, row.Read(reader))
-                    : (false, default));
+            {
+                var isFound = this.isAsync ? await reader.ReadAsync(this.token).ConfigureAwait(false) : reader.Read();
+
+                return isFound ? (true, row.Read(reader)) : (false, default);
+            });
     }
 
     /// <summary>
@@ -267,7 +269,9 @@ internal sealed class CommandExecutor
     {
         var count = this.isAsync
             ? await command.ExecuteNonQueryAsync(this.token).ConfigureAwait(false)
+#pragma warning disable S6966 // the synchronous branch
             : command.ExecuteNonQuery();
+#pragma warning restore S6966
 
         // the drivers have -1 for a statement that changes no rows
         return Math.Max(0, count);

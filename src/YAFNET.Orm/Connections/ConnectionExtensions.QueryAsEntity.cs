@@ -18,6 +18,8 @@ namespace YAF.Orm;
 /// </content>
 public static partial class ConnectionExtensions
 {
+#pragma warning disable S1133 // the methods are not old, Obsolete makes the call an error of the compiler
+
     private const string QueryIsNoEntity = "A query is no entity. Use Delete(query) to delete its rows, or Select(query) to read them.";
 
     /// <summary>
@@ -114,4 +116,6 @@ public static partial class ConnectionExtensions
     {
         throw new ArgumentException(QueryIsNoEntity, nameof(query));
     }
+
+#pragma warning restore S1133
 }

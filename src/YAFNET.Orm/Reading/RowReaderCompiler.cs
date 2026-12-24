@@ -84,9 +84,12 @@ internal sealed class RowReaderCompiler
     {
         var arguments = tuple.GetGenericArguments();
 
-        return arguments.Length < 8
-            ? Expression.New(tuple.GetConstructor(arguments)!, values)
-            : Expression.New(tuple.GetConstructor(arguments)!, [.. values.Take(7), CreateTuple(arguments[7], [.. values.Skip(7)])]);
+        if (arguments.Length == 8)
+        {
+            values = [.. values.Take(7), CreateTuple(arguments[7], [.. values.Skip(7)])];
+        }
+
+        return Expression.New(tuple.GetConstructor(arguments)!, values);
     }
 
     private Expression ReadRow()
@@ -142,9 +145,10 @@ internal sealed class RowReaderCompiler
 
         for (var i = 0; i < models.Length; i++)
         {
-            entities[i] = Expression.MemberInit(
-                CreateInstance(models[i].Type),
-                [.. models[i].Columns.Select(column => Expression.Bind(column.Property, this.ReadColumn(ordinal++, column.Property.PropertyType)))]);
+            var instance = CreateInstance(models[i].Type);
+            MemberBinding[] bindings = [.. models[i].Columns.Select(column => Expression.Bind(column.Property, this.ReadColumn(ordinal++, column.Property.PropertyType)))];
+
+            entities[i] = Expression.MemberInit(instance, bindings);
         }
 
         return CreateTuple(this.layout.ResultType, entities);
@@ -237,9 +241,12 @@ internal sealed class RowReaderCompiler
     {
         var isText = this.dialect.IsText(this.row, position, fieldType);
 
-        return isText is ConstantExpression { Value: bool known }
-            ? known ? ReadName() : ReadNumber()
-            : Expression.Condition(isText, ReadName(), ReadNumber());
+        if (isText is ConstantExpression { Value: bool known })
+        {
+            return known ? ReadName() : ReadNumber();
+        }
+
+        return Expression.Condition(isText, ReadName(), ReadNumber());
 
         Expression ReadName()
         {

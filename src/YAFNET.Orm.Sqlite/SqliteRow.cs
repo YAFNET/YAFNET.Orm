@@ -220,7 +220,9 @@ internal struct SqliteRow(DbDataReader reader)
     private readonly Guid GetGuid(int ordinal)
     {
         // the driver gives the number of bytes it copied, so a blob that is too long needs one byte more
+#pragma warning disable S2696 // the field is not shared, every thread has its own buffer
         var bytes = guidBuffer ??= new byte[17];
+#pragma warning restore S2696
 
         if (this.reader.GetBytes(ordinal, 0, bytes, 0, bytes.Length) != 16)
         {
