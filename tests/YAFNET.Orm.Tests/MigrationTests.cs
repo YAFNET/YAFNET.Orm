@@ -49,7 +49,7 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
         var rows = this.Db.Select<MigrationRecord>().OrderBy(row => row.Id).ToList();
         Assert.That(rows.Select(row => (row.Name, row.Description)), Is.EqualTo(new[] { ("Migration2", "Creates the table: it's new"), ("Migration1", "Migration1") }));
         Assert.That(rows, Has.All.Matches<MigrationRecord>(row =>
-            row.CreatedDate >= start && row.CompletedDate >= start && row.CompletedDate <= DateTime.UtcNow.AddSeconds(2)
+            row!.CreatedDate >= start && row.CompletedDate >= start && row.CompletedDate <= DateTime.UtcNow.AddSeconds(2)
             && row.ConnectionString == null && row.ErrorCode == null && row.ErrorMessage == null && row.ErrorStackTrace == null));
         Assert.That(rows[0].Log, Does.Contain("CREATE TABLE").And.Contain("yaf_Owner").And.EndsWith("finished"));
     }

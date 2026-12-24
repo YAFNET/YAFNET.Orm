@@ -297,7 +297,7 @@ public class CreateTableTests
             {
                 Assert.That(names, Is.Unique);
                 Assert.That(names, Has.All.Matches("_[0-9a-f]{8}$"));
-                Assert.That(names, Has.All.Matches<string>(name => dialect.Schema.MeasureName(name) <= dialect.Schema.MaxNameLength));
+                Assert.That(names.Select(dialect.Schema.MeasureName), Has.All.LessThanOrEqualTo(dialect.Schema.MaxNameLength));
                 Assert.That(dialect.Schema.DefineTable(typeof(ItemLink)).ForeignKeys.Select(key => key.Name), Is.EqualTo(names));
             });
         }
