@@ -1,0 +1,115 @@
+name: build dotnet
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # both frameworks, with SQLite
+  test:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Build
+        run: dotnet build YAFNET.Orm.slnx
+
+      - name: Test
+        run: dotnet test tests/YAFNET.Orm.Tests --no-build --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-test
+          path: TestResults/**/coverage.cobertura.xml
+
+  # SQL Server, MySQL, MariaDB and PostgreSQL in containers, the tests start them
+  databases:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Test
+        run: dotnet test tests/YAFNET.Orm.DatabaseTests --framework net10.0 --logger trx --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      # the tests of a server that does not start are skipped, a release must not go out without them
+      - name: Check that no database was skipped
+        shell: bash
+        run: |
+          if grep -q 'outcome="NotExecuted"' TestResults/*.trx; then
+            echo "::error::Tests were skipped, a database server did not start."
+            grep -h -m1 -oE 'No (SqlServer|MySql|MariaDb|PostgreSql)[^<]*' TestResults/*.trx || true
+            exit 1
+          fi
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-databases
+          path: TestResults/**/coverage.cobertura.xml
+
+  coverage:
+    needs: [test, databases]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to publish the coverage badge to the "badges" branch
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Download coverage
+        uses: actions/download-artifact@v7
+        with:
+          pattern: coverage-*
+          path: TestResults
+
+      - name: Generate coverage report
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator \
+            "-reports:TestResults/**/coverage.cobertura.xml" \
+            "-targetdir:coveragereport" \
+            "-reporttypes:Badges;MarkdownSummaryGithub" \
+            "-assemblyfilters:+YAF.Orm*;-YAF.Orm.Tests;-YAF.Orm.DatabaseTests"
+          cat coveragereport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish coverage badges
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir badges
+          cp coveragereport/badge_linecoverage.svg coveragereport/badge_branchcoverage.svg badges/
+          cd badges
+          git init -q -b badges
+          git add .
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Update coverage badges"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" badges

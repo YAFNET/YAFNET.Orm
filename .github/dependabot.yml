@@ -1,0 +1,28 @@
+version: 2
+updates:
+- package-ecosystem: nuget
+  directory: "/"
+  schedule:
+    interval: daily
+    time: "04:00"
+  open-pull-requests-limit: 10
+  groups:
+    # the benchmarks need the same version of Microsoft.Data.Sqlite as the library
+    sqlite:
+      patterns:
+        - "Microsoft.Data.Sqlite"
+        - "Microsoft.EntityFrameworkCore.*"
+  ignore:
+    # version 8 is the last one for .NET Framework, the other version is for .NET: new major versions are updated by hand
+    - dependency-name: "Npgsql"
+      update-types: ["version-update:semver-major"]
+    # a new major version belongs to a new .NET version
+    - dependency-name: "Microsoft.Data.Sqlite"
+      update-types: ["version-update:semver-major"]
+    - dependency-name: "Microsoft.EntityFrameworkCore.*"
+      update-types: ["version-update:semver-major"]
+- package-ecosystem: "github-actions"
+  directory: "/"
+  schedule:
+    # Check for updates to GitHub Actions every week
+    interval: "weekly"
