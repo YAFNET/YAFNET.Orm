@@ -84,7 +84,7 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Download coverage
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: coverage-*
           path: TestResults
