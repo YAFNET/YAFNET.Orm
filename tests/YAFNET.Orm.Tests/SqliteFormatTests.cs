@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 using NUnit.Framework;
@@ -20,6 +21,31 @@ public class SqliteFormatTests(TestDriver driver) : DatabaseTest(driver)
     private static readonly DateTime Date = new DateTime(2026, 12, 2, 5, 28, 40, DateTimeKind.Utc).AddTicks(9760356);
 
     private static readonly Guid Key = new("01234567-89ab-cdef-0123-456789abcdef");
+
+    private static readonly DateTime Second = new(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+
+    private List<DateTime> AddDates()
+    {
+        var dates = new[] { 5100000, 0, 10000000, 5000000, 4999999, -1, 1 }.Select(ticks => Second.AddTicks(ticks)).ToList();
+        this.Db.InsertAll(dates.Select((date, i) => new User { Name = "user" + i, Joined = date }));
+
+        return dates;
+    }
+
+    private void Finds(List<DateTime> dates, Expression<Func<User, bool>> where, Func<DateTime, bool> expected)
+    {
+        var query = this.Db.From<User>().Where(where).OrderBy(x => x.ID).Select(x => x.Joined);
+
+        Assert.That(this.Db.Column<DateTime>(query), Is.EqualTo(dates.Where(expected)), where.ToString());
+        Assert.That(this.Db.Column<DateTime>(query.ToInlineSql()), Is.EqualTo(dates.Where(expected)), "inline " + where);
+    }
+
+    private string Explain(Func<Query<User>, Query<User>> change)
+    {
+        var sql = change(this.Db.From<User>()).ToInlineSql();
+
+        return string.Join("\n", this.Db.Select<(long, long, long, string Detail)>("EXPLAIN QUERY PLAN " + sql).Select(x => x.Detail));
+    }
 
     private static User CreateUser()
     {
@@ -198,6 +224,132 @@ public class SqliteFormatTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(this.Db.Single<User>("SELECT USERID, LASTVISIT, isactive, NAME FROM yaf_User WHERE UserID = 2")!.IsActive, Is.True);
             Assert.That(this.Db.Single<User>("SELECT userid FROM yaf_User WHERE UserID = 2")!.ID, Is.EqualTo(2));
         });
+    }
+
+    /// <summary>
+    /// The Z at the end of the text comes after a point and after the digits, so the texts have another order than the dates.
+    /// </summary>
+    [Test]
+    public void Dates_With_And_Without_A_Fraction_Are_Compared()
+    {
+        var dates = this.AddDates();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var date in dates)
+            {
+                this.Finds(dates, x => x.Joined > date, x => x > date);
+                this.Finds(dates, x => x.Joined >= date, x => x >= date);
+                this.Finds(dates, x => x.Joined < date, x => x < date);
+                this.Finds(dates, x => x.Joined <= date, x => x <= date);
+                this.Finds(dates, x => date < x.Joined, x => date < x);
+                this.Finds(dates, x => date >= x.Joined, x => date >= x);
+                this.Finds(dates, x => !(x.Joined > date), x => x <= date);
+                this.Finds(dates, x => !(x.Joined > date) || x.ID == 0, x => x <= date);
+                this.Finds(dates, x => x.Joined == date, x => x == date);
+                this.Finds(dates, x => x.Joined > date && x.Joined <= date.AddSeconds(1), x => x > date && x <= date.AddSeconds(1));
+                Assert.That(this.Db.Count<User>(x => x.LastVisit < date), Is.Zero, "NULL is not smaller");
+            }
+
+            this.Db.Execute("UPDATE yaf_User SET LastVisit = '2026-01-01 10:00:00.5Z'");
+            this.Finds(dates, x => x.Joined < x.LastVisit, x => x < Second.AddTicks(5000000));
+            this.Finds(dates, x => x.LastVisit <= x.Joined, x => x >= Second.AddTicks(5000000));
+        });
+    }
+
+    [Test]
+    public void Dates_With_And_Without_A_Fraction_Are_Sorted()
+    {
+        var dates = this.AddDates();
+        var sorted = dates.OrderBy(x => x).ToList();
+        var descending = Enumerable.Reverse(sorted).ToList();
+        var all = this.Db.From<User>().Select(x => x.Joined);
+        var early = this.Db.From<User>().Where(x => x.ID <= 3).Select(x => x.Joined);
+        var late = this.Db.From<User>().Where(x => x.ID > 3).Select(x => x.Joined);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Column<DateTime>(all.Clone().OrderBy(x => x.Joined)), Is.EqualTo(sorted));
+            Assert.That(this.Db.Column<DateTime>(all.Clone().OrderBy(x => x.BoardID).ThenByDescending(x => x.Joined)), Is.EqualTo(descending));
+            Assert.That(this.Db.Column<DateTime>(all.Clone().OrderByDescending(x => x.Joined).Limit(1, 2)), Is.EqualTo(descending.Skip(1).Take(2)));
+            Assert.That(this.Db.Column<DateTime>(this.Db.From<User>().SelectDistinct(x => x.Joined).OrderBy(x => x.Joined)), Is.EqualTo(sorted));
+            Assert.That(this.Db.Column<DateTime>(this.Db.From<User>().GroupBy(x => x.Joined).OrderBy(x => x.Joined).Select(x => x.Joined)), Is.EqualTo(sorted));
+
+            var union = early.Clone().UnionAll(late).OrderByDescending(x => x.Joined);
+            Assert.That(this.Db.Column<DateTime>(union), Is.EqualTo(descending));
+            Assert.That(this.Db.Column<DateTime>(union.Clone().Limit(1, 2)), Is.EqualTo(descending.Skip(1).Take(2)));
+            Assert.That(this.Db.RowCount(union.Clone().Take(3)), Is.EqualTo(3));
+
+            var entities = this.Db.From<User>().Where(x => x.ID <= 3).UnionAll(this.Db.From<User>().Where(x => x.ID > 3)).OrderBy(x => x.Joined).ThenBy(x => x.ID);
+            Assert.That(this.Db.Select<User>(entities).Select(x => x.Joined), Is.EqualTo(sorted));
+
+            // both classes have columns with the same names
+            var pairs = this.Db.From<User>().Join<User>((x, y) => x.ID == y.ID, "y").Where(x => x.ID <= 3)
+                .UnionAll(this.Db.From<User>().Join<User>((x, y) => x.ID == y.ID, "y").Where(x => x.ID > 3))
+                .OrderBy(x => x.Joined);
+            var names = dates.Select((date, i) => (date, i)).OrderBy(x => x.date).Select(x => "user" + x.i).ToList();
+            var rows = this.Db.SelectMulti<User, User>(pairs);
+            Assert.That(rows.Select(x => x.Item1.Name), Is.EqualTo(names));
+            Assert.That(rows.Select(x => x.Item2.Name), Is.EqualTo(names));
+        });
+    }
+
+    /// <summary>
+    /// Without a Z the texts have the order of the dates.
+    /// </summary>
+    [Test]
+    public void Local_Dates_Are_Sorted_As_They_Are()
+    {
+        var dialect = this.Driver.CreateDialect(new DialectOptions { DateStyle = DateStyle.AsGiven });
+
+        Assert.That(
+            dialect.From<User>().Where(x => x.Joined > Second).OrderBy(x => x.Joined).Select(x => Sql.Max(x.Joined)).ToSql().Text,
+            Does.Not.Contain("RTRIM").And.Not.Contain("SUBSTR").And.Not.Contain("||"));
+    }
+
+    [Test]
+    public void The_First_And_The_Last_Date()
+    {
+        var dates = this.AddDates();
+        var half = Second.AddTicks(5000000);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Scalar<User, DateTime>(x => Sql.Max(x.Joined)), Is.EqualTo(dates.Max()));
+            Assert.That(this.Db.Scalar<User, DateTime>(x => Sql.Min(x.Joined)), Is.EqualTo(dates.Min()));
+            Assert.That(this.Db.Scalar<User, DateTime>(x => Sql.Max(x.Joined), x => x.Joined < half), Is.EqualTo(Second.AddTicks(4999999)));
+            Assert.That(this.Db.Scalar<User, DateTime>(x => Sql.Max(x.Joined), x => x.Joined <= half), Is.EqualTo(half));
+            Assert.That(this.Db.Scalar<User, DateTime?>(x => Sql.Max(x.LastVisit)), Is.Null);
+            Assert.That(this.Db.Scalar<string>(this.Db.From<User>().Select(x => Sql.Max(x.Joined)).ToInlineSql()), Is.EqualTo("2026-01-01 10:00:01Z"));
+
+            var groups = this.Db.From<User>().GroupBy(x => x.Name).OrderByDescending(x => Sql.Max(x.Joined)).Select(x => x.Name);
+            Assert.That(this.Db.Column<string>(groups), Is.EqualTo(dates.Select((date, i) => (date, i)).OrderByDescending(x => x.date).Select(x => "user" + x.i)));
+            Assert.That(this.Db.Column<string>(groups.Clone().Having(x => Sql.Max(x.Joined) > half)), Has.Count.EqualTo(dates.Count(x => x > half)));
+        });
+    }
+
+    /// <summary>
+    /// A comparison finds the rows with the index of the column. An order needs an index of the expression.
+    /// </summary>
+    [Test]
+    public void The_Index_Of_A_Date_Is_Used()
+    {
+        this.AddDates();
+        this.Db.Execute("CREATE INDEX IX_Test_Joined ON yaf_User (Joined)");
+        var end = Second.AddDays(1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Explain(q => q.Where(x => x.Joined > Second)), Does.Contain("SEARCH").And.Contain("Joined>?"));
+            Assert.That(this.Explain(q => q.Where(x => x.Joined <= end)), Does.Contain("SEARCH").And.Contain("Joined<?"));
+            Assert.That(this.Explain(q => q.Where(x => x.Joined >= Second && x.Joined < end)), Does.Contain("Joined>? AND Joined<?"));
+            Assert.That(this.Explain(q => q.OrderByDescending(x => x.Joined)), Does.Contain("TEMP B-TREE"));
+        });
+
+        this.Db.Execute("CREATE INDEX IX_Test_Order ON yaf_User (RTRIM(Joined, 'Z'))");
+        Assert.That(this.Explain(q => q.OrderByDescending(x => x.Joined)), Does.Contain("IX_Test_Order").And.Not.Contain("TEMP B-TREE"));
+        Assert.That(() => this.Db.GetIndexes<User>(), Throws.Nothing);
+        Assert.That(() => this.Db.GetSchemaDiff<User>(), Throws.Nothing);
     }
 
     [Test]

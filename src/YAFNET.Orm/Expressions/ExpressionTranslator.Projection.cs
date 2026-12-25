@@ -53,9 +53,9 @@ internal sealed partial class ExpressionTranslator
     }
 
     /// <summary>
-    /// Translates the lambda to one or more expressions for GROUP BY or ORDER BY.
+    /// Translates the lambda to one or more expressions for GROUP BY or ORDER BY, and tells which are dates.
     /// </summary>
-    public List<SqlFragment> ToKeys()
+    public List<(SqlFragment Sql, bool IsDate)> ToKeys()
     {
         var body = PropertyExpression.StripConversions(this.lambda.Body);
 
@@ -64,13 +64,13 @@ internal sealed partial class ExpressionTranslator
             : [this.ToKey(body)];
     }
 
-    private SqlFragment ToKey(Expression expression)
+    private (SqlFragment Sql, bool IsDate) ToKey(Expression expression)
     {
         var operand = this.Visit(expression);
 
         return operand.IsConstant
             ? throw Unsupported(expression, "it is the same for all rows")
-            : this.composer.ToValue(operand);
+            : (this.composer.ToValue(operand), IsDate(operand.Type));
     }
 
     private void AddSelectItem(List<SelectItem> result, Expression expression, string? name)

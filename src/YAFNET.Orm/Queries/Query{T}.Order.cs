@@ -196,14 +196,14 @@ public sealed partial class Query<T>
         this.EnsureNoUnion();
         var groups = this.Translate(key).ToKeys();
         this.State.GroupBy.Clear();
-        this.State.GroupBy.AddRange(groups);
+        this.State.GroupBy.AddRange(groups.Select(group => group.Sql));
 
         return this;
     }
 
     private Query<T> AddOrder(LambdaExpression key, bool isDescending, bool isFirst)
     {
-        var items = this.Translate(key).ToKeys().Select(sql => new OrderItem(sql, isDescending)).ToList();
+        var items = this.Translate(key).ToKeys().Select(item => new OrderItem(item.Sql, isDescending, IsDate: item.IsDate)).ToList();
 
         if (isFirst)
         {

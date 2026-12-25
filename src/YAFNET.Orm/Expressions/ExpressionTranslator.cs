@@ -89,6 +89,11 @@ internal sealed partial class ExpressionTranslator
         return type.IsEnum || Type.GetTypeCode(type) is >= TypeCode.SByte and <= TypeCode.UInt64;
     }
 
+    private static bool IsDate(Type type)
+    {
+        return type == typeof(DateTime) || type == typeof(DateTimeOffset);
+    }
+
     private static void RejectEnumText(Operand operand, Expression expression)
     {
         if (operand.IsEnumText)

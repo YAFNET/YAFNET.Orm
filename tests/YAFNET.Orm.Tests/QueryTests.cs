@@ -66,7 +66,12 @@ public class QueryTests
             + " FROM [dbo].[yaf_Topic] INNER JOIN [dbo].[yaf_User] ON [yaf_User].[UserID] = [yaf_Topic].[UserID]"
             + " LEFT JOIN [dbo].[yaf_UserForum] ON [yaf_UserForum].[UserID] = [yaf_User].[UserID]"
             + " WHERE [yaf_Topic].[ForumID] = @p0 AND ([yaf_User].[Flags] & @p1) <> @p2"
-            + " ORDER BY [yaf_Topic].[LastPosted] DESC, [yaf_User].[Name]");
+            + " ORDER BY [yaf_Topic].[LastPosted] DESC, [yaf_User].[Name]",
+            sqlite: "SELECT [yaf_Topic].[TopicID] AS [ID], [yaf_Topic].[Topic] AS [TopicName], [yaf_User].[Name] AS [UserName], [yaf_User].[Flags]"
+            + " FROM [dbo].[yaf_Topic] INNER JOIN [dbo].[yaf_User] ON [yaf_User].[UserID] = [yaf_Topic].[UserID]"
+            + " LEFT JOIN [dbo].[yaf_UserForum] ON [yaf_UserForum].[UserID] = [yaf_User].[UserID]"
+            + " WHERE [yaf_Topic].[ForumID] = @p0 AND ([yaf_User].[Flags] & @p1) <> @p2"
+            + " ORDER BY RTRIM([yaf_Topic].[LastPosted], 'Z') DESC, [yaf_User].[Name]");
     }
 
     [Test]
@@ -184,7 +189,10 @@ public class QueryTests
                 }).ToSql().Text,
             "SELECT [yaf_User].[BoardID], COUNT(1) AS [Count], COUNT(DISTINCT [yaf_User].[Name]) AS [Names], COUNT([yaf_User].[Email]) AS [WithMail],"
             + " MAX([yaf_User].[Joined]) AS [Last], MIN([yaf_User].[Joined]) AS [First], SUM([yaf_User].[Points]) AS [Points]" + Users
-            + " GROUP BY [yaf_User].[BoardID], [yaf_User].[Name] HAVING COUNT(*) > @p0 ORDER BY MAX([yaf_User].[Joined]) DESC");
+            + " GROUP BY [yaf_User].[BoardID], [yaf_User].[Name] HAVING COUNT(*) > @p0 ORDER BY MAX([yaf_User].[Joined]) DESC",
+            sqlite: "SELECT [yaf_User].[BoardID], COUNT(1) AS [Count], COUNT(DISTINCT [yaf_User].[Name]) AS [Names], COUNT([yaf_User].[Email]) AS [WithMail],"
+            + " MAX(RTRIM([yaf_User].[Joined], 'Z')) || 'Z' AS [Last], MIN(RTRIM([yaf_User].[Joined], 'Z')) || 'Z' AS [First], SUM([yaf_User].[Points]) AS [Points]" + Users
+            + " GROUP BY [yaf_User].[BoardID], [yaf_User].[Name] HAVING COUNT(*) > @p0 ORDER BY RTRIM(MAX(RTRIM([yaf_User].[Joined], 'Z')) || 'Z', 'Z') DESC");
         Check.Sql(
             d => d.From<Topic>().Join<User>((t, u) => t.UserID == u.ID).GroupBy<Topic, User>((t, u) => new { t.ForumID, u.Name }).Select("1").ToSql().Text,
             "SELECT 1 FROM [dbo].[yaf_Topic] INNER JOIN [dbo].[yaf_User] ON [yaf_Topic].[UserID] = [yaf_User].[UserID] GROUP BY [yaf_Topic].[ForumID], [yaf_User].[Name]");

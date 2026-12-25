@@ -211,6 +211,14 @@ Dates are stored in UTC: a local `DateTime` is converted, one without a kind is 
 var local = new Database(new SqliteDialect(new DialectOptions { DateStyle = DateStyle.AsGiven }), "Data Source=local.db");
 ```
 
+SQLite stores a date as text with a `Z` at the end, and the texts do not have the order of the dates: `10:00:00Z` comes after `10:00:00.5Z`. The queries take the `Z` away to compare and sort dates. A comparison with a value still uses the index of the column. A large table that is often sorted by a date needs an index of its own for it:
+
+```csharp
+db.Execute("CREATE INDEX idx_topic_posted_order ON Topic (RTRIM(Posted, 'Z'))");
+```
+
+SQL that is written as text, also in `OrderBy("Posted")`, is not changed. It needs the `RTRIM` itself.
+
 A `TimeSpan` is stored as its ticks, in a column for a `long`.
 
 ## Watching the commands

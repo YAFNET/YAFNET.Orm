@@ -74,9 +74,9 @@ internal static class QueryRenderer
         var shared = writer.SharedParameters;
         var isUnion = query.Unions.Count > 0;
 
-        if (isUnion && query.HasPaging && (isTable || scope != null))
+        if (isUnion && ((query.HasPaging && (isTable || scope != null)) || SortsByChangedDate(writer.Dialect, query)))
         {
-            WriteInnerUnionPage(writer, query);
+            WriteOuterUnionOrder(writer, query);
             return;
         }
 
@@ -165,10 +165,18 @@ internal static class QueryRenderer
     }
 
     /// <summary>
-    /// Writes a UNION ALL with paging inside of another query. SQL Server ignores OFFSET and FETCH there without an error, so the
-    /// paging is done by a SELECT around the union.
+    /// Checks if a query is sorted by a date that is not sorted as it is. The order of a union can't have such an expression.
     /// </summary>
-    private static void WriteInnerUnionPage(SqlWriter writer, QueryState query)
+    private static bool SortsByChangedDate(Dialect dialect, QueryState query)
+    {
+        return query.OrderBy.Exists(order => order.IsDate && dialect.ToSortableDate(order.Sql) != order.Sql);
+    }
+
+    /// <summary>
+    /// Writes a UNION ALL whose order and paging are done by a SELECT around it. SQL Server ignores OFFSET and FETCH of a union inside of
+    /// another query without an error, and only the outer SELECT can sort by an expression.
+    /// </summary>
+    private static void WriteOuterUnionOrder(SqlWriter writer, QueryState query)
     {
         var scope = writer.Scope;
         var paging = writer.Dialect.GetPaging(query.Skip, query.Take, false);
@@ -291,7 +299,7 @@ internal static class QueryRenderer
         }
 
         var items = GetItems(query);
-        var usedNames = isTable ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) : null;
+        var names = isTable ? GetColumnNames(writer.Dialect, items) : null;
 
         for (var i = 0; i < items.Count; i++)
         {
@@ -308,14 +316,8 @@ internal static class QueryRenderer
                 continue;
             }
 
-            var columnName = item.Sql is ColumnFragment column ? writer.Dialect.Naming.GetColumnName(column.Column.Name) : null;
-            var name = item.Name ?? columnName;
-
-            if (usedNames != null && (name == null || !usedNames.Add(name)))
-            {
-                name = "c" + i.ToString(CultureInfo.InvariantCulture);
-                usedNames.Add(name);
-            }
+            var columnName = GetColumnName(writer.Dialect, item);
+            var name = names?[i] ?? item.Name ?? columnName;
 
             if (name != null && name != columnName)
             {
@@ -323,6 +325,35 @@ internal static class QueryRenderer
                 writer.Write(writer.Dialect.QuoteName(name));
             }
         }
+    }
+
+    private static string? GetColumnName(Dialect dialect, SelectItem item)
+    {
+        return item.Sql is ColumnFragment column ? dialect.Naming.GetColumnName(column.Column.Name) : null;
+    }
+
+    /// <summary>
+    /// Gets a name for each column that is there only once.
+    /// </summary>
+    private static List<string> GetColumnNames(Dialect dialect, IReadOnlyList<SelectItem> items)
+    {
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var result = new List<string>(items.Count);
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var name = items[i].Name ?? GetColumnName(dialect, items[i]);
+
+            if (name == null || !used.Add(name))
+            {
+                name = "c" + i.ToString(CultureInfo.InvariantCulture);
+                used.Add(name);
+            }
+
+            result.Add(name);
+        }
+
+        return result;
     }
 
     private static void WriteUnion(SqlWriter writer, QueryState query, bool isTable)
@@ -367,7 +398,8 @@ internal static class QueryRenderer
         for (var i = 0; i < query.OrderBy.Count; i++)
         {
             writer.Write(i == 0 ? " ORDER BY " : ", ");
-            query.OrderBy[i].Sql.WriteTo(writer);
+            var sql = query.OrderBy[i].Sql;
+            (query.OrderBy[i].IsDate ? writer.Dialect.ToSortableDate(sql) : sql).WriteTo(writer);
             writer.Write(query.OrderBy[i].IsDescending ? " DESC" : string.Empty);
         }
     }
@@ -401,9 +433,20 @@ internal static class QueryRenderer
             var text = writer.ToComparableText(order.Sql);
             var position = columns.IndexOf(text) + 1;
 
-            writer.Write(position > 0
-                ? position.ToString(CultureInfo.InvariantCulture)
-                : throw new InvalidOperationException($"The result of a UNION ALL can only be sorted by a selected column, {text} is not selected."));
+            if (position == 0)
+            {
+                throw new InvalidOperationException($"The result of a UNION ALL can only be sorted by a selected column, {text} is not selected.");
+            }
+
+            if (order.IsDate && SortsByChangedDate(writer.Dialect, query))
+            {
+                // the SELECT around the union has a unique name for each column
+                writer.Dialect.ToSortableDate(writer.Dialect.QuoteName(GetColumnNames(writer.Dialect, GetItems(query))[position - 1])).WriteTo(writer);
+            }
+            else
+            {
+                writer.Write(position.ToString(CultureInfo.InvariantCulture));
+            }
 
             writer.Write(order.IsDescending ? " DESC" : string.Empty);
         }

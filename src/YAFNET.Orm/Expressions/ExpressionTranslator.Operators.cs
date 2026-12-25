@@ -200,7 +200,19 @@ internal sealed partial class ExpressionTranslator
 
         CheckEnumText(left, right, isEquality, whole);
 
-        var symbol = operation switch
+        if (!isEquality && IsDate(left.Type) && IsDate(right.Type))
+        {
+            return this.CompareDates(operation, left, right);
+        }
+
+        return Operand.OfCondition(
+            SqlFragment.Of(this.ToComparable(left, right), GetSymbol(operation), this.ToComparable(right, left)),
+            Precedence.Comparison);
+    }
+
+    private static string GetSymbol(ExpressionType operation)
+    {
+        return operation switch
         {
             ExpressionType.Equal => " = ",
             ExpressionType.NotEqual => " <> ",
@@ -209,10 +221,38 @@ internal sealed partial class ExpressionTranslator
             ExpressionType.GreaterThan => " > ",
             _ => " >= "
         };
+    }
 
-        return Operand.OfCondition(
-            SqlFragment.Of(this.ToComparable(left, right), symbol, this.ToComparable(right, left)),
+    /// <summary>
+    /// Compares two dates with less or greater. If one is a column and the other one a value, the database can still use an index.
+    /// </summary>
+    private Operand CompareDates(ExpressionType operation, Operand left, Operand right)
+    {
+        var leftSql = this.ToDate(left);
+        var rightSql = this.ToDate(right);
+        var condition = Operand.OfCondition(
+            SqlFragment.Of(this.dialect.ToSortableDate(leftSql), GetSymbol(operation), this.dialect.ToSortableDate(rightSql)),
             Precedence.Comparison);
+
+        var isLess = operation is ExpressionType.LessThan or ExpressionType.LessThanOrEqual;
+        var limit = (left, right) switch
+        {
+            ({ Column: not null }, { IsConstant: true, Constant: not null }) => this.dialect.LimitDates(leftSql, rightSql, isLess),
+            ({ IsConstant: true, Constant: not null }, { Column: not null }) => this.dialect.LimitDates(rightSql, leftSql, !isLess),
+            _ => null
+        };
+
+        return limit == null ? condition : OperandComposer.And(condition, Operand.OfCondition(limit, Precedence.Comparison));
+    }
+
+    /// <summary>
+    /// Gets the SQL of a date. A value that is written twice is still one parameter.
+    /// </summary>
+    private SqlFragment ToDate(Operand operand)
+    {
+        return operand is { IsConstant: true, Constant: not null }
+            ? new ParameterFragment(operand.Constant, operand.Type, isNamed: true)
+            : this.composer.ToValue(operand, Precedence.Additive);
     }
 
     private static Operand Negate(Operand condition, bool isNegated)

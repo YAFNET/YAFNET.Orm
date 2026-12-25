@@ -161,6 +161,41 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     }
 
     /// <summary>
+    /// Gets a date without the Z. The Z comes after the point and the digits of a fraction, so 10:00:00Z would be later than 10:00:00.5Z.
+    /// </summary>
+    /// <param name="date">The date.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment ToSortableDate(SqlFragment date)
+    {
+        return this.DateStyle == DateStyle.Utc ? SqlFragment.Of("RTRIM(", date, ", 'Z')") : date;
+    }
+
+    /// <inheritdoc />
+    protected override SqlFragment FromSortableDate(SqlFragment sortableDate)
+    {
+        return this.DateStyle == DateStyle.Utc ? SqlFragment.Of(sortableDate, " || 'Z'") : sortableDate;
+    }
+
+    /// <summary>
+    /// Gets a condition for the whole second of the value. A date starts with it, and the character [ comes after the point and the Z.
+    /// </summary>
+    /// <param name="column">The column.</param>
+    /// <param name="value">The value.</param>
+    /// <param name="isBefore">True for the dates before the value, false for the ones after it.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment? LimitDates(SqlFragment column, SqlFragment value, bool isBefore)
+    {
+        if (this.DateStyle != DateStyle.Utc)
+        {
+            return null;
+        }
+
+        return isBefore
+            ? SqlFragment.Of(column, " < SUBSTR(", value, ", 1, 19) || '['")
+            : SqlFragment.Of(column, " >= SUBSTR(", value, ", 1, 19)");
+    }
+
+    /// <summary>
     /// Changes the letters a to z only, like LOWER and UPPER of SQLite.
     /// </summary>
     /// <param name="text">The value.</param>

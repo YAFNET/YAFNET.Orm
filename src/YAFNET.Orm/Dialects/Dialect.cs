@@ -607,6 +607,39 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the SQL of a date for an order, a comparison with less or greater, and MAX or MIN.
+    /// </summary>
+    /// <param name="date">The date.</param>
+    /// <returns>The SQL, or the same fragment if the database sorts the dates as they are.</returns>
+    protected internal virtual SqlFragment ToSortableDate(SqlFragment date)
+    {
+        return date;
+    }
+
+    /// <summary>
+    /// Gets the SQL for a date again after <see cref="ToSortableDate"/>.
+    /// </summary>
+    /// <param name="sortableDate">The changed date.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment FromSortableDate(SqlFragment sortableDate)
+    {
+        return sortableDate;
+    }
+
+    /// <summary>
+    /// Gets a condition for a column that is true for all dates before or after a value, and perhaps for a few more. The database can use the
+    /// index of the column for it, but not for the result of <see cref="ToSortableDate"/>.
+    /// </summary>
+    /// <param name="column">The column.</param>
+    /// <param name="value">The value.</param>
+    /// <param name="isBefore">True for the dates before the value, false for the ones after it. The value itself always belongs to them.</param>
+    /// <returns>The SQL, or null if there is no need for it.</returns>
+    protected internal virtual SqlFragment? LimitDates(SqlFragment column, SqlFragment value, bool isBefore)
+    {
+        return null;
+    }
+
+    /// <summary>
     /// Gets the SQL for the division of two integers. The result has no fraction.
     /// </summary>
     /// <param name="left">The dividend.</param>

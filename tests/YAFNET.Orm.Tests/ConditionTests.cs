@@ -40,7 +40,7 @@ public class ConditionTests
         Check.Where(q => q.Where(x => x.Name.Equals("a")), "[Name] = @p0");
         Check.Where(q => q.Where(x => string.Equals(x.Name, "a")), "[Name] = @p0");
         Check.Where(q => q.Where(x => x.RankID == 5), "[RankID] = @p0");
-        Check.Where(q => q.Where(x => x.Joined > new DateTime(2026, 1, 1)), "[Joined] > @p0");
+        Check.Where(q => q.Where(x => x.Joined > new DateTime(2026, 1, 1)), "[Joined] > @p0", sqlite: "RTRIM([Joined], 'Z') > RTRIM(@p0, 'Z') AND [Joined] >= SUBSTR(@p0, 1, 19)");
     }
 
     /// <summary>
