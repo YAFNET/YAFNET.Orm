@@ -182,7 +182,8 @@ public static partial class ConnectionExtensions
 
     /// <summary>
     /// Creates the table again from the class and keeps the rows. Only SQLite needs it, there most parts of a table can't be changed. If
-    /// something fails, nothing is changed. Indexes and triggers that are not in the class are kept.
+    /// something fails, nothing is changed. Indexes and triggers that are not in the class are kept, and also
+    /// checks, collations and the expressions of columns with the attribute Compute. A check with a deleted column is deleted.
     /// </summary>
     /// <typeparam name="T">The class of the table.</typeparam>
     /// <param name="db">The connection.</param>
@@ -196,7 +197,8 @@ public static partial class ConnectionExtensions
 
     /// <summary>
     /// Creates the table again from the class and keeps the rows. Only SQLite needs it, there most parts of a table can't be changed. If
-    /// something fails, nothing is changed. Indexes and triggers that are not in the class are kept.
+    /// something fails, nothing is changed. Indexes and triggers that are not in the class are kept, and also
+    /// checks, collations and the expressions of columns with the attribute Compute. A check with a deleted column is deleted.
     /// </summary>
     /// <typeparam name="T">The class of the table.</typeparam>
     /// <param name="db">The connection.</param>

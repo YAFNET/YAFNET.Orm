@@ -19,10 +19,18 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
 {
     private readonly SqlFragment name = SqlFragment.Parameter(table.Name.Name);
 
+    private readonly ObjectName temporary = new(null, "yaform_new_" + table.Name.Name);
+
     public async ValueTask RunAsync(bool dropColumns)
     {
-        var columns = await session.ReadAsync<string>(SqlFragment.Of("SELECT name FROM pragma_table_info(", this.name, ") ORDER BY cid")).ConfigureAwait(false);
+        var columns = await session.ReadAsync<string>(SqlFragment.Of("SELECT name FROM pragma_table_xinfo(", this.name, ") WHERE hidden <> 1 ORDER BY cid")).ConfigureAwait(false);
         this.CheckColumns(columns, dropColumns);
+        var text = new SqliteTableText((await session.ReadAsync<string>(SqlFragment.Of(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ",
+            this.name,
+            " COLLATE NOCASE")).ConfigureAwait(false))[0]);
+        var createTable = this.CreateTable(text, [.. columns.Where(column => !this.IsInModel(column))]);
+        var copyRows = this.CopyRows(columns, text);
 
         var hasForeignKeys = await this.ReadNumberAsync("SELECT foreign_keys FROM pragma_foreign_keys").ConfigureAwait(false) != 0;
         var isLegacy = await this.ReadNumberAsync("SELECT legacy_alter_table FROM pragma_legacy_alter_table").ConfigureAwait(false) != 0;
@@ -44,7 +52,7 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
 
             // otherwise the new name fails if a view uses the table, which is missing at that moment
             await session.ExecuteAsync("PRAGMA legacy_alter_table = ON").ConfigureAwait(false);
-            await session.RunInTransactionAsync(() => this.CopyAsync(columns, hasForeignKeys)).ConfigureAwait(false);
+            await session.RunInTransactionAsync(() => this.CopyAsync(columns, createTable, copyRows, hasForeignKeys)).ConfigureAwait(false);
         }
         finally
         {
@@ -64,7 +72,7 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
             throw new InvalidOperationException($"The table {table.Name} is not in the database.");
         }
 
-        var unknown = columns.Where(column => !table.Columns.Any(other => IsSame(other.Name, column))).ToList();
+        var unknown = columns.Where(column => !this.IsInModel(column)).ToList();
 
         if (unknown.Count > 0 && !dropColumns)
         {
@@ -94,9 +102,58 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
         }
     }
 
-    private async ValueTask CopyAsync(List<string> columns, bool checkForeignKeys)
+    /// <summary>
+    /// Gets the statement for the new table. The model does not know the checks, the collations and the expressions of the old one, they are taken
+    /// from its text. A check with a deleted column is deleted too.
+    /// </summary>
+    private string CreateTable(SqliteTableText text, List<string> deleted)
     {
-        var temporary = new ObjectName(null, "yaform_new_" + table.Name.Name);
+        if (text.HasKeyCollation)
+        {
+            throw new NotSupportedException(
+                $"The table {table.Name} can't be built again, a key or a unique constraint has a collation of its own and would lose it.");
+        }
+
+        var sql = schema.CreateTable(table with { Columns = [.. table.Columns.Select(column => this.KeepParts(column, text, deleted))] }, this.temporary);
+        var checks = text.Checks.Where(check => !deleted.Exists(check.Names.Contains)).Select(check => ",\n  " + check.Sql);
+
+        return sql.Substring(0, sql.LastIndexOf(')')).TrimEnd() + string.Concat(checks) + "\n)";
+    }
+
+    private ColumnDefinition KeepParts(ColumnDefinition column, SqliteTableText text, List<string> deleted)
+    {
+        if (text.Collations.TryGetValue(column.Name, out var collation))
+        {
+            column = column with { Collation = collation };
+        }
+
+        if (!IsKeptGenerated(column, text))
+        {
+            return column;
+        }
+
+        var expression = text.Generated[column.Name];
+
+        return deleted.Find(expression.Names.Contains) is { } missing
+            ? throw new InvalidOperationException($"The column {table.Name}.{column.Name} is calculated from {missing}, which is not in {table.ModelName}.")
+            : column with { Type = $"{column.Type} {expression.Sql}", Default = null };
+    }
+
+    /// <summary>
+    /// Checks if a column stays a generated one. If the model writes it, it becomes a usual one with the same values.
+    /// </summary>
+    private static bool IsKeptGenerated(ColumnDefinition column, SqliteTableText text)
+    {
+        return column.IsComputed && text.Generated.ContainsKey(column.Name);
+    }
+
+    private bool IsInModel(string column)
+    {
+        return table.Columns.Any(other => IsSame(other.Name, column));
+    }
+
+    private async ValueTask CopyAsync(List<string> columns, string createTable, string copyRows, bool checkForeignKeys)
+    {
         var violations = checkForeignKeys ? await this.CountViolationsAsync().ConfigureAwait(false) : 0;
         var objects = await session.ReadAsync<SchemaObject>(SqlFragment.Of(
             "SELECT type AS Type, name AS Name, sql AS Sql FROM sqlite_master WHERE type IN ('index', 'trigger') AND sql IS NOT NULL AND tbl_name = ",
@@ -105,10 +162,10 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
         var lost = await this.ReadIndexesWithoutColumnsAsync(columns).ConfigureAwait(false);
         var lastKey = await this.ReadLastKeyAsync().ConfigureAwait(false);
 
-        await session.ExecuteAsync(schema.CreateTable(table, temporary)).ConfigureAwait(false);
-        await session.ExecuteAsync(this.CopyRows(columns, temporary)).ConfigureAwait(false);
+        await session.ExecuteAsync(createTable).ConfigureAwait(false);
+        await session.ExecuteAsync(copyRows).ConfigureAwait(false);
         await session.ExecuteAsync(schema.DropTable(table.Name)).ConfigureAwait(false);
-        await session.ExecuteAsync($"ALTER TABLE {schema.Quote(temporary)} RENAME TO {schema.Quote(table.Name)}").ConfigureAwait(false);
+        await session.ExecuteAsync($"ALTER TABLE {schema.Quote(this.temporary)} RENAME TO {schema.Quote(table.Name)}").ConfigureAwait(false);
 
         foreach (var index in table.Indexes)
         {
@@ -129,12 +186,12 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
         }
     }
 
-    private string CopyRows(List<string> columns, ObjectName temporary)
+    private string CopyRows(List<string> columns, SqliteTableText text)
     {
         var targets = new List<string>();
         var values = new List<string>();
 
-        foreach (var column in table.Columns)
+        foreach (var column in table.Columns.Where(column => !IsKeptGenerated(column, text)))
         {
             var isKnown = columns.Exists(other => IsSame(other, column.Name));
 
@@ -145,7 +202,7 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
             }
         }
 
-        return $"INSERT INTO {schema.Quote(temporary)} ({schema.QuoteColumns(targets)}) SELECT {string.Join(", ", values)} FROM {schema.Quote(table.Name)}";
+        return $"INSERT INTO {schema.Quote(this.temporary)} ({schema.QuoteColumns(targets)}) SELECT {string.Join(", ", values)} FROM {schema.Quote(table.Name)}";
     }
 
     /// <summary>
@@ -158,7 +215,7 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
         return
         [
             .. indexes
-                .Where(row => row.ColumnName != null && columns.Contains(row.ColumnName) && !table.Columns.Any(column => IsSame(column.Name, row.ColumnName)))
+                .Where(row => row.ColumnName != null && columns.Contains(row.ColumnName) && !this.IsInModel(row.ColumnName))
                 .Select(row => row.Name)
         ];
     }

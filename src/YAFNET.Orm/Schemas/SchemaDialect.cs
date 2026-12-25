@@ -250,7 +250,8 @@ public abstract partial class SchemaDialect
             column.IsAutoIncrement)
         {
             Collation = this.GetCollation(type),
-            HasEmptyDefault = hasEmptyDefault
+            HasEmptyDefault = hasEmptyDefault,
+            IsComputed = column.IsComputed
         };
     }
 

@@ -110,16 +110,18 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
     {
         var name = this.Dialect.QuoteName(column.Name);
 
+        var collation = column.Collation == null ? string.Empty : " COLLATE " + column.Collation;
+
         if (!isKey)
         {
             return column.IsAutoIncrement
                 ? throw new NotSupportedException($"The column {column.Name} can't have generated values, in SQLite only the primary key can.")
-                : $"{name} {column.Type}{DefineNullAndDefault(column)}";
+                : $"{name} {column.Type}{collation}{DefineNullAndDefault(column)}";
         }
 
         var value = column.Default == null ? string.Empty : " DEFAULT " + column.Default;
 
-        return $"{name} {column.Type}{value} PRIMARY KEY{(column.IsAutoIncrement ? " AUTOINCREMENT" : string.Empty)}";
+        return $"{name} {column.Type}{collation}{value} PRIMARY KEY{(column.IsAutoIncrement ? " AUTOINCREMENT" : string.Empty)}";
     }
 
     /// <summary>
@@ -249,9 +251,9 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
                    p.pk > 0 AND EXISTS (SELECT 1 FROM sqlite_master m WHERE m.type = 'table' AND m.sql LIKE '%AUTOINCREMENT%' AND m.name = 
             """,
             SqlFragment.Parameter(table.Name),
-            " COLLATE NOCASE) AS IsAutoIncrement FROM pragma_table_info(",
+            " COLLATE NOCASE) AS IsAutoIncrement, p.hidden > 1 AS IsComputed FROM pragma_table_xinfo(",
             SqlFragment.Parameter(table.Name),
-            ") p ORDER BY p.cid");
+            ") p WHERE p.hidden <> 1 ORDER BY p.cid");
     }
 
     /// <summary>

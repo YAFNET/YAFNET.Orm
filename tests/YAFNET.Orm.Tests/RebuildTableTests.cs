@@ -199,6 +199,94 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(this.Diff(typeof(Tree)), Is.Empty);
     }
 
+    /// <summary>
+    /// The model knows nothing about checks, collations and expressions, they are read from the CREATE TABLE.
+    /// </summary>
+    [Test]
+    public void Checks_Collations_And_Generated_Columns_Stay()
+    {
+        this.Db.Execute(
+            """
+            CREATE TABLE [yaf_Score] ( -- a comment, with a ( and CHECK (0)
+              "ID" INTEGER PRIMARY KEY,
+              Name VARCHAR(20) COLLATE NOCASE NULL CONSTRAINT "a ""b"" c" CHECK (length(Name) > 1 AND Name <> 'it''s ) CHECK (') /* COLLATE x */,
+              `Points` INTEGER NOT NULL DEFAULT (1 + 1) CHECK("Points" >= 0 -- not )
+                ),
+              "Total" INTEGER GENERATED ALWAYS AS ("Points" * 2) STORED,
+              Half INTEGER NOT NULL AS (Points / 2),
+              CHECK (Points <> 13) CONSTRAINT c CHECK (Points < 100)
+            );
+            CREATE UNIQUE INDEX IX_name ON yaf_Score (Name);
+            INSERT INTO yaf_Score (ID, Name, Points) VALUES (1, 'Bob', 10);
+            """);
+        Assert.That(this.Db.ColumnExists<Score>("Total"), Is.True);
+        Assert.That(this.Diff(typeof(Score)).Where(change => change.StartsWith("AddColumn", StringComparison.Ordinal)), Has.One.Contains("Extra"));
+
+        this.Db.RebuildTable<Score>();
+        this.Db.RebuildTable<Score>();
+
+        Assert.That(this.Diff(typeof(Score)).Where(change => !change.StartsWith("IndexNotInModel", StringComparison.Ordinal)), Is.Empty);
+        this.Db.Execute("UPDATE yaf_Score SET Points = 20");
+        var row = this.Db.Single<Score>(x => x.Name == "bOB")!;
+        Assert.That((row.Points, row.Total, row.Half, row.Extra), Is.EqualTo((20L, 40, 10, 5)));
+
+        foreach (var change in new[] { "Points = -1", "Points = 13", "Points = 100", "Name = 'x'", "Name = 'it''s ) CHECK ('" })
+        {
+            Assert.That(() => this.Db.Execute("UPDATE yaf_Score SET " + change), Throws.InstanceOf<Exception>(), change);
+        }
+
+        Assert.That(() => this.Db.Execute("INSERT INTO yaf_Score (Name) VALUES ('bob')"), Throws.InstanceOf<Exception>(), "the index has the collation of the column");
+        Assert.That(this.Db.Scalar<string>("SELECT sql FROM sqlite_master WHERE name = 'yaf_Score'"), Does.Contain("CONSTRAINT \"a \"\"b\"\" c\" CHECK").And.Contain("CONSTRAINT c CHECK"));
+    }
+
+    [Test]
+    public void A_Generated_Column_Is_Not_Lost_Without_Being_Asked_For()
+    {
+        this.Db.Execute(
+            """
+            CREATE TABLE yaf_Score (ID INTEGER PRIMARY KEY, Points INTEGER NOT NULL, Total INTEGER AS (Points * 2) STORED, Old INTEGER NULL CHECK ("Old" > 0),
+              CHECK (Points > 0 OR Old > 5), CHECK (Points < 100));
+            INSERT INTO yaf_Score (ID, Points, Old) VALUES (1, 10, 1);
+            """);
+
+        Assert.That(() => this.Db.RebuildTable<PlainScore>(), Throws.InvalidOperationException.With.Message.Contains("Total, Old"));
+        Assert.That(this.Db.ColumnExists<PlainScore>("Total"), Is.True);
+
+        // the checks with a deleted column are deleted with it
+        this.Db.RebuildTable<PlainScore>(true);
+        Assert.That(this.Db.ColumnExists<PlainScore>("Total"), Is.False);
+        this.Db.Execute("UPDATE yaf_Score SET Points = -1");
+        Assert.That(() => this.Db.Execute("UPDATE yaf_Score SET Points = 100"), Throws.InstanceOf<Exception>());
+    }
+
+    /// <summary>
+    /// A property without the attribute Compute is written, so its column can't stay a generated one. It keeps its values.
+    /// </summary>
+    [Test]
+    public void A_Generated_Column_Becomes_A_Usual_One()
+    {
+        this.Db.Execute("CREATE TABLE yaf_Score (ID INTEGER PRIMARY KEY, Points INTEGER AS (ID * 2) STORED); INSERT INTO yaf_Score (ID) VALUES (5)");
+
+        this.Db.RebuildTable<PlainScore>();
+
+        Assert.That(this.Db.Single<PlainScore>()!.Points, Is.EqualTo(10));
+        this.Db.UpdateOnly(() => new PlainScore { Points = 3 });
+        Assert.That(this.Db.Single<PlainScore>()!.Points, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void What_Can_Not_Be_Kept_Is_An_Error()
+    {
+        this.Db.Execute("CREATE TABLE yaf_Score (ID INTEGER PRIMARY KEY, Points INTEGER NOT NULL, Name TEXT, UNIQUE (Name COLLATE NOCASE))");
+        var before = this.Db.Scalar<string>("SELECT sql FROM sqlite_master WHERE name = 'yaf_Score'");
+        Assert.That(() => this.Db.RebuildTable<PlainScore>(true), Throws.TypeOf<NotSupportedException>().With.Message.Contains("collation"));
+        Assert.That(this.Db.Scalar<string>("SELECT sql FROM sqlite_master WHERE name = 'yaf_Score'"), Is.EqualTo(before));
+
+        this.Db.Execute("DROP TABLE yaf_Score; CREATE TABLE yaf_Score (ID INTEGER PRIMARY KEY, Points INTEGER NOT NULL, Old INTEGER, Total INTEGER AS (Old * 2), Half INTEGER, Extra INTEGER, Name TEXT)");
+        Assert.That(() => this.Db.RebuildTable<Score>(true), Throws.InvalidOperationException.With.Message.Contains("Total").And.Message.Contains("Old"));
+        Assert.That(this.Db.ColumnExists<Score>("Old"), Is.True);
+    }
+
     [Test]
     public void A_Cancelled_Rebuild_Restores_The_Settings()
     {
@@ -251,6 +339,36 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
 
         [Required]
         public int? ParentID { get; set; }
+    }
+
+    private class Score
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [StringLength(50)]
+        public string? Name { get; set; }
+
+        [Default(2)]
+        public long Points { get; set; }
+
+        [Compute]
+        public int? Total { get; set; }
+
+        [Compute]
+        public int Half { get; set; }
+
+        [Default(5)]
+        public int Extra { get; set; }
+    }
+
+    [Alias("Score")]
+    private class PlainScore
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        public int Points { get; set; }
     }
 
     private class Tree

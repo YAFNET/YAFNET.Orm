@@ -24,4 +24,9 @@ public sealed record ColumnDefinition(string Name, string Type, bool IsNullable,
     /// to a table with rows needs one.
     /// </summary>
     public bool HasEmptyDefault { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the database calculates the value. The model does not know the expression.
+    /// </summary>
+    public bool IsComputed { get; init; }
 }
