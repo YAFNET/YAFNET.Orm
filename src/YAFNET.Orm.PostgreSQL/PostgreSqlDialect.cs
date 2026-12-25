@@ -130,6 +130,20 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
             : base.CombineBits(operation, left, right);
     }
 
+    /// <summary>
+    /// Gets the SQL for the remainder. The operator % does not accept the type DOUBLE PRECISION.
+    /// </summary>
+    /// <param name="left">The dividend.</param>
+    /// <param name="right">The divisor.</param>
+    /// <param name="isDecimal">True for decimals, false for numbers of the type double or float.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment ModuloFractions(SqlFragment left, SqlFragment right, bool isDecimal)
+    {
+        return isDecimal
+            ? base.ModuloFractions(left, right, true)
+            : SqlFragment.Of("CAST(CAST(", left, " AS NUMERIC) % CAST(", right, " AS NUMERIC) AS DOUBLE PRECISION)");
+    }
+
     /// <inheritdoc />
     protected override SqlFragment WidenInteger(SqlFragment value, bool toDecimal)
     {

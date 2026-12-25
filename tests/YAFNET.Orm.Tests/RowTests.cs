@@ -50,7 +50,7 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
     [Test]
     public void The_Quotient_Of_Two_Decimals_Has_A_Fraction()
     {
-        this.Db.CreateTable<Ratio>();
+        this.CreateTable<Ratio>();
         this.Db.InsertAll([new Ratio { ID = 1, Part = 5, Whole = 2, Number = 2 }, new Ratio { ID = 2, Part = -7, Whole = 2, Number = 2 }]);
 
         Assert.Multiple(() =>
@@ -81,6 +81,26 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(this.Db.Scalar<User, string>(x => x.Email + "!", x => x.Name == "null"), Is.EqualTo("!"));
             Assert.That(this.Db.Scalar<User, string>(x => x.Name + "-" + x.Email, x => x.Name == "null"), Is.EqualTo("null-"));
             Assert.That(this.FindUsers(x => x.Name + x.Email == "null"), Is.EqualTo(new[] { 41 }));
+        });
+    }
+
+    [Test]
+    public void The_Remainder_Of_A_Fraction()
+    {
+        this.CreateTable<Ratio>();
+        this.Db.InsertAll([
+            new Ratio { ID = 1, Part = 5.5m, Whole = 2, Number = 7, Real = 5.5, Divisor = 2 },
+            new Ratio { ID = 2, Part = -5.5m, Whole = 2, Number = 7, Real = -5.5, Divisor = 2 },
+            new Ratio { ID = 3, Part = 0.3m, Whole = 0.1m, Number = 7, Real = 4, Divisor = 2.5 }]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Column<decimal>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => x.Part % x.Whole)), Is.EqualTo(new[] { 1.5m, -1.5m, 0 }));
+            Assert.That(this.Db.Column<double>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => x.Real % x.Divisor)), Is.EqualTo(new[] { 1.5, -1.5, 1.5 }));
+            Assert.That(this.Db.Column<double>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => (x.Real + 1) % 2.5 * 2)), Is.EqualTo(new[] { 3.0, -4, 0 }));
+            Assert.That(this.Db.Count<Ratio>(x => x.Part % 1m == 0.5m), Is.EqualTo(1));
+            Assert.That(this.Db.Count<Ratio>(x => x.Part > 0 && x.Part % 0.1m == 0), Is.EqualTo(2));
+            Assert.That(this.Db.Column<int>(this.Db.From<Ratio>().Where(x => x.ID == 1).Select(x => x.Number % 4)), Is.EqualTo(new[] { 3 }));
         });
     }
 
@@ -317,6 +337,15 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         }
     }
 
+    /// <summary>
+    /// The servers keep a table that is not in the schema of the tests.
+    /// </summary>
+    private void CreateTable<T>()
+    {
+        this.Db.DropTable<T>();
+        this.Db.CreateTable<T>();
+    }
+
     private int[] FindUsers(Expression<Func<User, bool>> condition)
     {
         return this.ReadColumn(this.Db.From<User>().Where(condition).OrderBy(x => x.ID).Select(x => x.ID));
@@ -345,5 +374,9 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         public decimal Whole { get; set; }
 
         public int Number { get; set; }
+
+        public double Real { get; set; }
+
+        public double Divisor { get; set; }
     }
 }

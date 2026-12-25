@@ -640,6 +640,18 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the SQL for the remainder of a division of two numbers with a fraction. It has the sign of the first number.
+    /// </summary>
+    /// <param name="left">The dividend.</param>
+    /// <param name="right">The divisor.</param>
+    /// <param name="isDecimal">True for decimals, false for numbers of the type double or float.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment ModuloFractions(SqlFragment left, SqlFragment right, bool isDecimal)
+    {
+        return SqlFragment.Of(left, " % ", right);
+    }
+
+    /// <summary>
     /// Gets the SQL for the division of two integers. The result has no fraction.
     /// </summary>
     /// <param name="left">The dividend.</param>

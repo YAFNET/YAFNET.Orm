@@ -52,6 +52,14 @@ internal sealed partial class ExpressionTranslator
                 return this.Calculate(binary, " - ", Precedence.Additive, Precedence.Multiplicative);
             case ExpressionType.Multiply or ExpressionType.MultiplyChecked:
                 return this.Calculate(binary, " * ", Precedence.Multiplicative, Precedence.Atom);
+            case ExpressionType.Modulo when (Nullable.GetUnderlyingType(binary.Type) ?? binary.Type) is var type && !IsIntegral(type):
+                return Operand.OfValue(
+                    this.dialect.ModuloFractions(
+                        this.ToNumber(binary.Left, binary, Precedence.Atom),
+                        this.ToNumber(binary.Right, binary, Precedence.Atom),
+                        type == typeof(decimal)),
+                    binary.Type,
+                    Precedence.Multiplicative);
             case ExpressionType.Modulo:
                 return this.Calculate(binary, " % ", Precedence.Multiplicative, Precedence.Atom);
             case ExpressionType.Divide when IsIntegral(Nullable.GetUnderlyingType(binary.Type) ?? binary.Type):

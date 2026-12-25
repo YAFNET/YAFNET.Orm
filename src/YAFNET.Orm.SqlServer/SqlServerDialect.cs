@@ -214,6 +214,20 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
         return SqlFragment.Of("(LEN(CAST(", text, " AS NVARCHAR(MAX)) + N'.') - 1)");
     }
 
+    /// <summary>
+    /// Gets the SQL for the remainder. The operator % does not accept the type FLOAT.
+    /// </summary>
+    /// <param name="left">The dividend.</param>
+    /// <param name="right">The divisor.</param>
+    /// <param name="isDecimal">True for decimals, false for numbers of the type double or float.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment ModuloFractions(SqlFragment left, SqlFragment right, bool isDecimal)
+    {
+        return isDecimal
+            ? base.ModuloFractions(left, right, true)
+            : SqlFragment.Of("(", left, " - ", right, " * ROUND(", left, " / ", right, ", 0, 1))");
+    }
+
     /// <inheritdoc />
     protected override SqlFragment WidenInteger(SqlFragment value, bool toDecimal)
     {

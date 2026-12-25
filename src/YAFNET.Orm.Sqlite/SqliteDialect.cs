@@ -241,6 +241,21 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
         return SqlFragment.Of("CAST(", left, " AS REAL) / ", right);
     }
 
+    /// <summary>
+    /// Gets the SQL for the remainder. The operator % cuts off the fractions first. A decimal is stored as a REAL, so it is rounded to the
+    /// digits a decimal has in the other databases: 0.3 / 0.1 is a little less than 3.
+    /// </summary>
+    /// <param name="left">The dividend.</param>
+    /// <param name="right">The divisor.</param>
+    /// <param name="isDecimal">True for decimals, false for numbers of the type double or float.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment ModuloFractions(SqlFragment left, SqlFragment right, bool isDecimal)
+    {
+        return isDecimal
+            ? SqlFragment.Of("ROUND(", left, " - ", right, " * CAST(ROUND(CAST(", left, " AS REAL) / ", right, ", 12) AS INTEGER), 10)")
+            : SqlFragment.Of("(", left, " - ", right, " * CAST(CAST(", left, " AS REAL) / ", right, " AS INTEGER))");
+    }
+
     /// <inheritdoc />
     protected override SqlFragment WidenInteger(SqlFragment value, bool toDecimal)
     {
