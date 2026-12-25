@@ -1,0 +1,47 @@
+Version 1.2.0
+
+This version corrects errors, also some that lost data. An update is recommended.
+
+Please check before the update
+- In a complete SQL statement the parameters keep their names, they are not @p0 and @p1 any more. The commands look different in logs and traces.
+- Sql.Min, Sql.Max and Contains with an array throw for an enum that is stored as text. They compared it with its number and gave wrong results.
+- MySQL: AlterColumn throws for a generated column, and if the default in the database contains a ? and is not the one of the model.
+- MySQL and SQL Server: after the server has ended a transaction, the next command and Commit throw. The commands were saved without the transaction.
+- A NULL in a joined text is an empty text like in C#. The whole text was NULL.
+- PostgreSQL: a key that was changed from int to long with an older version still ends at 2147483647. Change it with ALTER SEQUENCE ... AS BIGINT.
+- PostgreSQL: dates in a TIMESTAMPTZ column are written and compared in UTC. Values that were written with another time zone of the session stay as they are.
+
+All databases
+- DeleteById with an enum as text uses the text. MariaDB deleted all rows for the value 0.
+- A comment at the end of a SQL text does not hide the condition behind it.
+- A cast to long is done before the calculation, an int overflowed.
+- LoadSelect finds references whose keys differ in upper and lower case, if the database does.
+- Lists work in GROUP BY and DISTINCT, and EXEC name @id = @id works.
+- A migration keeps the callback and the time limit of the connection, and its error is always saved.
+- A default can be a Guid or a TimeSpan.
+- The type of ColumnType keeps the case of the values of an ENUM.
+- A parameter object can hide a property of its base class, and column names follow a naming strategy that changes.
+- The schema comparison finds text defaults like 7 and 007.
+
+SQL Server
+- Upsert works with SET NOCOUNT ON and with triggers.
+- BulkInsert and UpdateAdd keep the last decimal place.
+- LoadSelect works with more than 2098 references.
+- A date before 1753 can be used in a condition.
+- The schema comparison has no statement for a column of an index if the server would refuse it.
+
+MySQL and MariaDB
+- AlterColumn keeps the CHECK of a column, and a default with quotes or an emoji.
+- An index that a foreign key needs can be replaced.
+- A connection the server has ended can be opened again.
+
+PostgreSQL
+- AlterColumn from int to long also changes the sequence.
+- DATE and TIME can be read as DateTime and TimeSpan with .NET 10.
+- The sum of a long is an integer.
+
+SQLite
+- RebuildTable keeps checks, collations and generated columns, and takes back its own steps if it fails in an open transaction.
+- Dates with and without a fraction of a second are compared and sorted right.
+- A decimal is read with all its digits, and quotients and remainders of decimals have a fraction.
+- CreateMissingIndexes keeps an index with a collation of its own, also in PostgreSQL.

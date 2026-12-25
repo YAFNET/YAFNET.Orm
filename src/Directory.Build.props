@@ -11,6 +11,8 @@
     <RepositoryUrl>https://github.com/YAFNET/YAFNET.Orm.git</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
+    <!-- only the notes of this version -->
+    <PackageReleaseNotes>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../RELEASE-NOTES.txt'))</PackageReleaseNotes>
     <PackageTags>orm;sql;database;sqlserver;mysql;mariadb;postgresql;sqlite;yaf.net</PackageTags>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
