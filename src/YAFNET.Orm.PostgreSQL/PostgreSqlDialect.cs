@@ -144,6 +144,16 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
             : SqlFragment.Of("CAST(CAST(", left, " AS NUMERIC) % CAST(", right, " AS NUMERIC) AS DOUBLE PRECISION)");
     }
 
+    /// <summary>
+    /// Gets the SQL for a sum. The one of a BIGINT is a NUMERIC, it would be divided with a fraction.
+    /// </summary>
+    /// <param name="sum">The sum.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment ToLongSum(SqlFragment sum)
+    {
+        return SqlFragment.Of("CAST(", sum, " AS BIGINT)");
+    }
+
     /// <inheritdoc />
     protected override SqlFragment WidenInteger(SqlFragment value, bool toDecimal)
     {

@@ -302,6 +302,11 @@ internal sealed partial class ExpressionTranslator
         return Operand.OfValue(this.dialect.WidenInteger(this.composer.ToValue(operand), target == typeof(decimal)), target);
     }
 
+    private static bool IsLong(Type type)
+    {
+        return Type.GetTypeCode(type) is TypeCode.Int64 or TypeCode.UInt64;
+    }
+
     private static object ChangeNumber(object value, Type target)
     {
         return target.IsEnum

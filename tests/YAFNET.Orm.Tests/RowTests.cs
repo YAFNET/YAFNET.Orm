@@ -84,6 +84,22 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         });
     }
 
+    /// <summary>
+    /// PostgreSQL has a decimal for the sum of a BIGINT, it would be divided with a fraction.
+    /// </summary>
+    [Test]
+    public void The_Sum_Of_A_Long_Is_An_Integer()
+    {
+        this.CreateTable<Amount>();
+        this.Db.Insert(new Amount { ID = 1, Small = 7, Large = 7 });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Scalar<Amount, long>(x => Sql.Sum(x.Large) / 2 * 2), Is.EqualTo(6));
+            Assert.That(this.Db.Scalar<Amount, long>(x => Sql.Sum((long)x.Small) / 2 * 2), Is.EqualTo(6));
+        });
+    }
+
     [Test]
     public void The_Remainder_Of_A_Fraction()
     {
@@ -378,5 +394,17 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         public double Real { get; set; }
 
         public double Divisor { get; set; }
+    }
+
+    private class Amount
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        public int Small { get; set; }
+
+        public int Factor { get; set; }
+
+        public long Large { get; set; }
     }
 }

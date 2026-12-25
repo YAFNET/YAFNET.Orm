@@ -652,6 +652,16 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the SQL for a sum of integers with 64 bits that is an integer too.
+    /// </summary>
+    /// <param name="sum">The sum.</param>
+    /// <returns>The SQL, or the same fragment if the sum is an integer already, or is divided like one.</returns>
+    protected internal virtual SqlFragment ToLongSum(SqlFragment sum)
+    {
+        return sum;
+    }
+
+    /// <summary>
     /// Gets the SQL for the division of two integers. The result has no fraction.
     /// </summary>
     /// <param name="left">The dividend.</param>

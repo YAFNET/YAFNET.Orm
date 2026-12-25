@@ -28,7 +28,9 @@ internal sealed partial class ExpressionTranslator
             case nameof(Sql.CountDistinct):
                 return this.Aggregate("COUNT(DISTINCT ", this.ToValue(argument), typeof(int));
             case nameof(Sql.Sum):
-                return this.Aggregate("SUM(", this.ToNumber(argument, call, Precedence.Lowest), call.Type);
+                var sum = this.Aggregate("SUM(", this.ToNumber(argument, call, Precedence.Lowest), call.Type);
+
+                return IsLong(sum.Type) ? Operand.OfValue(this.dialect.ToLongSum(sum.Sql), sum.Type) : sum;
             case nameof(Sql.Max):
                 return this.FindExtreme("MAX(", argument, call);
             case nameof(Sql.Min):
