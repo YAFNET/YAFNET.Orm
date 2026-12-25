@@ -470,4 +470,22 @@ public class SqliteFormatTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(() => this.Db.Scalar<DateTime>("SELECT '2026-1x-01 00:00:00Z'"), Throws.Exception);
         });
     }
+
+    /// <summary>
+    /// A REAL has up to 17 digits, the conversion of .NET to a decimal keeps 15. The result of a calculation is rounded, its last digits are wrong.
+    /// </summary>
+    [Test]
+    public void Long_Decimals_Are_Not_Rounded()
+    {
+        decimal[] points = [12345678901234.56m, 0.1234567890123456m, 1234567890123.45m, 0.1m, 0.2m];
+        this.Db.InsertAll(points.Select(value => new User { Name = "a", Points = value }));
+        this.Db.Update(this.Db.SingleById<User>(1)!);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Select<User>().Select(x => x.Points), Is.EqualTo(points));
+            Assert.That(this.Db.Scalar<User, decimal>(x => Sql.Sum(x.Points), x => x.ID > 3), Is.EqualTo(0.3m));
+            Assert.That(this.Db.Scalar<decimal>("SELECT 0.1 + 0.2"), Is.EqualTo(0.3m));
+        });
+    }
 }

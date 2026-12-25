@@ -59,14 +59,36 @@ internal struct SqliteRow(DbDataReader reader)
         };
     }
 
+    /// <summary>
+    /// Reads a decimal. .NET rounds the number to 15 digits, but a stored one can have 17. The last digits of a calculated number are not
+    /// exact, so it stays rounded.
+    /// </summary>
     public readonly decimal ReadDecimal(int ordinal)
     {
-        return this.storage switch
+        if (this.storage != StorageClass.Real)
         {
-            StorageClass.Integer => this.GetInteger(ordinal),
-            StorageClass.Real => (decimal)this.GetReal(ordinal),
-            var other => throw Unexpected(other, "a number")
-        };
+            return this.storage == StorageClass.Integer ? this.GetInteger(ordinal) : throw Unexpected(this.storage, "a number");
+        }
+
+        var value = this.GetReal(ordinal);
+        var rounded = (decimal)value;
+
+#pragma warning disable S1244 // it is only the same number if no digit is lost
+        if ((double)rounded == value || !this.IsColumn(ordinal))
+        {
+            return rounded;
+        }
+
+        // .NET Framework does not find the shortest text with the format R
+        var text = value.ToString("G16", CultureInfo.InvariantCulture);
+
+        if (double.Parse(text, CultureInfo.InvariantCulture) != value)
+        {
+            text = value.ToString("G17", CultureInfo.InvariantCulture);
+        }
+#pragma warning restore S1244
+
+        return decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
     }
 
     public readonly bool ReadBoolean(int ordinal)
@@ -157,6 +179,14 @@ internal struct SqliteRow(DbDataReader reader)
         return raw.sqlite3_column_double(this.statement, ordinal);
     }
 
+    /// <summary>
+    /// Checks if the value comes from a column of a table. An expression has no declared type.
+    /// </summary>
+    private readonly bool IsColumn(int ordinal)
+    {
+        return !string.IsNullOrEmpty(raw.sqlite3_column_decltype(this.statement, ordinal).utf8_to_string());
+    }
+
     private readonly string GetText(int ordinal)
     {
         return raw.sqlite3_column_text(this.statement, ordinal).utf8_to_string();
@@ -202,6 +232,14 @@ internal struct SqliteRow(DbDataReader reader)
     private readonly double GetReal(int ordinal)
     {
         return this.reader.GetDouble(ordinal);
+    }
+
+    /// <summary>
+    /// Checks if the value comes from a column of a table. An expression has none.
+    /// </summary>
+    private readonly bool IsColumn(int ordinal)
+    {
+        return !string.IsNullOrEmpty(this.reader.GetTableName(ordinal));
     }
 
     private readonly string GetText(int ordinal)
