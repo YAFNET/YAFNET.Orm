@@ -251,4 +251,29 @@ public class ModelTests
     {
         public int Id { get; set; }
     }
+
+    /// <summary>
+    /// The columns of a class are only written once, but a naming strategy can change its answer.
+    /// </summary>
+    [Test]
+    public void The_Names_Of_The_Columns_Can_Change()
+    {
+        var naming = new ChangingNaming();
+        var dialect = new YAF.Orm.Sqlite.SqliteDialect(new DialectOptions { Naming = naming });
+        Assert.That(dialect.From<UsedByThreads>().ToSql().Text, Does.Contain("\"Id\""));
+
+        naming.Suffix = "2";
+
+        Assert.That(dialect.From<UsedByThreads>().ToSql().Text, Does.Contain("\"Id2\"").And.Not.Contain("\"Id\""));
+    }
+
+    private class ChangingNaming : NamingStrategy
+    {
+        public string Suffix { get; set; } = string.Empty;
+
+        public override string GetColumnName(string name)
+        {
+            return name + this.Suffix;
+        }
+    }
 }

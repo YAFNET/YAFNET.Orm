@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 
 using YAF.Orm.Models;
@@ -26,14 +27,27 @@ internal sealed class ColumnListCache
             return Build(dialect, source.Model, qualifier);
         }
 
-        // a naming strategy can give the table another name later
-        if (!this.lists.TryGetValue(source.Model, out var known) || known.Qualifier != qualifier)
+        // a naming strategy can give the table or a column another name later
+        if (!this.lists.TryGetValue(source.Model, out var known) || known.Qualifier != qualifier || !HasSameNames(dialect, source.Model, known.Names))
         {
             known = Build(dialect, source.Model, qualifier);
             this.lists[source.Model] = known;
         }
 
         return known;
+    }
+
+    private static bool HasSameNames(Dialect dialect, EntityModel model, IReadOnlyList<string> names)
+    {
+        for (var i = 0; i < names.Count; i++)
+        {
+            if (names[i] != dialect.Naming.GetColumnName(model.Columns[i].Name))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static ColumnList Build(Dialect dialect, EntityModel model, string qualifier)
