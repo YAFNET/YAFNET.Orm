@@ -161,6 +161,12 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
             statements.Add($"ALTER TABLE {this.Quote(table)} {string.Join(", ", actions)}");
         }
 
+        // the sequence of an int would end at 2147483647; the server changes the one of an identity itself
+        if (column is { IsAutoIncrement: true, Type: "BIGINT" } && current.Type != column.Type && current.Options != null)
+        {
+            statements.Add($"ALTER SEQUENCE {current.Options} AS BIGINT");
+        }
+
         return statements;
     }
 
@@ -220,7 +226,8 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
                    CASE WHEN a.atttypid IN ('varchar'::regtype, 'bpchar'::regtype) AND a.atttypmod > 4 THEN a.atttypmod - 4 END AS "MaxLength",
                    NOT a.attnotnull AS "IsNullable", pg_get_expr(d.adbin, d.adrelid) AS "DefaultValue",
                    a.attidentity <> '' OR COALESCE(pg_get_expr(d.adbin, d.adrelid) LIKE 'nextval(%', FALSE) AS "IsAutoIncrement",
-                   CASE WHEN a.attcollation <> t.typcollation THEN quote_ident(n.nspname) || '.' || quote_ident(c.collname) END AS "CollationName"
+                   CASE WHEN a.attcollation <> t.typcollation THEN quote_ident(n.nspname) || '.' || quote_ident(c.collname) END AS "CollationName",
+                   REPLACE(SUBSTRING(pg_get_expr(d.adbin, d.adrelid) FROM '^nextval\(''(.+)''::regclass\)$'), '''''', '''') AS "Options"
             FROM pg_catalog.pg_attribute a
             JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
             LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum

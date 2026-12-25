@@ -39,7 +39,8 @@ public sealed record ColumnInfo(string Name, string DataType, string Type, bool 
     public string? Collation { get; init; }
 
     /// <summary>
-    /// Gets other parts of the column as SQL that would be lost if a statement did not repeat them. Only MySQL needs it.
+    /// Gets other parts of the column as SQL that would be lost if a statement did not repeat them. Only MySQL needs it. In PostgreSQL
+    /// it is the sequence that gives the values of the column.
     /// </summary>
     public string? Options { get; init; }
 }
