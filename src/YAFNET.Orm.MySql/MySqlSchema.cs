@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 using YAF.Orm.Schemas;
 
@@ -18,6 +19,14 @@ namespace YAF.Orm.MySql;
 internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
 {
     private const string TextCollation = "utf8mb4_unicode_ci";
+
+    /// <summary>
+    /// The texts and the quoted names in SQL.
+    /// </summary>
+    private static readonly Regex TextOrName = new(
+        @"'(?:[^'\\]|\\.|'')*'|`(?:[^`]|``)*`",
+        RegexOptions.CultureInvariant | RegexOptions.Singleline,
+        TimeSpan.FromSeconds(5));
 
     /// <inheritdoc />
     public override int MaxNameLength => 64;
@@ -151,7 +160,9 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
         };
         var action = column.Name == current.Name ? "MODIFY" : $"CHANGE {this.Dialect.QuoteName(current.Name)}";
 
-        return [$"ALTER TABLE {this.Quote(table)} {action} {this.DefineColumn(changed, false)}{(current.Options == null ? string.Empty : " " + current.Options)}"];
+        var options = current.Options == null ? string.Empty : " " + this.RenameColumn(current.Options, current.Name, column.Name);
+
+        return [$"ALTER TABLE {this.Quote(table)} {action} {this.DefineColumn(changed, false)}{options}"];
     }
 
     /// <summary>
@@ -257,7 +268,12 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
             Filter("ROUTINE_SCHEMA", "ROUTINE_NAME", function));
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets a query for the columns. Only MariaDB has a CHECK that belongs to a column and is lost if a statement does not repeat it. MySQL takes the
+    /// parts for it as comments, it does not have the column LEVEL.
+    /// </summary>
+    /// <param name="table">The table.</param>
+    /// <returns>The query.</returns>
     public override SqlFragment GetColumnsQuery(ObjectName table)
     {
         return SqlFragment.Of(
@@ -274,11 +290,14 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
                    NULLIF(CONCAT(
                        CASE WHEN LOCATE('on update', LOWER(EXTRA)) > 0 THEN SUBSTRING(EXTRA, LOCATE('on update', LOWER(EXTRA))) ELSE '' END,
                        CASE WHEN COLUMN_COMMENT <> ''
-                            THEN CONCAT(' COMMENT ''', REPLACE(REPLACE(COLUMN_COMMENT, CHAR(92), REPEAT(CHAR(92), 2)), '''', ''''''), '''') ELSE '' END), '') AS Options
-            FROM information_schema.COLUMNS
+                            THEN CONCAT(' COMMENT ''', REPLACE(REPLACE(COLUMN_COMMENT, CHAR(92), REPEAT(CHAR(92), 2)), '''', ''''''), '''') ELSE '' END
+                       /*M!100510 , COALESCE(CONCAT(' CHECK (', k.CHECK_CLAUSE, ')'), '') */), '') AS Options
+            FROM information_schema.COLUMNS c
+            /*M!100510 LEFT JOIN information_schema.CHECK_CONSTRAINTS k ON k.CONSTRAINT_SCHEMA = c.TABLE_SCHEMA AND k.TABLE_NAME = c.TABLE_NAME
+                AND k.CONSTRAINT_NAME = c.COLUMN_NAME AND k.LEVEL = 'Column' */
             WHERE 
             """,
-            Filter("TABLE_SCHEMA", "TABLE_NAME", table),
+            Filter("c.TABLE_SCHEMA", "c.TABLE_NAME", table),
             " ORDER BY ORDINAL_POSITION");
     }
 
@@ -343,6 +362,16 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
             """,
             Filter("s.TABLE_SCHEMA", "s.TABLE_NAME", table),
             " ORDER BY s.INDEX_NAME, s.SEQ_IN_INDEX");
+    }
+
+    /// <summary>
+    /// Changes the name of a column in a CHECK. A text can contain the same characters.
+    /// </summary>
+    private string RenameColumn(string options, string oldName, string newName)
+    {
+        var name = this.Dialect.QuoteName(oldName);
+
+        return TextOrName.Replace(options, match => this.NameComparer.Equals(match.Value, name) ? this.Dialect.QuoteName(newName) : match.Value);
     }
 
     private static bool IsText(string type)
