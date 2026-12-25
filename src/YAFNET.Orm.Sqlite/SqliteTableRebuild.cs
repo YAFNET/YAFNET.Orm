@@ -80,6 +80,12 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
             this.name,
             " COLLATE NOCASE")).ConfigureAwait(false);
 
+        // a new one of the table to itself: until the new table has its name it refers to the old one, so DROP TABLE would change the copied rows
+        if (references.Count == 0 && table.ForeignKeys.Any(key => key.OnDelete != null && IsSame(key.ReferencedTable.Name, table.Name.Name)))
+        {
+            references.Add(table.Name.Name);
+        }
+
         if (references.Count > 0)
         {
             throw new InvalidOperationException(

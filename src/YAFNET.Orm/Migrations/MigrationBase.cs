@@ -37,7 +37,8 @@ public abstract class MigrationBase
 
     /// <summary>
     /// Gets a value indicating whether the migration runs in a transaction. It has to be false for RebuildTable in SQLite if foreign keys are
-    /// turned on and one references the table: they can't be turned off in a transaction. Then an error does not take back the steps before.
+    /// turned on and one references the table, also one of the table itself: they can't be turned off in a transaction. Then an error does not
+    /// take back the steps before.
     /// </summary>
     protected internal virtual bool UsesTransaction => true;
 

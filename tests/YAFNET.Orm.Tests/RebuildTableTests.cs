@@ -155,6 +155,50 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(this.Diff(typeof(Owner)), Is.Empty);
     }
 
+    /// <summary>
+    /// The new table refers to the old one until it has its name, so deleting the old one would change the copied rows.
+    /// </summary>
+    [Test]
+    public void A_New_Foreign_Key_To_The_Same_Table_In_An_Open_Transaction()
+    {
+        this.Db.Execute(
+            """
+            CREATE TABLE "yaf_Tree" ("ID" INTEGER PRIMARY KEY, "ParentID" INTEGER NULL);
+            INSERT INTO "yaf_Tree" VALUES (1, NULL), (2, 1), (3, 2);
+            """);
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            Assert.That(() => this.Db.RebuildTable<TreeWithCascade>(), Throws.InvalidOperationException.With.Message.Contains("foreign keys to it from yaf_Tree"));
+            Assert.That(() => this.Db.RebuildTable<TreeWithSetNull>(), Throws.InvalidOperationException.With.Message.Contains("foreign keys to it from yaf_Tree"));
+            transaction.Commit();
+        }
+
+        Assert.That(this.Db.Column<int?>("SELECT \"ParentID\" FROM \"yaf_Tree\" ORDER BY \"ID\""), Is.EqualTo(new int?[] { null, 1, 2 }));
+
+        this.Db.RebuildTable<TreeWithCascade>();
+        Assert.That(this.Db.Column<int?>("SELECT \"ParentID\" FROM \"yaf_Tree\" ORDER BY \"ID\""), Is.EqualTo(new int?[] { null, 1, 2 }));
+        Assert.That(this.Diff(typeof(TreeWithCascade)), Is.Empty);
+    }
+
+    /// <summary>
+    /// Without a rule for deleted rows SQLite changes none, and rows without a parent are no problem.
+    /// </summary>
+    [Test]
+    public void A_New_Foreign_Key_Without_A_Rule_In_An_Open_Transaction()
+    {
+        this.Db.Execute("CREATE TABLE \"yaf_Tree\" (\"ID\" INTEGER PRIMARY KEY, \"ParentID\" INTEGER NULL); INSERT INTO \"yaf_Tree\" VALUES (1, NULL), (2, NULL)");
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            this.Db.RebuildTable<Tree>();
+            transaction.Commit();
+        }
+
+        Assert.That(this.Db.Count<Tree>(), Is.EqualTo(2));
+        Assert.That(this.Diff(typeof(Tree)), Is.Empty);
+    }
+
     [Test]
     public void A_Cancelled_Rebuild_Restores_The_Settings()
     {
@@ -206,6 +250,35 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
         public int ID { get; set; }
 
         [Required]
+        public int? ParentID { get; set; }
+    }
+
+    private class Tree
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [ForeignKey(typeof(Tree))]
+        public int? ParentID { get; set; }
+    }
+
+    [Alias("Tree")]
+    private class TreeWithCascade
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [ForeignKey(typeof(TreeWithCascade), OnDelete = "CASCADE")]
+        public int? ParentID { get; set; }
+    }
+
+    [Alias("Tree")]
+    private class TreeWithSetNull
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [ForeignKey(typeof(TreeWithSetNull), OnDelete = "SET NULL")]
         public int? ParentID { get; set; }
     }
 }
