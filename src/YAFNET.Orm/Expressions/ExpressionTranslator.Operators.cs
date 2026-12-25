@@ -156,7 +156,7 @@ internal sealed partial class ExpressionTranslator
     }
 
     /// <summary>
-    /// A value of another type is changed to text, a null is an empty text like in C#.
+    /// A value of another type is changed to text, a null is an empty text like in C#. A column that can't be NULL stays as it is.
     /// </summary>
     private SqlFragment ToText(Expression expression, Expression whole)
     {
@@ -167,9 +167,14 @@ internal sealed partial class ExpressionTranslator
             return new ParameterFragment(System.Convert.ToString(operand.Constant, CultureInfo.InvariantCulture) ?? string.Empty, typeof(string));
         }
 
-        return operand.Type == typeof(string)
+        if (operand.Type != typeof(string))
+        {
+            throw Unsupported(whole, "only texts can be joined");
+        }
+
+        return operand.Column is { IsNullable: false } || expression is BinaryExpression { NodeType: ExpressionType.Add }
             ? this.composer.ToValue(operand, Precedence.Atom)
-            : throw Unsupported(whole, "only texts can be joined");
+            : SqlFragment.Of("COALESCE(", this.composer.ToValue(operand), ", '')");
     }
 
     private Operand Compare(ExpressionType operation, Expression leftExpression, Expression rightExpression, Expression whole)

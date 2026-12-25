@@ -301,9 +301,9 @@ public class ConditionTests
             sqlite: "SUBSTR([Name], [UserID] + 1) = @p0");
         Check.Where(
             q => q.Where(x => x.Name + "-" + x.Email == "a-b"),
-            "(([Name] || @p0) || [Email]) = @p1",
-            sqlServer: "(([Name] + @p0) + [Email]) = @p1",
-            mySql: "(CONCAT((CONCAT([Name], @p0)), [Email])) = @p1");
+            "(([Name] || @p0) || COALESCE([Email], '')) = @p1",
+            sqlServer: "(([Name] + @p0) + COALESCE([Email], '')) = @p1",
+            mySql: "(CONCAT((CONCAT([Name], @p0)), COALESCE([Email], ''))) = @p1");
         Check.Where(q => q.Where(x => string.IsNullOrEmpty(x.Email)), "[Email] IS NULL OR [Email] = ''");
         Check.Where(q => q.Where(x => !string.IsNullOrEmpty(x.Email)), "NOT ([Email] IS NULL OR [Email] = '')");
     }

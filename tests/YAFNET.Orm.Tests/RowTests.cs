@@ -66,6 +66,24 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         });
     }
 
+    /// <summary>
+    /// A NULL in a joined text is an empty text like in C#.
+    /// </summary>
+    [Test]
+    public void A_Joined_Text_Is_Never_Null()
+    {
+        var user = NewUser("null");
+        user.Email = null;
+        this.Db.Insert(user);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Scalar<User, string>(x => x.Email + "!", x => x.Name == "null"), Is.EqualTo("!"));
+            Assert.That(this.Db.Scalar<User, string>(x => x.Name + "-" + x.Email, x => x.Name == "null"), Is.EqualTo("null-"));
+            Assert.That(this.FindUsers(x => x.Name + x.Email == "null"), Is.EqualTo(new[] { 41 }));
+        });
+    }
+
     [Test]
     public void Null_Has_The_Meaning_Of_Sql()
     {
