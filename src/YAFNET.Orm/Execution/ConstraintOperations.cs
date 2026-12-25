@@ -168,10 +168,13 @@ internal static class ConstraintOperations
                     continue;
                 }
 
-                statements.Add(schema.DropIndex(table.Name, sameName));
+                statements.AddRange(schema.ReplaceIndex(table.Name, index, sameName));
+            }
+            else
+            {
+                statements.Add(schema.CreateIndex(table.Name, index));
             }
 
-            statements.Add(schema.CreateIndex(table.Name, index));
             statements.AddRange(known
                 .Where(other => IndexMatch.CanReplace(schema, index, other) && !table.Indexes.Any(wanted => schema.NameComparer.Equals(wanted.Name, other.Name)))
                 .Select(other => schema.DropIndex(table.Name, other)));

@@ -140,4 +140,44 @@ public class MySqlSchemaTests(TestDriver driver) : SchemaTest(driver)
         [ColumnType(DatabaseKind.MySql, "enum('small','Large','it''s')")]
         public string Size { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// The foreign key always needs an index, so the new one has to come in the same statement.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public void An_Index_Of_A_Foreign_Key_Is_Replaced(bool byDiff)
+    {
+        this.Db.Execute("CREATE TABLE yaf_Own (ID INT PRIMARY KEY)");
+        this.Db.Execute("CREATE TABLE yaf_Link (ID INT PRIMARY KEY, OwnID INT NOT NULL, Pos INT NOT NULL, INDEX idx_link_ownid (OwnID, Pos), FOREIGN KEY (OwnID) REFERENCES yaf_Own (ID))");
+
+        if (byDiff)
+        {
+            this.Db.Execute(this.Db.GetSchemaDiff<Link>().Single(change => change.Type == YAF.Orm.Schemas.SchemaChangeType.AlterIndex).Sql!);
+        }
+        else
+        {
+            Assert.That(this.Db.CreateMissingIndexes<Link>(), Is.EqualTo(new[] { "idx_link_ownid" }));
+        }
+
+        Assert.That(this.Db.GetIndexes<Link>().Single(index => !index.IsPrimaryKey).Columns, Is.EqualTo(new[] { "OwnID" }));
+    }
+
+    private class Own
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+    }
+
+    private class Link
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [Index]
+        [References(typeof(Own))]
+        public int OwnID { get; set; }
+
+        public int Pos { get; set; }
+    }
 }

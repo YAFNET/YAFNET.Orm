@@ -300,6 +300,18 @@ public abstract partial class SchemaDialect
     public abstract string DropIndex(ObjectName table, IndexInfo index);
 
     /// <summary>
+    /// Gets the statements that replace an index by one with the same name.
+    /// </summary>
+    /// <param name="table">The table.</param>
+    /// <param name="index">The new index.</param>
+    /// <param name="current">The index in the database.</param>
+    /// <returns>The statements.</returns>
+    public virtual IReadOnlyList<string> ReplaceIndex(ObjectName table, IndexDefinition index, IndexInfo current)
+    {
+        return [this.DropIndex(table, current), this.CreateIndex(table, index)];
+    }
+
+    /// <summary>
     /// Gets the statement that creates a view.
     /// </summary>
     /// <param name="view">The view.</param>

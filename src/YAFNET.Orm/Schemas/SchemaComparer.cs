@@ -320,7 +320,7 @@ internal sealed class SchemaComparer(SchemaDialect dialect, TableDefinition tabl
                 $"Index {known.Name} of {table.Name} is {DescribeIndex(known)}{special} in the database, "
                 + $"{DescribeIndex(index.Columns, index.IsUnique)} in {table.ModelName}",
                 known.Columns,
-                Join([dialect.DropIndex(table.Name, known), dialect.CreateIndex(table.Name, index)]));
+                Join(dialect.ReplaceIndex(table.Name, index, known)));
         }
     }
 

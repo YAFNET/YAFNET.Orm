@@ -132,8 +132,12 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     /// <returns>The SQL of each index.</returns>
     protected override IEnumerable<string> DefineIndexes(TableDefinition table)
     {
-        return table.Indexes.Select(index =>
-            $"{(index.IsUnique ? "UNIQUE " : string.Empty)}INDEX {this.Dialect.QuoteName(index.Name)} ({this.QuoteColumns(index.Columns)})");
+        return table.Indexes.Select(this.DefineIndex);
+    }
+
+    private string DefineIndex(IndexDefinition index)
+    {
+        return $"{(index.IsUnique ? "UNIQUE " : string.Empty)}INDEX {this.Dialect.QuoteName(index.Name)} ({this.QuoteColumns(index.Columns)})";
     }
 
     /// <inheritdoc />
@@ -246,6 +250,18 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     public override string DropIndex(ObjectName table, IndexInfo index)
     {
         return this.DropConstraint(table, index.Name, index.IsPrimaryKey ? ConstraintKind.PrimaryKey : ConstraintKind.Unique);
+    }
+
+    /// <summary>
+    /// Gets the statement that replaces an index. It has to be one statement: a foreign key can need the index.
+    /// </summary>
+    /// <param name="table">The table.</param>
+    /// <param name="index">The new index.</param>
+    /// <param name="current">The index in the database.</param>
+    /// <returns>The statement.</returns>
+    public override IReadOnlyList<string> ReplaceIndex(ObjectName table, IndexDefinition index, IndexInfo current)
+    {
+        return [$"{this.DropIndex(table, current)}, ADD {this.DefineIndex(index)}"];
     }
 
     /// <inheritdoc />
