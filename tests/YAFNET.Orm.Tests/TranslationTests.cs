@@ -46,6 +46,9 @@ public class TranslationTests
         Assert.Multiple(() =>
         {
             Rejects(x => new[] { x.Level, Level.New }.Contains(x.Level), "stored as text");
+            Rejects(x => new[] { x.Level, Level.New }.Contains(Level.New), "stored as text");
+            Rejects(x => Sql.Min(x.Level) == Level.New, "stored as text");
+            Rejects(x => Sql.Max(x.Level) == Level.New, "stored as text");
             Rejects(x => x.Level > Level.New, "stored as text");
         });
     }

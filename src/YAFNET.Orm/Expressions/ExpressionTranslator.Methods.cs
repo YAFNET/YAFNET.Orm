@@ -186,7 +186,7 @@ internal sealed partial class ExpressionTranslator
         else if (listExpression is NewArrayExpression { NodeType: ExpressionType.NewArrayInit } array)
         {
             RejectEnumText(item, whole);
-            values = [.. array.Expressions.Select(this.ToValue)];
+            values = [.. array.Expressions.Select(expression => this.ToListItem(expression, whole))];
         }
         else
         {
@@ -198,6 +198,14 @@ internal sealed partial class ExpressionTranslator
         return values.Length == 0
             ? isNull
             : OperandComposer.Or(this.IsIn(item, new ListFragment(values)), isNull);
+    }
+
+    private SqlFragment ToListItem(Expression expression, Expression whole)
+    {
+        var value = this.Visit(expression);
+        RejectEnumText(value, whole);
+
+        return this.composer.ToValue(value);
     }
 
     private static ParameterFragment ToListItem(object value, Operand item, Expression whole)

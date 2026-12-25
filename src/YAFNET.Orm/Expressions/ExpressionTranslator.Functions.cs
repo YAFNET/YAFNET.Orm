@@ -67,11 +67,12 @@ internal sealed partial class ExpressionTranslator
     }
 
     /// <summary>
-    /// Not all databases have MAX and MIN for a bool, so it is done with 1 and 0.
+    /// Not all databases have MAX and MIN for a bool, so it is done with 1 and 0. The largest name of an enum is not its largest value.
     /// </summary>
     private Operand FindExtreme(string function, Expression argument, MethodCallExpression call)
     {
         var operand = this.Visit(argument);
+        RejectEnumText(operand, call);
 
         if (IsDate(operand.Type))
         {
