@@ -153,7 +153,14 @@ SQL as a text works too, the values are always parameters:
 var count = db.Scalar<int>("SELECT COUNT(*) FROM Topic WHERE Views > @views", new { views = 0 });
 ```
 
+In a whole statement the parameters keep their names, so `EXEC name @id = @id` works. In a part of a query, like the text of `Where`, they get numbers.
+
 Every method has an asynchronous version, for example `SelectAsync`, with a `CancellationToken`.
+
+Two things are different from C#, because the database calculates them:
+
+- A condition with `!=` does not find rows with NULL in the column: `x.Name != "a"` needs `|| x.Name == null` for them.
+- SQL Server keeps only 6 decimal places if a product or a quotient of decimals could have more than 38 digits, and two columns with the usual type for a decimal can. A smaller type has room for more: `[ColumnType(DatabaseKind.SqlServer, "DECIMAL(18,6)")]`.
 
 ## Transactions
 
@@ -200,8 +207,13 @@ var prefixed = new Database(new SqliteDialect(options), "Data Source=prefixed.db
 public class PrefixNaming : NamingStrategy
 {
     public override string GetTableName(string name) => "yaf_" + name;
+
+    public override string GetIndexName(string modelName, string columnName, bool isUnique)
+        => "yaf_" + base.GetIndexName(modelName, columnName, isUnique);
 }
 ```
+
+In SQLite and PostgreSQL the name of an index belongs to the whole database or schema. Without the second method the same classes with another prefix could not have their indexes there.
 
 ## Dates
 

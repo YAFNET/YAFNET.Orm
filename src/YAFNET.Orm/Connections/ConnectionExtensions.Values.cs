@@ -441,7 +441,8 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
-    /// Counts the rows of a query. With paging it counts the rows of the page.
+    /// Counts the rows of a query. With paging it counts the rows of the page. If the columns are selected with a text, each of them needs a
+    /// name that is there only once.
     /// </summary>
     /// <param name="db">The connection.</param>
     /// <param name="query">The query. It is not changed.</param>
@@ -454,7 +455,8 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
-    /// Counts the rows of a query. With paging it counts the rows of the page.
+    /// Counts the rows of a query. With paging it counts the rows of the page. If the columns are selected with a text, each of them needs a
+    /// name that is there only once.
     /// </summary>
     /// <param name="db">The connection.</param>
     /// <param name="query">The query. It is not changed.</param>
