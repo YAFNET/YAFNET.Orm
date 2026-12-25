@@ -333,10 +333,12 @@ public sealed class DatabaseConnection : DbConnection
     /// Creates a command of the driver that uses the open transaction.
     /// </summary>
     /// <returns>The command.</returns>
+    /// <exception cref="InvalidOperationException">The server has rolled back the open transaction.</exception>
     protected override DbCommand CreateDbCommand()
     {
-        var command = this.InnerConnection.CreateCommand();
         var transaction = this.CurrentTransaction;
+        (transaction as DatabaseTransaction)?.EnsureNotLost();
+        var command = this.InnerConnection.CreateCommand();
 
         if (transaction != null)
         {

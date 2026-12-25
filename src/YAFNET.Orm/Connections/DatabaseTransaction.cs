@@ -50,9 +50,9 @@ public sealed class DatabaseTransaction : DbTransaction
     public override IsolationLevel IsolationLevel => this.InnerTransaction.IsolationLevel;
 
     /// <summary>
-    /// Gets or sets a value indicating whether a command failed. The application decides if it commits the others nevertheless.
+    /// Gets or sets the error of the last command that failed, or null. The application decides if it commits the others nevertheless.
     /// </summary>
-    internal bool HasFailedCommand { get; set; }
+    internal Exception? CommandError { get; set; }
 
     /// <summary>
     /// Gets the connection, or null after the end of the transaction.
@@ -131,8 +131,9 @@ public sealed class DatabaseTransaction : DbTransaction
     internal async ValueTask CommitAsync(bool isAsync, CancellationToken token)
     {
         this.EnsureOpen();
+        this.EnsureNotLost();
 
-        if (this.HasFailedCommand && this.connection.Dialect.TransactionCheck is { } check)
+        if (this.CommandError != null && this.connection.Dialect.TransactionCheck is { } check)
         {
             using var command = this.driverConnection.CreateCommand();
             command.Transaction = this.InnerTransaction;
@@ -152,6 +153,20 @@ public sealed class DatabaseTransaction : DbTransaction
 
         await AsyncAdoNet.CommitAsync(this.InnerTransaction, isAsync, token).ConfigureAwait(false);
         this.End();
+    }
+
+    /// <summary>
+    /// Fails if the transaction is gone although nobody ended it here. SQL Server rolls it back after some errors, for example a deadlock, and
+    /// the driver would run the next commands without a transaction.
+    /// </summary>
+    internal void EnsureNotLost()
+    {
+        if (!this.isEnded && this.InnerTransaction.Connection == null)
+        {
+            throw new InvalidOperationException(
+                "The transaction does not exist any more, the server can roll it back after an error. Dispose it and start a new one.",
+                this.CommandError);
+        }
     }
 
     internal async ValueTask DisposeAsync(bool isAsync)
