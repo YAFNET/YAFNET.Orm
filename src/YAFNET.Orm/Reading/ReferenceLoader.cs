@@ -77,10 +77,28 @@ internal abstract class ReferenceLoader
                ?? throw new InvalidOperationException(
                    $"{model.Name} has several foreign keys to {target.Name}: {string.Join(", ", keys.Select(key => key.Property.Name))}. It is not clear which one belongs to the reference{(property == null ? string.Empty : " " + property.Name)}.");
     }
+
+    /// <summary>
+    /// Compares keys, texts without upper and lower case.
+    /// </summary>
+    protected sealed class KeyComparer : IEqualityComparer<object>
+    {
+        public static KeyComparer Instance { get; } = new();
+
+        bool IEqualityComparer<object>.Equals(object? x, object? y)
+        {
+            return x is string left && y is string right ? string.Equals(left, right, StringComparison.OrdinalIgnoreCase) : Equals(x, y);
+        }
+
+        public int GetHashCode(object obj)
+        {
+            return obj is string text ? StringComparer.OrdinalIgnoreCase.GetHashCode(text) : obj.GetHashCode();
+        }
+    }
 }
 
 /// <summary>
-/// Fills a navigation property of several entities with one query.
+/// Fills a navigation property of several entities, usually with one query.
 /// </summary>
 /// <typeparam name="TTarget">The class of the other table.</typeparam>
 /// <param name="property">The navigation property.</param>
@@ -94,18 +112,55 @@ internal sealed class ReferenceLoader<TTarget>(PropertyInfo property, ColumnMode
 
     public override async ValueTask LoadAsync<T>(CommandExecutor executor, IReadOnlyList<T> entities)
     {
-        object[] keys = [.. entities.Select(entity => ToKey(column, entity)).OfType<object>().Distinct()];
+        var found = new Dictionary<object, List<TTarget>>();
 
-        List<TTarget> targets = keys.Length == 0
-            ? []
-            : await executor.ReadAsync<TTarget>(ReadStatements.ByValues<TTarget>(executor.Dialect, targetColumn, keys).ToSql()).ConfigureAwait(false);
+        foreach (var keys in Split(entities.Select(entity => ToKey(column, entity)).OfType<object>().Distinct(), executor.Dialect.MaxParameters))
+        {
+            var query = ReadStatements.ByValues<TTarget>(executor.Dialect, targetColumn, keys);
+            var known = keys.ToDictionary(key => key, KeyComparer.Instance);
 
-        var found = targets.ToLookup(target => ToKey(targetColumn, target));
+            foreach (var target in await executor.ReadAsync<TTarget>(query.ToSql()).ConfigureAwait(false))
+            {
+                // the database can find "de" for "DE", so the key in the query is not always the one of the row
+                if (ToKey(targetColumn, target) is { } value && known.TryGetValue(value, out var key))
+                {
+                    if (!found.ContainsKey(key))
+                    {
+                        found.Add(key, []);
+                    }
+
+                    found[key].Add(target);
+                }
+            }
+        }
 
         foreach (var entity in entities)
         {
-            var matches = ToKey(column, entity) is { } key ? found[key] : [];
+            var matches = ToKey(column, entity) is { } key && found.TryGetValue(key, out var list) ? list : [];
             this.write(entity, isList ? matches.ToList() : matches.FirstOrDefault());
+        }
+    }
+
+    /// <summary>
+    /// Splits the keys for several queries. Usually it is one: only integers can be written without parameters, and texts that differ in upper and
+    /// lower case only are not searched together, because it would not be clear for which of them a row was found.
+    /// </summary>
+    private static IEnumerable<List<object>> Split(IEnumerable<object> keys, int maxParameters)
+    {
+        var groups = keys
+            .GroupBy(key => key, KeyComparer.Instance)
+            .SelectMany(same => same.Select((key, number) => (Key: key, Number: number)))
+            .GroupBy(item => item.Number, item => item.Key);
+
+        foreach (var group in groups)
+        {
+            var rest = group.ToList();
+            var size = rest.TrueForAll(ValueNormalizer.IsInteger) ? rest.Count : maxParameters;
+
+            for (var start = 0; start < rest.Count; start += size)
+            {
+                yield return rest.GetRange(start, Math.Min(size, rest.Count - start));
+            }
         }
     }
 

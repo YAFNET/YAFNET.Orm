@@ -141,6 +141,50 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         });
     }
 
+    /// <summary>
+    /// A database that ignores upper and lower case accepts "DE" as a reference to "de".
+    /// </summary>
+    [Test]
+    public void References_Are_Found_Like_The_Database_Compares()
+    {
+        this.Db.CreateTable<Country>();
+        this.Db.CreateTable<City>();
+        this.Db.InsertAll([new Country { Code = "de", Name = "Germany" }, new Country { Code = "fr", Name = "France" }]);
+        var ignoresCase = this.Db.Count<Country>(x => x.Code == "DE") == 1;
+
+        if (!ignoresCase)
+        {
+            this.Db.Insert(new Country { Code = "DE", Name = "other" });
+        }
+
+        this.Db.InsertAll([
+            new City { ID = 1, CountryCode = "DE" }, new City { ID = 2, CountryCode = "de" }, new City { ID = 3, CountryCode = "fr" }, new City { ID = 4 }]);
+
+        var cities = this.Db.LoadSelect<City>(this.Db.From<City>().OrderBy(x => x.ID));
+        var countries = this.Db.LoadSelect<Country>(x => x.Name != "other").OrderBy(x => x.Name).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cities.Select(x => x.Country?.Name), Is.EqualTo(new[] { ignoresCase ? "Germany" : "other", "Germany", "France", null }));
+            Assert.That(countries.Select(x => x.Cities.Count), Is.EqualTo(new[] { 1, ignoresCase ? 2 : 1 }));
+        });
+    }
+
+    /// <summary>
+    /// SQL Server allows 2098 parameters.
+    /// </summary>
+    [Test]
+    public void References_With_Many_Keys()
+    {
+        this.Db.CreateTable<Owner>();
+        this.Db.CreateTable<Item>();
+        var owners = Enumerable.Range(0, 2500).Select(_ => new Owner { ID = Guid.NewGuid() }).ToList();
+        this.Db.BulkInsert(owners);
+        this.Db.BulkInsert(owners.Select((owner, i) => new Item { ID = i, OwnerID = owner.ID }));
+
+        Assert.That(this.Db.LoadSelect<Item>().Count(x => x.Owner?.ID == x.OwnerID), Is.EqualTo(owners.Count));
+    }
+
     [Test]
     public void Null_Has_The_Meaning_Of_Sql()
     {
@@ -427,5 +471,48 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         public int Factor { get; set; }
 
         public long Large { get; set; }
+    }
+
+    private class Country
+    {
+        [PrimaryKey]
+        [StringLength(10)]
+        public string Code { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
+
+        [Reference]
+        public List<City> Cities { get; set; } = [];
+    }
+
+    private class City
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [References(typeof(Country))]
+        [StringLength(10)]
+        public string? CountryCode { get; set; }
+
+        [Reference]
+        public Country? Country { get; set; }
+    }
+
+    private class Owner
+    {
+        [PrimaryKey]
+        public Guid ID { get; set; }
+    }
+
+    private class Item
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [References(typeof(Owner))]
+        public Guid OwnerID { get; set; }
+
+        [Reference]
+        public Owner? Owner { get; set; }
     }
 }
