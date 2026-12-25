@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 
 using NUnit.Framework;
 
+using YAF.Orm.Attributes;
+
 using YAF.Orm.Migrations;
 
 namespace YAF.Orm.Tests;
@@ -162,5 +164,37 @@ public class SqlServerTests(TestDriver driver) : DatabaseTest(driver)
                 // the step is not important
             }
         }
+    }
+
+    /// <summary>
+    /// The server gives the result fewer decimal places if a parameter has more digits than its value needs.
+    /// </summary>
+    [Test]
+    public void Decimals_Keep_Their_Places()
+    {
+        this.Db.DropTable<Rate>();
+        this.Db.CreateTable<Rate>();
+        this.Db.BulkInsert([
+            new Rate { ID = 1, Value = 5 }, new Rate { ID = 2, Value = 1.0123456789m, Factor = 1.234567m }, new Rate { ID = 3, Value = 2.5m },
+            new Rate { ID = 4, Value = 1234567890123456789012345678m }]);
+
+        // the driver of .NET Framework can't read the last one
+        Assert.That(this.Db.Column<decimal>(this.Db.From<Rate>().Where(x => x.ID < 4).OrderBy(x => x.ID).Select(x => x.Value)), Is.EqualTo(new[] { 5m, 1.0123456789m, 2.5m }));
+        Assert.That(this.Db.Count<Rate>(x => x.Value == 1234567890123456789012345678m), Is.EqualTo(1));
+        Assert.That(this.Db.Scalar<Rate, decimal>(x => x.Factor * 1.234m, x => x.ID == 2), Is.EqualTo(1.523455678m));
+        this.Db.UpdateAdd(() => new Rate { Value = 1 }, x => x.ID == 2);
+        Assert.That(this.Db.SingleById<Rate>(2)!.Value, Is.EqualTo(2.0123456789m));
+        Assert.That(this.Db.Count<Rate>(x => x.Value == 0.0000000001m), Is.Zero);
+    }
+
+    private class Rate
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        public decimal Value { get; set; }
+
+        [ColumnType(DatabaseKind.SqlServer, "DECIMAL(18,6)")]
+        public decimal Factor { get; set; }
     }
 }

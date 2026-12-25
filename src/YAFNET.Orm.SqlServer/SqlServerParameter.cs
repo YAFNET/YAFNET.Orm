@@ -4,11 +4,12 @@
 
 using System;
 using System.Data;
+using System.Data.SqlTypes;
 
 namespace YAF.Orm.SqlServer;
 
 /// <summary>
-/// The types of the parameters. They do not depend on the value, except for texts and bytes that need a type without a limit.
+/// The types of the parameters. They do not depend on the value, except for decimals, and for texts and bytes that need a type without a limit.
 /// </summary>
 internal static class SqlServerParameter
 {
@@ -17,9 +18,9 @@ internal static class SqlServerParameter
     private const int MaxBytesLength = 8000;
 
     /// <summary>
-    /// The largest number of digits of a decimal in .NET.
+    /// The numbers of digits for a decimal. Each one can have a plan of its own on the server, so there are only a few.
     /// </summary>
-    private const byte DecimalPrecision = 29;
+    private static readonly byte[] DecimalPrecisions = [9, 19, 28, 29];
 
     public static void SetType(DriverParameter parameter, Type type)
     {
@@ -61,7 +62,18 @@ internal static class SqlServerParameter
 
         if (type == TypeCode.Decimal)
         {
-            parameter.Precision = DecimalPrecision;
+            parameter.Precision = GetPrecision(parameter.Value is decimal value ? value : 0);
         }
+    }
+
+    /// <summary>
+    /// Gets the number of digits. A result has at most 38: with more digits than needed in front of the decimal point the server cuts off
+    /// those behind it.
+    /// </summary>
+    private static byte GetPrecision(decimal value)
+    {
+        var digits = new SqlDecimal(value).Precision;
+
+        return Array.Find(DecimalPrecisions, precision => precision >= digits);
     }
 }
