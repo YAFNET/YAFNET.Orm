@@ -652,6 +652,16 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the SQL that makes an integer one with 64 bits.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <returns>The SQL, or the same fragment if the database always calculates with 64 bits.</returns>
+    protected internal virtual SqlFragment WidenToLong(SqlFragment value)
+    {
+        return SqlFragment.Of("CAST(", value, " AS BIGINT)");
+    }
+
+    /// <summary>
     /// Gets the SQL for a sum of integers with 64 bits that is an integer too.
     /// </summary>
     /// <param name="sum">The sum.</param>

@@ -234,7 +234,7 @@ internal sealed partial class ExpressionTranslator
         RejectEnumText(whenFalse, conditional);
 
         return Operand.OfValue(
-            this.composer.Case(test, this.composer.ToValue(whenTrue), this.composer.ToValue(whenFalse)),
+            this.composer.Case(test, this.composer.ToValue(this.Widen(whenTrue)), this.composer.ToValue(this.Widen(whenFalse))),
             conditional.Type);
     }
 
@@ -289,7 +289,7 @@ internal sealed partial class ExpressionTranslator
 
         if (IsIntegral(source) == IsIntegral(target))
         {
-            return operand.WithType(target);
+            return operand.WithType(target, operand.IsNarrow || (IsLong(target) && !IsLong(source)));
         }
 
         if (IsIntegral(target))
@@ -305,6 +305,17 @@ internal sealed partial class ExpressionTranslator
     private static bool IsLong(Type type)
     {
         return Type.GetTypeCode(type) is TypeCode.Int64 or TypeCode.UInt64;
+    }
+
+    /// <summary>
+    /// Makes an integer a long in the database before something is calculated with it. A column that is only compared stays as it is, so that
+    /// an index can be used.
+    /// </summary>
+    private Operand Widen(Operand operand)
+    {
+        return operand is { IsNarrow: true, IsConstant: false, IsEnumText: false }
+            ? Operand.OfValue(this.dialect.WidenToLong(this.composer.ToValue(operand)), operand.Type)
+            : operand;
     }
 
     private static object ChangeNumber(object value, Type target)
@@ -332,7 +343,7 @@ internal sealed partial class ExpressionTranslator
 
         RejectEnumText(operand, whole);
 
-        return this.composer.ToValue(operand, needed);
+        return this.composer.ToValue(this.Widen(operand), needed);
     }
 
     private SqlFragment ToValue(Expression expression)

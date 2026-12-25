@@ -188,6 +188,16 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     }
 
     /// <summary>
+    /// Gets the integer itself, the database always calculates with 64 bits.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <returns>The same SQL.</returns>
+    protected override SqlFragment WidenToLong(SqlFragment value)
+    {
+        return value;
+    }
+
+    /// <summary>
     /// Gets the SQL that makes an integer a number with a fraction. MySQL can cast to DOUBLE since 8.0.17 only.
     /// </summary>
     /// <param name="value">The integer.</param>

@@ -85,6 +85,27 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
+    /// The databases calculate with the types of the columns, so an int stays one without a CAST.
+    /// </summary>
+    [Test]
+    public void A_Long_Is_Calculated_With_64_Bits()
+    {
+        this.CreateTable<Amount>();
+        this.Db.InsertAll([
+            new Amount { ID = 1, Small = 2000000000, Factor = 3, Large = 7 },
+            new Amount { ID = 2, Small = 2000000000, Factor = 3, Large = 7 }]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Scalar<Amount, long>(x => (long)x.Small * x.Factor, x => x.ID == 1), Is.EqualTo(6000000000));
+            Assert.That(this.Db.Scalar<Amount, long>(x => (x.Factor > 1 ? (long)x.Small : 1L) * x.Factor, x => x.ID == 1), Is.EqualTo(6000000000));
+            Assert.That(this.Db.Scalar<Amount, long>(x => Sql.Sum((long)x.Small)), Is.EqualTo(4000000000));
+            Assert.That(this.Db.Scalar<Amount, long>(x => Sql.Max((long)x.Small) * 3), Is.EqualTo(6000000000));
+            Assert.That(this.Db.Count<Amount>(x => (long)x.Small * x.Factor == 6000000000), Is.EqualTo(2));
+        });
+    }
+
+    /// <summary>
     /// PostgreSQL has a decimal for the sum of a BIGINT, it would be divided with a fraction.
     /// </summary>
     [Test]

@@ -151,7 +151,7 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     /// <returns>The SQL.</returns>
     protected override SqlFragment ToLongSum(SqlFragment sum)
     {
-        return SqlFragment.Of("CAST(", sum, " AS BIGINT)");
+        return this.WidenToLong(sum);
     }
 
     /// <inheritdoc />

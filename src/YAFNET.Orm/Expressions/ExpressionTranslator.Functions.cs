@@ -86,7 +86,7 @@ internal sealed partial class ExpressionTranslator
 
         if (operand.Type != typeof(bool))
         {
-            return this.Aggregate(function, this.composer.ToValue(operand), call.Type);
+            return this.Aggregate(function, this.composer.ToValue(operand), call.Type).WithDatabaseTypeOf(operand);
         }
 
         var number = this.Aggregate(function, this.composer.Case(operand, "1", "0"), typeof(int));

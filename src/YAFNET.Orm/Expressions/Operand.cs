@@ -45,6 +45,11 @@ internal sealed class Operand
     /// </summary>
     public Operand? Negated { get; private set; }
 
+    /// <summary>
+    /// Gets a value indicating whether the .NET type is a long, and the type in the database perhaps a smaller one.
+    /// </summary>
+    public bool IsNarrow { get; private set; }
+
     public bool IsConstant => this.Kind == OperandKind.Constant;
 
     /// <summary>
@@ -94,8 +99,23 @@ internal sealed class Operand
     /// <summary>
     /// The same SQL with another .NET type.
     /// </summary>
-    public Operand WithType(Type type)
+    public Operand WithType(Type type, bool isNarrow = false)
     {
-        return new Operand(this.Kind, this.Precedence, this.SqlOrNull, type, this.Constant) { Column = this.Column, Negated = this.Negated };
+        return new Operand(this.Kind, this.Precedence, this.SqlOrNull, type, this.Constant)
+        {
+            Column = this.Column,
+            Negated = this.Negated,
+            IsNarrow = isNarrow
+        };
+    }
+
+    /// <summary>
+    /// Takes over what is known about the type in the database, for a function that gives one of its values.
+    /// </summary>
+    public Operand WithDatabaseTypeOf(Operand value)
+    {
+        this.IsNarrow = value.IsNarrow;
+
+        return this;
     }
 }

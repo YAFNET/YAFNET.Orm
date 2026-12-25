@@ -122,7 +122,7 @@ internal sealed partial class ExpressionTranslator
         RejectEnumText(replacement, whole);
 
         return Operand.OfValue(
-            SqlFragment.Of("COALESCE(", this.composer.ToValue(value), ", ", this.composer.ToValue(replacement), ")"),
+            SqlFragment.Of("COALESCE(", this.composer.ToValue(this.Widen(value)), ", ", this.composer.ToValue(this.Widen(replacement)), ")"),
             whole.Type);
     }
 

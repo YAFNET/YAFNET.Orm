@@ -242,6 +242,16 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
     }
 
     /// <summary>
+    /// Gets the integer itself, the database always calculates with 64 bits.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <returns>The same SQL.</returns>
+    protected override SqlFragment WidenToLong(SqlFragment value)
+    {
+        return value;
+    }
+
+    /// <summary>
     /// Gets the SQL for the remainder. The operator % cuts off the fractions first. A decimal is stored as a REAL, so it is rounded to the
     /// digits a decimal has in the other databases: 0.3 / 0.1 is a little less than 3.
     /// </summary>
