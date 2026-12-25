@@ -61,10 +61,15 @@ internal static class SqlArguments
         return result;
     }
 
+    /// <summary>
+    /// Finds the properties. If a class hides one of its base class with another type, both are reported, and its own one counts.
+    /// </summary>
     private static PropertyInfo[] FindProperties(Type type)
     {
         return [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0)];
+            .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0)
+            .GroupBy(property => property.Name)
+            .Select(group => group.Aggregate((first, second) => second.DeclaringType!.IsSubclassOf(first.DeclaringType!) ? second : first))];
     }
 
     private static void Add(Dictionary<string, ParameterFragment> result, string name, object? value, Type type)

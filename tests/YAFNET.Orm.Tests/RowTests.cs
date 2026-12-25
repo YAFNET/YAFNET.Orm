@@ -515,4 +515,20 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         [Reference]
         public Owner? Owner { get; set; }
     }
+
+    [Test]
+    public void Parameters_With_A_Hidden_Property()
+    {
+        Assert.That(this.Db.Scalar<int>(this.Quote("SELECT COUNT(*) FROM yaf_User WHERE Name = @Id"), new NamedArguments { Id = "User5" }), Is.EqualTo(1));
+    }
+
+    private class Arguments
+    {
+        public int Id { get; set; }
+    }
+
+    private class NamedArguments : Arguments
+    {
+        public new string Id { get; set; } = string.Empty;
+    }
 }
