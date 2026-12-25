@@ -233,7 +233,7 @@ internal static class QueryRenderer
         }
 
         // the same expression has to be the same text in SELECT, GROUP BY, HAVING and ORDER BY
-        var shared = query.IsDistinct || query.GroupBy.Count > 0 ? new List<SqlParameterValue>() : null;
+        var shared = query.IsDistinct || query.GroupBy.Count > 0 ? new Dictionary<(Type, object?), string>() : null;
         writer.SharedParameters = shared;
         WriteColumns(writer, query, isTable);
         writer.SharedParameters = null;

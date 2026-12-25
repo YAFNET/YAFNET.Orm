@@ -47,7 +47,7 @@ internal sealed class SqlWriter
     /// Gets or sets the parameters that are used again for an equal value, or null. With GROUP BY and DISTINCT an expression
     /// has to be the same text in SELECT, GROUP BY and ORDER BY.
     /// </summary>
-    public List<SqlParameterValue>? SharedParameters { get; set; }
+    public Dictionary<(Type Type, object? Value), string>? SharedParameters { get; set; }
 
     /// <summary>
     /// Writes a statement with parameters. If there are too many, the integers of the IN lists are written as numbers.
@@ -154,15 +154,10 @@ internal sealed class SqlWriter
 
         var value = this.Dialect.ToParameterValue(fragment.Value);
 
-        if (this.SharedParameters != null && !fragment.IsListItem)
+        if (this.SharedParameters != null && this.SharedParameters.TryGetValue((fragment.Type, value), out var shared))
         {
-            var shared = this.SharedParameters.Find(other => other.Type == fragment.Type && Equals(other.Value, value));
-
-            if (shared != null)
-            {
-                this.text.Append(shared.Name);
-                return;
-            }
+            this.text.Append(shared);
+            return;
         }
 
         var parameter = new SqlParameterValue(
@@ -173,10 +168,7 @@ internal sealed class SqlWriter
         this.parameters.Add(parameter);
         this.text.Append(parameter.Name);
 
-        if (!fragment.IsListItem)
-        {
-            this.SharedParameters?.Add(parameter);
-        }
+        this.SharedParameters?.Add((fragment.Type, value), parameter.Name);
 
         if (fragment.IsNamed)
         {

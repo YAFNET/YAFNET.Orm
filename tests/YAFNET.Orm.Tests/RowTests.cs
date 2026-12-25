@@ -549,4 +549,18 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(this.FindUsers(x => x.LastVisit.GetValueOrDefault() == default(DateTime)), Has.Length.EqualTo(40 - some.Length));
         });
     }
+
+    /// <summary>
+    /// The databases compare the text of an expression, so the values of a list need the same parameters each time.
+    /// </summary>
+    [Test]
+    public void Groups_With_A_List()
+    {
+        int[] ids = [1, 2, 3];
+        var groups = this.Db.From<User>().GroupBy(x => ids.Contains(x.ID)).Select(x => new { Count = Sql.Count("*"), IsKnown = ids.Contains(x.ID) });
+        var distinct = this.Db.From<User>().OrderBy(x => ids.Contains(x.ID)).SelectDistinct(x => ids.Contains(x.ID));
+
+        Assert.That(this.ReadColumn(groups), Is.EquivalentTo(new[] { 3, 37 }));
+        Assert.That(this.Db.Column<bool>(distinct), Is.EqualTo(new[] { false, true }));
+    }
 }
