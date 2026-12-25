@@ -140,6 +140,18 @@ internal sealed class SqlServerSchema(SqlServerDialect dialect) : SchemaDialect(
             return false;
         }
 
+        // the server changes nothing that belongs to the condition of an index
+        if (table.Indexes.Any(index => index.Condition?.IndexOf(this.Dialect.QuoteName(current.Name), StringComparison.OrdinalIgnoreCase) >= 0))
+        {
+            return false;
+        }
+
+        if (table.Indexes.Any(index => index.IncludedColumns.Contains(current.Name, this.NameComparer))
+            && !(isLongerText && (column.IsNullable || !current.IsNullable)))
+        {
+            return false;
+        }
+
         // a text can be longer, but not MAX: it can't belong to an index
         var isInIndex = kinds.Contains(ConstraintKind.Unique)
                         || kinds.Contains(ConstraintKind.Check)
