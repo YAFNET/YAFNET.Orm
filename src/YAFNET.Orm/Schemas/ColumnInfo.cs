@@ -43,4 +43,10 @@ public sealed record ColumnInfo(string Name, string DataType, string Type, bool 
     /// it is the sequence that gives the values of the column.
     /// </summary>
     public string? Options { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the database calculates the value with an expression. Only MySQL and SQLite report it, the others change
+    /// such a column without losing its expression.
+    /// </summary>
+    public bool IsComputed { get; init; }
 }

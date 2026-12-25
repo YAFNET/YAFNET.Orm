@@ -149,8 +149,16 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     /// <param name="column">The column as it should be.</param>
     /// <param name="current">The column as it is.</param>
     /// <returns>The statement.</returns>
+    /// <exception cref="NotSupportedException">The column is a generated one. The server does not report its expression in a form that can be used
+    /// again.</exception>
     public override IReadOnlyList<string> AlterColumn(ObjectName table, ColumnDefinition column, ColumnInfo current)
     {
+        if (current.IsComputed)
+        {
+            throw new NotSupportedException(
+                $"The column {table}.{current.Name} is calculated by the database, its expression would be lost. Change it with ALTER TABLE and the expression.");
+        }
+
         // DEFAULT NULL is reported for every column that can be NULL and has no default
         var hasDefault = current.Default != null && this.ReadDefault(current.Default) != null && !column.IsAutoIncrement;
         var changed = column with
@@ -166,7 +174,8 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     }
 
     /// <summary>
-    /// Checks if the column can be changed. The server does not change the type of a column with a foreign key.
+    /// Checks if the column can be changed. The server does not change the type of a column with a foreign key, and the expression of a generated
+    /// column would be lost.
     /// </summary>
     /// <param name="column">The column as it should be.</param>
     /// <param name="current">The column as it is.</param>
@@ -174,7 +183,8 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     /// <returns>True if it can be changed.</returns>
     public override bool CanAlterColumn(ColumnDefinition column, ColumnInfo current, TableInfo table)
     {
-        return !table.ForeignKeys.Any(key => key.Columns.Contains(current.Name, this.NameComparer))
+        return !current.IsComputed
+               && !table.ForeignKeys.Any(key => key.Columns.Contains(current.Name, this.NameComparer))
                && (!column.IsAutoIncrement || table.Indexes.Any(index => this.NameComparer.Equals(index.Columns.FirstOrDefault(), current.Name)));
     }
 
@@ -291,7 +301,8 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
                        CASE WHEN LOCATE('on update', LOWER(EXTRA)) > 0 THEN SUBSTRING(EXTRA, LOCATE('on update', LOWER(EXTRA))) ELSE '' END,
                        CASE WHEN COLUMN_COMMENT <> ''
                             THEN CONCAT(' COMMENT ''', REPLACE(REPLACE(COLUMN_COMMENT, CHAR(92), REPEAT(CHAR(92), 2)), '''', ''''''), '''') ELSE '' END
-                       /*M!100510 , COALESCE(CONCAT(' CHECK (', k.CHECK_CLAUSE, ')'), '') */), '') AS Options
+                       /*M!100510 , COALESCE(CONCAT(' CHECK (', k.CHECK_CLAUSE, ')'), '') */), '') AS Options,
+                   CASE WHEN EXTRA LIKE '%VIRTUAL GENERATED%' OR EXTRA LIKE '%STORED GENERATED%' OR EXTRA LIKE '%PERSISTENT%' THEN 1 ELSE 0 END AS IsComputed
             FROM information_schema.COLUMNS c
             /*M!100510 LEFT JOIN information_schema.CHECK_CONSTRAINTS k ON k.CONSTRAINT_SCHEMA = c.TABLE_SCHEMA AND k.TABLE_NAME = c.TABLE_NAME
                 AND k.CONSTRAINT_NAME = c.COLUMN_NAME AND k.LEVEL = 'Column' */

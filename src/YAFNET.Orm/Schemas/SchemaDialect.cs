@@ -192,7 +192,8 @@ public abstract partial class SchemaDialect
             DefaultName = row.DefaultName,
             IsAutoIncrement = row.IsAutoIncrement,
             Collation = row.CollationName,
-            Options = row.Options
+            Options = row.Options,
+            IsComputed = row.IsComputed
         };
     }
 

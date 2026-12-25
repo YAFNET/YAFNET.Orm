@@ -58,4 +58,9 @@ public sealed class ColumnRow
     /// Gets or sets other parts of the column as SQL.
     /// </summary>
     public string? Options { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the database calculates the value.
+    /// </summary>
+    public bool IsComputed { get; set; }
 }

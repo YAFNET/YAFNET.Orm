@@ -2,7 +2,9 @@
 // Licensed under the Apache License, Version 2.0
 // SPDX-License-Identifier: Apache-2.0
 
+using System;
 using System.Data.Common;
+using System.Linq;
 
 using NUnit.Framework;
 
@@ -16,6 +18,26 @@ namespace YAF.Orm.Tests;
 [TestFixtureSource(typeof(Drivers), nameof(Drivers.MySqlFixtures))]
 public class MySqlSchemaTests(TestDriver driver) : SchemaTest(driver)
 {
+    /// <summary>
+    /// The server does not report the expression in a form that can be used again.
+    /// </summary>
+    [TestCase("STORED")]
+    [TestCase("VIRTUAL")]
+    public void A_Generated_Column_Is_Not_Changed(string kind)
+    {
+        this.Db.Execute($"CREATE TABLE yaf_Sum (ID INT PRIMARY KEY, A INT NOT NULL, B INT GENERATED ALWAYS AS (A * 2) {kind}, C INT NOT NULL)");
+        this.Db.Execute("INSERT INTO yaf_Sum (ID, A, C) VALUES (1, 5, 1)");
+
+        var changes = this.Db.GetSchemaDiff<Sum>();
+        Assert.That(changes.Single(change => change.Name == "B").Sql, Is.Null);
+        Assert.That(changes.Single(change => change.Name == "C").Sql, Is.Not.Null);
+        Assert.That(() => this.Db.AlterColumn<Sum>(x => x.B), Throws.TypeOf<NotSupportedException>().With.Message.Contains("yaf_Sum.B"));
+
+        this.Db.AlterColumn<Sum>(x => x.C);
+        this.Db.Execute("UPDATE yaf_Sum SET A = 7");
+        Assert.That(this.Db.Single<Sum>()!.B, Is.EqualTo(14));
+    }
+
     /// <summary>
     /// Only MariaDB has a CHECK that is a part of the column, in MySQL it always belongs to the table.
     /// </summary>
@@ -72,6 +94,19 @@ public class MySqlSchemaTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(() => this.Db.Execute($"UPDATE yaf_Score SET {column} = -1"), Throws.InstanceOf<DbException>());
         Assert.That(() => this.Db.Execute($"UPDATE yaf_Score SET {column} = 13"), Throws.InstanceOf<DbException>());
         Assert.That(() => this.Db.Execute("UPDATE yaf_Score SET Kind = '`Kind` it''s'"), Throws.InstanceOf<DbException>());
+    }
+
+    private class Sum
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        public int A { get; set; }
+
+        [Compute]
+        public long B { get; set; }
+
+        public long C { get; set; }
     }
 
     private class Score
