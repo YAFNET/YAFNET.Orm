@@ -693,4 +693,32 @@ public class SchemaChangeTests(TestDriver driver) : SchemaTest(driver)
         [StringLength(20)]
         public string? Code { get; set; }
     }
+
+    [Test]
+    public void Defaults_Of_Guid_And_TimeSpan()
+    {
+        this.Db.CreateTable<Keyed>();
+        this.Run("INSERT INTO [yaf_Keyed] ([ID]) VALUES (1)");
+        var row = this.Db.Single<Keyed>()!;
+
+        Assert.That((row.Key, row.Typed, row.Span), Is.EqualTo((new Guid(Keyed.Id), new Guid(Keyed.Id), new TimeSpan(1, 30, 0))));
+        Assert.That(this.Diff(typeof(Keyed)), Is.Empty);
+    }
+
+    private class Keyed
+    {
+        public const string Id = "01234567-89ab-cdef-0123-456789abcdef";
+
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [Default(Id)]
+        public Guid Key { get; set; }
+
+        [Default(typeof(Guid), Id)]
+        public Guid? Typed { get; set; }
+
+        [Default("01:30:00")]
+        public TimeSpan Span { get; set; }
+    }
 }

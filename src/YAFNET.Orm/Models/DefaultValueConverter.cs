@@ -26,13 +26,25 @@ internal static class DefaultValueConverter
 
         try
         {
-            if (type == typeof(bool))
+            var text = System.Convert.ToString(attribute.Value, CultureInfo.InvariantCulture)!;
+
+            if (type.IsEnum)
             {
-                return ToBoolean(attribute.Value);
+                return Enum.Parse(type, text);
             }
 
-            return type.IsEnum
-                ? Enum.Parse(type, System.Convert.ToString(attribute.Value, CultureInfo.InvariantCulture)!)
+            if (type == typeof(Guid))
+            {
+                return Guid.Parse(text);
+            }
+
+            if (type == typeof(TimeSpan))
+            {
+                return TimeSpan.Parse(text, CultureInfo.InvariantCulture);
+            }
+
+            return type == typeof(bool)
+                ? ToBoolean(text)
                 : System.Convert.ChangeType(attribute.Value, type, CultureInfo.InvariantCulture);
         }
         catch (Exception exception) when (exception is FormatException or InvalidCastException or OverflowException or ArgumentException)
@@ -43,13 +55,13 @@ internal static class DefaultValueConverter
         }
     }
 
-    private static bool ToBoolean(object value)
+    private static bool ToBoolean(string text)
     {
-        return System.Convert.ToString(value, CultureInfo.InvariantCulture)! switch
+        return text switch
         {
             "1" => true,
             "0" => false,
-            var text => bool.Parse(text)
+            _ => bool.Parse(text)
         };
     }
 }
