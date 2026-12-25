@@ -38,6 +38,7 @@ public sealed class DatabaseTransaction : DbTransaction
         this.driverConnection = connection.InnerConnection;
         this.InnerTransaction = inner;
         OpenTransactions.Add(this.driverConnection, this);
+        this.driverConnection.StateChange += this.OnStateChange;
     }
 
     /// <summary>
@@ -197,6 +198,18 @@ public sealed class DatabaseTransaction : DbTransaction
         {
             this.isEnded = true;
             OpenTransactions.Remove(this.driverConnection);
+            this.driverConnection.StateChange -= this.OnStateChange;
+        }
+    }
+
+    /// <summary>
+    /// A closed connection has no transaction any more, also if it is opened again.
+    /// </summary>
+    private void OnStateChange(object sender, StateChangeEventArgs change)
+    {
+        if (change.CurrentState is ConnectionState.Closed or ConnectionState.Broken)
+        {
+            this.End();
         }
     }
 }

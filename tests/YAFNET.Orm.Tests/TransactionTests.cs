@@ -215,6 +215,31 @@ public class TransactionTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
+    /// The driver ends its transaction if the connection is closed, so the new session has none.
+    /// </summary>
+    [Test]
+    public void A_Lent_Connection_That_Is_Opened_Again_Has_No_Transaction()
+    {
+        using var raw = this.OpenRaw();
+        using var db = this.Database.Wrap(raw);
+        using var lost = db.BeginTransaction();
+        db.Insert(NewUser("lost"));
+        raw.Close();
+        raw.Open();
+
+        Assert.That(db.CurrentTransaction, Is.Null);
+        Assert.That(() => lost.Commit(), Throws.InvalidOperationException);
+
+        using (var transaction = db.BeginTransaction())
+        {
+            db.Insert(NewUser("a"));
+            transaction.Commit();
+        }
+
+        Assert.That(this.Db.Select<User>().Select(user => user.Name), Is.EqualTo(new[] { "a" }));
+    }
+
+    /// <summary>
     /// With a savepoint the transaction can go on after an error, also in PostgreSQL.
     /// </summary>
     [TestCase(false)]
