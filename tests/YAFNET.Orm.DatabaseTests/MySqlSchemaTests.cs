@@ -58,15 +58,24 @@ public class MySqlSchemaTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(this.Db.Scalar<string>("SELECT COLUMN_COMMENT FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'Points'"), Is.EqualTo("the `Points`"));
     }
 
+    /// <summary>
+    /// MySQL does not rename a column with a CHECK.
+    /// </summary>
     [Test]
     public void The_Check_Of_A_Renamed_Column_Stays()
     {
-        Assume.That(this.Driver.Name, Is.EqualTo("MariaDb"), "MySQL renames no column with a CHECK");
         this.Db.Execute(
             """
             CREATE TABLE yaf_Score (ID INT PRIMARY KEY, Old INT NOT NULL COMMENT 'the `Old`' CHECK (Old >= 0 AND Old <> 13),
               OldKind VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL CHECK (OldKind <> '`Kind` it''s'))
             """);
+
+        if (this.Driver != MySqlDriver.MariaDb)
+        {
+            Assert.That(() => this.Db.AlterColumn<Score>(x => x.Points, "Old"), Throws.InstanceOf<DbException>());
+            Assert.That(() => this.Db.Execute("INSERT INTO yaf_Score (ID, Old) VALUES (1, 13)"), Throws.InstanceOf<DbException>());
+            return;
+        }
 
         this.Db.AlterColumn<Score>(x => x.Points, "Old");
         this.Db.AlterColumn<Score>(x => x.Kind, "OldKind");
