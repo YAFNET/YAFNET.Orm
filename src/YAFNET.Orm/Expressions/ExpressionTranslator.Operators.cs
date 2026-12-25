@@ -121,9 +121,12 @@ internal sealed partial class ExpressionTranslator
         RejectEnumText(value, whole);
         RejectEnumText(replacement, whole);
 
+        var other = this.composer.ToValue(this.Widen(replacement));
+
         return Operand.OfValue(
-            SqlFragment.Of("COALESCE(", this.composer.ToValue(this.Widen(value)), ", ", this.composer.ToValue(this.Widen(replacement)), ")"),
-            whole.Type);
+                SqlFragment.Of("COALESCE(", this.composer.ToValue(this.Widen(value)), ", ", this.ToDateOf(value.DateColumn, replacement, other), ")"),
+                whole.Type)
+            .WithDatabaseTypeOf(value.WithType(whole.Type));
     }
 
     private Operand CombineBits(BitwiseOperator operation, BinaryExpression binary)
@@ -241,8 +244,8 @@ internal sealed partial class ExpressionTranslator
     /// </summary>
     private Operand CompareDates(ExpressionType operation, Operand left, Operand right)
     {
-        var leftSql = this.ToDate(left);
-        var rightSql = this.ToDate(right);
+        var leftSql = this.ToDate(left, right);
+        var rightSql = this.ToDate(right, left);
         var condition = Operand.OfCondition(
             SqlFragment.Of(this.dialect.ToSortableDate(leftSql), GetSymbol(operation), this.dialect.ToSortableDate(rightSql)),
             Precedence.Comparison);
@@ -261,11 +264,13 @@ internal sealed partial class ExpressionTranslator
     /// <summary>
     /// Gets the SQL of a date. A value that is written twice is still one parameter.
     /// </summary>
-    private SqlFragment ToDate(Operand operand)
+    private SqlFragment ToDate(Operand operand, Operand other)
     {
-        return operand is { IsConstant: true, Constant: not null }
+        var sql = operand is { IsConstant: true, Constant: not null }
             ? new ParameterFragment(operand.Constant, operand.Type, isNamed: true)
             : this.composer.ToValue(operand, Precedence.Additive);
+
+        return this.ToDateOf(other.DateColumn, operand, sql);
     }
 
     private static Operand Negate(Operand condition, bool isNegated)
@@ -293,7 +298,7 @@ internal sealed partial class ExpressionTranslator
     {
         return operand is { IsConstant: true, Constant: not null } && other.IsEnumText
             ? new ParameterFragment(other.Column!.ToStoredValue(operand.Constant), typeof(string))
-            : this.composer.ToValue(operand, Precedence.Additive);
+            : this.ToDateOf(other.DateColumn, operand, this.composer.ToValue(operand, Precedence.Additive));
     }
 
     /// <summary>

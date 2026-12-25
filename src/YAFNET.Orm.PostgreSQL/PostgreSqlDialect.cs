@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Npgsql;
 using NpgsqlTypes;
 
+using YAF.Orm.Models;
 using YAF.Orm.Schemas;
 
 namespace YAF.Orm.PostgreSQL;
@@ -155,6 +156,19 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     }
 
     /// <summary>
+    /// Gets the SQL of a date for a column. The server would read a date without a time zone as one in the time zone of the session, and all dates
+    /// of this library are in UTC.
+    /// </summary>
+    /// <param name="date">The date.</param>
+    /// <param name="source">The column the date comes from, or null for a value.</param>
+    /// <param name="target">The column.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment ConvertDate(SqlFragment date, ColumnModel? source, ColumnModel target)
+    {
+        return HasTimeZone(target) && (source == null || !HasTimeZone(source)) ? SqlFragment.Of("(", date, " AT TIME ZONE 'UTC')") : date;
+    }
+
+    /// <summary>
     /// Gets the SQL for the remainder. The operator % does not accept the type DOUBLE PRECISION.
     /// </summary>
     /// <param name="left">The dividend.</param>
@@ -233,6 +247,12 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     protected override string FormatBytes(byte[] value)
     {
         return @"BYTEA '\x" + ToHex(value) + "'";
+    }
+
+    private static bool HasTimeZone(ColumnModel column)
+    {
+        return column.GetDeclaredType(DatabaseKind.PostgreSql) is { } type
+               && (type.IndexOf("TIMESTAMPTZ", StringComparison.OrdinalIgnoreCase) >= 0 || type.IndexOf("WITH TIME ZONE", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
     private static NpgsqlDbType GetDatabaseType(Type type)

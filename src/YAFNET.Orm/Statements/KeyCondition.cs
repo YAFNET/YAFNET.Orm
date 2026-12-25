@@ -31,7 +31,7 @@ internal static class KeyCondition
     /// </summary>
     public static SqlFragment Match(Dialect dialect, ColumnModel column, object? value)
     {
-        return SqlFragment.Of(dialect.QuoteColumn(column), " = ", ToParameter(column, value));
+        return SqlFragment.Of(dialect.QuoteColumn(column), " = ", ToParameter(dialect, column, value));
     }
 
     /// <summary>
@@ -41,10 +41,13 @@ internal static class KeyCondition
     {
         SqlFragment[] items =
         [
-            .. values.Cast<object?>().Select(value => new ParameterFragment(
-                column.ToStoredValue(value) ?? throw new ArgumentException($"One of the values for {column} is null."),
-                value!.GetType(),
-                isListItem: true))
+            .. values.Cast<object?>().Select(value => ToColumn(
+                dialect,
+                column,
+                new ParameterFragment(
+                    column.ToStoredValue(value) ?? throw new ArgumentException($"One of the values for {column} is null."),
+                    value!.GetType(),
+                    isListItem: true)))
         ];
 
         return items.Length == 0
@@ -62,8 +65,13 @@ internal static class KeyCondition
             : new CompositeFragment([.. model.PrimaryKey.Select(column => Match(dialect, column, column.GetValue(entity)))], " AND ");
     }
 
-    public static ParameterFragment ToParameter(ColumnModel column, object? value)
+    public static SqlFragment ToParameter(Dialect dialect, ColumnModel column, object? value)
     {
-        return new ParameterFragment(value, column.IsEnumText ? typeof(string) : column.ValueType);
+        return ToColumn(dialect, column, new ParameterFragment(value, column.IsEnumText ? typeof(string) : column.ValueType));
+    }
+
+    private static SqlFragment ToColumn(Dialect dialect, ColumnModel column, ParameterFragment value)
+    {
+        return column.ValueType == typeof(DateTime) || column.ValueType == typeof(DateTimeOffset) ? dialect.ConvertDate(value, null, column) : value;
     }
 }

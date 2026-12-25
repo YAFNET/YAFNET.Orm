@@ -181,12 +181,12 @@ internal sealed partial class ExpressionTranslator
 
             var known = list.Cast<object?>().ToList();
             hasNull = known.RemoveAll(value => value is null or DBNull) > 0;
-            values = [.. known.Select(value => ToListItem(value!, item, whole))];
+            values = [.. known.Select(value => this.ToListItem(value!, item, whole))];
         }
         else if (listExpression is NewArrayExpression { NodeType: ExpressionType.NewArrayInit } array)
         {
             RejectEnumText(item, whole);
-            values = [.. array.Expressions.Select(expression => this.ToListItem(expression, whole))];
+            values = [.. array.Expressions.Select(expression => this.ToListItem(expression, item, whole))];
         }
         else
         {
@@ -200,15 +200,15 @@ internal sealed partial class ExpressionTranslator
             : OperandComposer.Or(this.IsIn(item, new ListFragment(values)), isNull);
     }
 
-    private SqlFragment ToListItem(Expression expression, Expression whole)
+    private SqlFragment ToListItem(Expression expression, Operand item, Expression whole)
     {
         var value = this.Visit(expression);
         RejectEnumText(value, whole);
 
-        return this.composer.ToValue(value);
+        return this.ToDateOf(item.DateColumn, value, this.composer.ToValue(value));
     }
 
-    private static ParameterFragment ToListItem(object value, Operand item, Expression whole)
+    private SqlFragment ToListItem(object value, Operand item, Expression whole)
     {
         if (!ValueNormalizer.IsSupported(value.GetType()))
         {
@@ -217,7 +217,7 @@ internal sealed partial class ExpressionTranslator
 
         var stored = item.IsEnumText ? item.Column!.ToStoredValue(value)! : value;
 
-        return new ParameterFragment(stored, stored.GetType(), isListItem: true);
+        return this.ToDateOf(item.DateColumn, Operand.OfConstant(stored, stored.GetType()), new ParameterFragment(stored, stored.GetType(), isListItem: true));
     }
 
     private Operand IsIn(Operand item, SqlFragment content)

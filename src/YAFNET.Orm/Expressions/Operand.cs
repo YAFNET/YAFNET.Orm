@@ -46,6 +46,11 @@ internal sealed class Operand
     public Operand? Negated { get; private set; }
 
     /// <summary>
+    /// Gets the column whose type the SQL has if it is a date, also after MAX, MIN or COALESCE.
+    /// </summary>
+    public ColumnModel? DateColumn { get; private set; }
+
+    /// <summary>
     /// Gets a value indicating whether the .NET type is a long, and the type in the database perhaps a smaller one.
     /// </summary>
     public bool IsNarrow { get; private set; }
@@ -71,7 +76,7 @@ internal sealed class Operand
 
     public static Operand OfColumn(SqlFragment sql, ColumnModel column)
     {
-        return new Operand(OperandKind.Value, Precedence.Atom, sql, column.ValueType, null) { Column = column };
+        return new Operand(OperandKind.Value, Precedence.Atom, sql, column.ValueType, null) { Column = column, DateColumn = column };
     }
 
     public static Operand OfCondition(SqlFragment sql, Precedence precedence)
@@ -104,6 +109,7 @@ internal sealed class Operand
         return new Operand(this.Kind, this.Precedence, this.SqlOrNull, type, this.Constant)
         {
             Column = this.Column,
+            DateColumn = this.DateColumn,
             Negated = this.Negated,
             IsNarrow = isNarrow
         };
@@ -114,6 +120,7 @@ internal sealed class Operand
     /// </summary>
     public Operand WithDatabaseTypeOf(Operand value)
     {
+        this.DateColumn = value.DateColumn;
         this.IsNarrow = value.IsNarrow;
 
         return this;

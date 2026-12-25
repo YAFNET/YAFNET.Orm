@@ -640,6 +640,18 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the SQL of a date in UTC for a column it is stored in or compared with. The type of the column can have a time zone.
+    /// </summary>
+    /// <param name="date">The date.</param>
+    /// <param name="source">The column the date comes from, or null for a value.</param>
+    /// <param name="target">The column.</param>
+    /// <returns>The SQL, or the same fragment if both have the same kind of type.</returns>
+    protected internal virtual SqlFragment ConvertDate(SqlFragment date, ColumnModel? source, ColumnModel target)
+    {
+        return date;
+    }
+
+    /// <summary>
     /// Gets the SQL for the remainder of a division of two numbers with a fraction. It has the sign of the first number.
     /// </summary>
     /// <param name="left">The dividend.</param>

@@ -66,12 +66,9 @@ internal sealed partial class ExpressionTranslator
     {
         var operand = this.Visit(expression);
 
-        if (!operand.IsConstant)
-        {
-            return this.composer.ToValue(operand);
-        }
-
-        return new ParameterFragment(column.ToStoredValue(operand.Constant), column.IsEnumText ? typeof(string) : column.ValueType);
+        return operand.IsConstant
+            ? KeyCondition.ToParameter(this.dialect, column, column.ToStoredValue(operand.Constant))
+            : this.ToDateOf(column, operand, this.composer.ToValue(operand));
     }
 
     private static NotSupportedException Unsupported(Expression expression, string? reason = null)
@@ -344,6 +341,16 @@ internal sealed partial class ExpressionTranslator
         RejectEnumText(operand, whole);
 
         return this.composer.ToValue(this.Widen(operand), needed);
+    }
+
+    /// <summary>
+    /// Gets a date in the type of a column it is stored in or compared with. SQL that was written as text is not changed.
+    /// </summary>
+    private SqlFragment ToDateOf(ColumnModel? column, Operand value, SqlFragment sql)
+    {
+        var isKnown = value.Constant != null || value.DateColumn != null;
+
+        return isKnown && column != null && IsDate(column.ValueType) ? this.dialect.ConvertDate(sql, value.DateColumn, column) : sql;
     }
 
     private SqlFragment ToValue(Expression expression)

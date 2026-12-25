@@ -266,9 +266,9 @@ public sealed class StatementBuilder(Dialect dialect)
         };
     }
 
-    private static SqlFragment ToRow(EntityModel model, object entity)
+    private SqlFragment ToRow(EntityModel model, object entity)
     {
-        SqlFragment[] values = [.. model.InsertColumns.Select(column => KeyCondition.ToParameter(column, column.GetValue(entity)))];
+        SqlFragment[] values = [.. model.InsertColumns.Select(column => KeyCondition.ToParameter(this.dialect, column, column.GetValue(entity)))];
 
         return SqlFragment.Of("(", new CompositeFragment(values, ", "), ")");
     }
@@ -282,7 +282,7 @@ public sealed class StatementBuilder(Dialect dialect)
 
         foreach (var entity in entities)
         {
-            rows.Add(ToRow(model, Guard.NotNull(entity, nameof(entities))));
+            rows.Add(this.ToRow(model, Guard.NotNull(entity, nameof(entities))));
 
             if (rows.Count == largest)
             {

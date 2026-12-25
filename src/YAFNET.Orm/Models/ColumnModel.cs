@@ -20,11 +20,14 @@ public sealed class ColumnModel
     /// </summary>
     private Func<object?, object?>? reader;
 
+    private readonly ColumnTypeAttribute[] declaredTypes;
+
     internal ColumnModel(PropertyInfo property, bool isPrimaryKey)
     {
         this.Property = property;
         this.ValueType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
         this.Name = Get<AliasAttribute>(property)?.Name ?? property.Name;
+        this.declaredTypes = [.. property.GetCustomAttributes<ColumnTypeAttribute>(true)];
         this.IsPrimaryKey = isPrimaryKey;
         this.IsAutoIncrement = Has<AutoIncrementAttribute>(property);
         this.IsComputed = Has<ComputeAttribute>(property);
@@ -144,7 +147,7 @@ public sealed class ColumnModel
     /// <returns>The type, or null for the usual one.</returns>
     public string? GetDeclaredType(DatabaseKind database)
     {
-        return this.Property.GetCustomAttributes<ColumnTypeAttribute>(true).FirstOrDefault(attribute => attribute.Database == database)?.Type;
+        return Array.Find(this.declaredTypes, attribute => attribute.Database == database)?.Type;
     }
 
     /// <inheritdoc />

@@ -81,7 +81,7 @@ internal sealed partial class ExpressionTranslator
             var sortable = this.Aggregate(function, this.dialect.ToSortableDate(this.composer.ToValue(operand)), call.Type);
             var date = this.dialect.FromSortableDate(sortable.Sql);
 
-            return date == sortable.Sql ? sortable : Operand.OfValue(date, call.Type, Precedence.Special);
+            return (date == sortable.Sql ? sortable : Operand.OfValue(date, call.Type, Precedence.Special)).WithDatabaseTypeOf(operand);
         }
 
         if (operand.Type != typeof(bool))
