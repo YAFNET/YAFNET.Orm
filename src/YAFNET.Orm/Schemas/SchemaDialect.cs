@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 using YAF.Orm.Models;
 using YAF.Orm.Text;
@@ -19,6 +20,14 @@ namespace YAF.Orm.Schemas;
 public abstract partial class SchemaDialect
 {
     private const string Null = "NULL";
+
+    /// <summary>
+    /// The parts of a type outside of quotes. The values of an ENUM and a quoted name keep their case.
+    /// </summary>
+    private static readonly Regex TypePart = new(
+        @"'(?:[^']|'')*'|""(?:[^""]|"""")*""|(?<keyword>[^'""]+)",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(5));
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SchemaDialect"/> class.
@@ -176,7 +185,7 @@ public abstract partial class SchemaDialect
     {
         Guard.NotNull(row, nameof(row));
 
-        return new ColumnInfo(row.Name, row.DataType, this.NormalizeType(row.Type.ToUpperInvariant()), row.IsNullable)
+        return new ColumnInfo(row.Name, row.DataType, this.NormalizeType(ToUpperCase(row.Type)), row.IsNullable)
         {
             MaxLength = row.MaxLength,
             Default = row.IsAutoIncrement ? null : row.DefaultValue,
@@ -227,7 +236,7 @@ public abstract partial class SchemaDialect
     internal ColumnDefinition DefineColumn(ColumnModel column, bool isKey)
     {
         var type = column.GetDeclaredType(this.Dialect.Kind) is { } declared
-            ? this.NormalizeType(declared.ToUpperInvariant())
+            ? this.NormalizeType(ToUpperCase(declared))
             : this.GetType(column);
         var value = column.HasDefault ? this.Dialect.Normalize(column.ToStoredValue(column.DefaultValue)) : null;
         var hasEmptyDefault = value is string { Length: 0 };
@@ -268,6 +277,11 @@ public abstract partial class SchemaDialect
             ? this.GetTextType(column.MaxLength, column.IsMaxText)
             : this.GetColumnType(type)
               ?? throw new NotSupportedException($"The property {column.Property.Name} has the type {column.ValueType}, there is no column type for it.");
+    }
+
+    private static string ToUpperCase(string type)
+    {
+        return TypePart.Replace(type, match => match.Groups["keyword"].Success ? match.Value.ToUpperInvariant() : match.Value);
     }
 
     private static bool IsNumber(string? text, out decimal number)

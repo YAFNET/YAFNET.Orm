@@ -32,6 +32,11 @@ public static class Drivers
         yield return new TestFixtureData(SqlServer).SetArgDisplayNames(SqlServer.Name);
     }
 
+    public static IEnumerable<TestFixtureData> PostgreSqlFixtures()
+    {
+        yield return new TestFixtureData(PostgreSql).SetArgDisplayNames(PostgreSql.Name);
+    }
+
     /// <summary>
     /// Gets MySQL and MariaDB.
     /// </summary>
