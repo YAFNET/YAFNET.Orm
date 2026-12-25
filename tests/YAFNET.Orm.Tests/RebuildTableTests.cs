@@ -399,4 +399,36 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
         [ForeignKey(typeof(TreeWithSetNull), OnDelete = "SET NULL")]
         public int? ParentID { get; set; }
     }
+
+    /// <summary>
+    /// The transaction belongs to the application, it can go on after the error.
+    /// </summary>
+    [Test]
+    public void An_Error_In_An_Open_Transaction_Changes_Nothing()
+    {
+        this.Db.Execute("CREATE TABLE \"yaf_Spot\" (\"ID\" INTEGER PRIMARY KEY, \"Name\" TEXT NULL); CREATE INDEX \"IX_spot\" ON \"yaf_Spot\" (\"Name\"); INSERT INTO \"yaf_Spot\" VALUES (1, NULL)");
+        var before = this.Db.Column<string>("SELECT sql FROM sqlite_master ORDER BY name");
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            this.Db.Execute("INSERT INTO \"yaf_Spot\" VALUES (2, 'b')");
+            Assert.That(() => this.Db.RebuildTable<Spot>(), Throws.Exception);
+            Assert.That(this.Db.Column<string>("SELECT sql FROM sqlite_master ORDER BY name"), Is.EqualTo(before));
+
+            this.Db.Execute("UPDATE \"yaf_Spot\" SET \"Name\" = 'a' WHERE \"ID\" = 1");
+            this.Db.RebuildTable<Spot>();
+            transaction.Commit();
+        }
+
+        Assert.That(this.Db.Select<Spot>().Select(x => x.Name), Is.EqualTo(new[] { "a", "b" }));
+    }
+
+    private class Spot
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [Required]
+        public string Name { get; set; } = string.Empty;
+    }
 }

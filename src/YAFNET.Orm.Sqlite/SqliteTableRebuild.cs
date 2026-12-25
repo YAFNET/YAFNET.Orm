@@ -52,7 +52,7 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
 
             // otherwise the new name fails if a view uses the table, which is missing at that moment
             await session.ExecuteAsync("PRAGMA legacy_alter_table = ON").ConfigureAwait(false);
-            await session.RunInTransactionAsync(() => this.CopyAsync(columns, createTable, copyRows, hasForeignKeys)).ConfigureAwait(false);
+            await this.RunInTransactionAsync(() => this.CopyAsync(columns, createTable, copyRows, hasForeignKeys)).ConfigureAwait(false);
         }
         finally
         {
@@ -63,6 +63,33 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
                 await session.RestoreAsync("PRAGMA foreign_keys = ON").ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>
+    /// Runs the steps in a transaction. An open one belongs to the application, it can go on after an error: only the steps are taken back.
+    /// </summary>
+    private async ValueTask RunInTransactionAsync(Func<ValueTask> action)
+    {
+        if (!session.HasTransaction)
+        {
+            await session.RunInTransactionAsync(action).ConfigureAwait(false);
+            return;
+        }
+
+        await session.ExecuteAsync("SAVEPOINT yaform_rebuild").ConfigureAwait(false);
+
+        try
+        {
+            await action().ConfigureAwait(false);
+        }
+        catch
+        {
+            await session.RestoreAsync("ROLLBACK TO yaform_rebuild").ConfigureAwait(false);
+            await session.RestoreAsync("RELEASE yaform_rebuild").ConfigureAwait(false);
+            throw;
+        }
+
+        await session.ExecuteAsync("RELEASE yaform_rebuild").ConfigureAwait(false);
     }
 
     private void CheckColumns(List<string> columns, bool dropColumns)
