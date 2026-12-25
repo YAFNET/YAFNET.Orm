@@ -103,7 +103,9 @@ jobs:
           # Subject lines without merge commits and without dependabot updates
           $commits = git log $range --no-merges --pretty=format:"%an%x09- %s (%h)" |
             Where-Object { $_ -and ($_.Split("`t")[0] -notmatch 'dependabot') } |
-            ForEach-Object { $_.Split("`t", 2)[1] }
+            ForEach-Object { $_.Split("`t", 2)[1] } |
+            # GitHub takes a name like @id for a user, in backticks it does not; what is in backticks already stays
+            ForEach-Object { $_ -replace '(?<code>`[^`]*`)|(?<!\w)@+\w[\w-]*(/[\w-]+)*', { if ($_.Groups['code'].Success) { $_.Value } else { '`' + $_.Value + '`' } } }
 
           $notes = "## Changes`n`n"
           $notes += if ($commits) { ($commits -join "`n") } else { "- No changes" }
