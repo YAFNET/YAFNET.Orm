@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Data.Common;
 using System.Text;
 
 namespace YAF.Orm.Migrations;
@@ -18,6 +19,10 @@ namespace YAF.Orm.Migrations;
 public abstract class MigrationBase
 {
     private DatabaseConnection? connection;
+
+    private Action<DbCommand>? previousCallback;
+
+    private int? previousTimeout;
 
     /// <summary>
     /// Gets the connection. All its commands belong to the transaction.
@@ -59,14 +64,21 @@ public abstract class MigrationBase
     {
         this.connection = db;
         this.Transaction = transaction;
-        db.BeforeExecute = command => this.Log.Append(command.CommandText).Append(";\n");
+        this.previousCallback = db.BeforeExecute;
+        this.previousTimeout = db.OperationTimeout;
+        db.BeforeExecute = command =>
+        {
+            this.Log.Append(command.CommandText).Append(";\n");
+            this.previousCallback?.Invoke(command);
+        };
     }
 
     internal void Detach()
     {
         if (this.connection != null)
         {
-            this.connection.BeforeExecute = null;
+            this.connection.BeforeExecute = this.previousCallback;
+            this.connection.OperationTimeout = this.previousTimeout;
         }
 
         this.connection = null;

@@ -374,4 +374,44 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
         {
         }
     }
+
+    /// <summary>
+    /// What the application has set on the connection is there again after each migration, and also while it runs.
+    /// </summary>
+    [Test]
+    public void The_Settings_Of_The_Connection_Stay()
+    {
+        var commands = new List<string>();
+        var database = new Database(this.Driver.CreateDialect(), this.ConnectionString)
+        {
+            CommandTimeout = 77,
+            AfterOpen = db => db.BeforeExecute = command => commands.Add(command.CommandText)
+        };
+
+        Assert.That(new Migrator(database, typeof(FirstWithTimeout), typeof(SecondWithTimeout)).Run().IsSuccess, Is.True);
+        Assert.That(commands, Has.Some.Contains("SELECT 101").And.Some.Contains("SELECT 102"));
+        Assert.That(this.Db.Select<MigrationRecord>().Single(row => row.Name == nameof(SecondWithTimeout)).Log, Does.Contain("SELECT 102").And.EndsWith("77"));
+    }
+
+    private class FirstWithTimeout : MigrationBase
+    {
+        public override void Up()
+        {
+            this.Db.OperationTimeout = 5;
+            this.Db.BeforeExecute = null;
+            this.Db.Execute("SELECT 100");
+            this.Db.BeforeExecute = null;
+            this.Db.OperationTimeout = 5;
+        }
+    }
+
+    private class SecondWithTimeout : MigrationBase
+    {
+        public override void Up()
+        {
+            this.Db.Execute("SELECT 101");
+            this.Db.Execute("SELECT 102");
+            this.Log.Append(this.Db.OperationTimeout);
+        }
+    }
 }
