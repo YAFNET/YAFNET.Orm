@@ -172,6 +172,16 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
         return SqlFragment.Of(insert, "; SELECT CAST(SCOPE_IDENTITY() AS BIGINT)");
     }
 
+    /// <summary>
+    /// Gets the statement for the number of rows. The driver reports none with SET NOCOUNT ON, and it adds the rows that triggers have changed.
+    /// </summary>
+    /// <param name="parameter">The name of the parameter.</param>
+    /// <returns>The SQL.</returns>
+    protected override string? GetUpdatedRows(string parameter)
+    {
+        return $"SET {parameter} = @@ROWCOUNT";
+    }
+
     /// <inheritdoc />
     protected override SqlFragment Concat(SqlFragment left, SqlFragment right)
     {

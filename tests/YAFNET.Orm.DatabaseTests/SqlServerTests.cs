@@ -66,6 +66,49 @@ public class SqlServerTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
+    /// With NOCOUNT the server does not report the number of rows.
+    /// </summary>
+    [Test]
+    public async Task Upsert_With_Nocount()
+    {
+        this.Db.Execute("SET NOCOUNT ON");
+        var user = NewUser("a");
+
+        Assert.That(this.Db.Upsert(user), Is.True);
+        user.ID = 1;
+        user.Name = "b";
+        Assert.That(this.Db.Upsert(user), Is.False);
+        Assert.That(await this.Db.UpsertAsync(user), Is.False);
+        Assert.That(this.Db.Upsert(user, x => x.Name == "b"), Is.False);
+        Assert.That(await this.Db.UpsertAsync(user, x => x.Name == "nobody"), Is.True);
+        Assert.That(this.Db.Select<User>().Select(x => x.Name), Is.EqualTo(new[] { "b", "b" }));
+
+        await this.CheckUpsertByKey();
+    }
+
+    /// <summary>
+    /// The rows a trigger changes are not the rows of the UPDATE, and a trigger can have a result of its own.
+    /// </summary>
+    [TestCase("UPDATE Stat SET N = N + 1")]
+    [TestCase("INSERT INTO Stat SELECT 1 FROM inserted")]
+    [TestCase("SET NOCOUNT ON; UPDATE Stat SET N = N + 1")]
+    [TestCase("UPDATE Stat SET N = N + 1; SELECT 0 AS N")]
+    public async Task Upsert_With_A_Trigger(string action)
+    {
+        this.Db.Execute("CREATE TABLE Stat (N INT NOT NULL); INSERT INTO Stat VALUES (0)");
+        this.Db.Execute($"CREATE TRIGGER TR_Stat ON yaf_UserForum AFTER UPDATE AS BEGIN {action}; END");
+
+        try
+        {
+            await this.CheckUpsertByKey();
+        }
+        finally
+        {
+            this.Db.Execute("DROP TRIGGER TR_Stat; DROP TABLE Stat");
+        }
+    }
+
+    /// <summary>
     /// The server keeps a plan for each list of parameter types.
     /// </summary>
     [Test]
@@ -90,6 +133,18 @@ public class SqlServerTests(TestDriver driver) : DatabaseTest(driver)
             """);
 
         Assert.That(plans.Select(x => x.Uses), Is.EqualTo(new[] { 59, 59, 59 }), string.Join("\n", plans));
+    }
+
+    private async Task CheckUpsertByKey()
+    {
+        var access = new UserForum { UserID = 1, ForumID = 1, AccessMaskID = 1 };
+
+        Assert.That(this.Db.Upsert(access), Is.True);
+        Assert.That(await this.Db.UpsertAsync(new UserForum { UserID = 2, ForumID = 2, AccessMaskID = 2 }), Is.True);
+        access.AccessMaskID = 7;
+        Assert.That(this.Db.Upsert(access), Is.False);
+        Assert.That(await this.Db.UpsertAsync(access), Is.False);
+        Assert.That(this.Db.Select<UserForum>().OrderBy(x => x.UserID).Select(x => (x.UserID, x.AccessMaskID)), Is.EqualTo(new[] { (1, 7), (2, 2) }));
     }
 
     private class MigrationThatGoesOn : MigrationBase

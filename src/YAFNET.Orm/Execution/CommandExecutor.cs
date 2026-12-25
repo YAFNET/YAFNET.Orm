@@ -78,6 +78,35 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
+    /// Runs an UPDATE and gets the number of its rows, without the ones that triggers have changed.
+    /// </summary>
+    public async ValueTask<int> UpdateAsync(SqlStatement update)
+    {
+        const string Name = "@updated_rows";
+
+        if (this.Dialect.GetUpdatedRows(Name) is not { } query)
+        {
+            return await this.ExecuteAsync(update).ConfigureAwait(false);
+        }
+
+        DbParameter? rows = null;
+
+        await this.ExecuteAsync(
+            update,
+            command =>
+            {
+                rows = command.CreateParameter();
+                rows.ParameterName = Name;
+                rows.DbType = DbType.Int32;
+                rows.Direction = ParameterDirection.Output;
+                command.Parameters.Add(rows);
+                command.CommandText += "; " + query;
+            }).ConfigureAwait(false);
+
+        return (int)rows!.Value!;
+    }
+
+    /// <summary>
     /// Runs several statements and gets the number of rows. Statements with the same text share a command if possible.
     /// </summary>
     /// <param name="first">The first statement.</param>

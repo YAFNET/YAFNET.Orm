@@ -68,7 +68,7 @@ internal static class WriteOperations
         var update = new StatementBuilder(executor.Dialect).Update(entity, Guard.NotNull(where, nameof(where)));
         var isKnown = await executor.UpdateOrFindAsync(update, () => ReadStatements.Where(executor.Dialect, where)).ConfigureAwait(false);
 
-        return !isKnown && await executor.InsertAsync(entity, false).ConfigureAwait(false) > 0;
+        return !isKnown && await executor.InsertRowAsync(entity).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -82,7 +82,7 @@ internal static class WriteOperations
         var isKnown = !IsNew(model, Guard.NotNull(entity, nameof(entity)))
                       && await executor.UpdateOrFindAsync(new StatementBuilder(executor.Dialect).Update(entity), FindEntity).ConfigureAwait(false);
 
-        return !isKnown && await executor.InsertAsync(entity, false).ConfigureAwait(false) > 0;
+        return !isKnown && await executor.InsertRowAsync(entity).ConfigureAwait(false);
 
         Query<T> FindEntity()
         {
@@ -98,6 +98,18 @@ internal static class WriteOperations
     }
 
     /// <summary>
+    /// Inserts a row. The number of rows is not looked at, SQL Server does not report it with SET NOCOUNT ON.
+    /// </summary>
+    /// <returns>True.</returns>
+    private static async ValueTask<bool> InsertRowAsync<T>(this CommandExecutor executor, T entity)
+        where T : class
+    {
+        await executor.InsertAsync(entity, false).ConfigureAwait(false);
+
+        return true;
+    }
+
+    /// <summary>
     /// Runs an UPDATE and finds out if there are rows. They have to be searched if there is nothing to update, or if a driver only reports the
     /// rows whose values are different now.
     /// </summary>
@@ -105,7 +117,7 @@ internal static class WriteOperations
     {
         if (update != null)
         {
-            if (await executor.ExecuteAsync(update).ConfigureAwait(false) > 0)
+            if (await executor.UpdateAsync(update).ConfigureAwait(false) > 0)
             {
                 return true;
             }

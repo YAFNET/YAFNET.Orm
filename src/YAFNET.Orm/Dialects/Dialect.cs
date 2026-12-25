@@ -102,6 +102,17 @@ public abstract class Dialect
     protected internal virtual string? TransactionCheck => null;
 
     /// <summary>
+    /// Gets the statement that writes the number of rows of the UPDATE before it to an output parameter, or null if the driver always reports the
+    /// right number.
+    /// </summary>
+    /// <param name="parameter">The name of the parameter.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual string? GetUpdatedRows(string parameter)
+    {
+        return null;
+    }
+
+    /// <summary>
     /// Checks if the server has rolled back the whole transaction because of an error and the driver does not notice it. Then no other command of
     /// the transaction runs, it would be saved at once.
     /// </summary>
