@@ -102,6 +102,17 @@ public abstract class Dialect
     protected internal virtual string? TransactionCheck => null;
 
     /// <summary>
+    /// Checks if the server has rolled back the whole transaction because of an error and the driver does not notice it. Then no other command of
+    /// the transaction runs, it would be saved at once.
+    /// </summary>
+    /// <param name="exception">The error of a command.</param>
+    /// <returns>True if the transaction does not exist any more.</returns>
+    protected internal virtual bool EndsTransaction(Exception exception)
+    {
+        return false;
+    }
+
+    /// <summary>
     /// Gets a value indicating whether a boolean value is a condition. Otherwise it is compared with 1 or 0.
     /// </summary>
     protected internal virtual bool HasBooleanType => false;

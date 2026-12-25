@@ -30,6 +30,8 @@ public sealed class DatabaseTransaction : DbTransaction
 
     private bool isEnded;
 
+    private bool isLost;
+
     private bool isDisposed;
 
     internal DatabaseTransaction(DatabaseConnection connection, DbTransaction inner)
@@ -52,7 +54,7 @@ public sealed class DatabaseTransaction : DbTransaction
     /// <summary>
     /// Gets or sets the error of the last command that failed, or null. The application decides if it commits the others nevertheless.
     /// </summary>
-    internal Exception? CommandError { get; set; }
+    internal Exception? CommandError { get; private set; }
 
     /// <summary>
     /// Gets the connection, or null after the end of the transaction.
@@ -156,12 +158,25 @@ public sealed class DatabaseTransaction : DbTransaction
     }
 
     /// <summary>
-    /// Fails if the transaction is gone although nobody ended it here. SQL Server rolls it back after some errors, for example a deadlock, and
-    /// the driver would run the next commands without a transaction.
+    /// Keeps the error of a command, and if the server has ended the transaction because of it.
+    /// </summary>
+    internal void OnCommandError(Exception exception)
+    {
+        // the error that ended it explains more than the ones after it
+        if (!this.isLost)
+        {
+            this.CommandError = exception;
+            this.isLost = this.connection.Dialect.EndsTransaction(exception);
+        }
+    }
+
+    /// <summary>
+    /// Fails if the transaction is gone although nobody ended it here. SQL Server and MySQL roll it back after some errors, for example a
+    /// deadlock, and the driver would run the next commands without a transaction.
     /// </summary>
     internal void EnsureNotLost()
     {
-        if (!this.isEnded && this.InnerTransaction.Connection == null)
+        if (!this.isEnded && (this.isLost || this.InnerTransaction.Connection == null))
         {
             throw new InvalidOperationException(
                 "The transaction does not exist any more, the server can roll it back after an error. Dispose it and start a new one.",

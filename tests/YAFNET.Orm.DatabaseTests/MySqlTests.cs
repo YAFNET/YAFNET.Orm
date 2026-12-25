@@ -41,6 +41,104 @@ public class MySqlTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     /// <summary>
+    /// The server rolls back the whole transaction of the victim, but the driver does not notice it: the next commands would be saved at once.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task No_Command_Runs_After_A_Deadlock(bool isAsync)
+    {
+        this.AddUsers();
+        using var other = this.Database.Open();
+        using var otherTransaction = other.BeginTransaction();
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            // the server chooses the transaction that has changed fewer rows
+            this.Db.UpdateOnly(() => new User { Flags = 1 }, x => x.ID == 1);
+            other.UpdateOnly(() => new User { Flags = 2 }, x => x.ID > 1);
+            var waiting = Task.Run(() => other.UpdateOnly(() => new User { Flags = 2 }, x => x.ID == 1));
+
+            var error = Assert.Catch<MySqlException>(() => this.Db.UpdateOnly(() => new User { Flags = 1 }, x => x.ID == 2));
+            Assert.That(error!.Number, Is.EqualTo(1213));
+            await waiting;
+            otherTransaction.Rollback();
+
+            await this.CheckLost(transaction, isAsync, error);
+        }
+
+        Assert.That(this.Db.Count<User>(x => x.Name == "late"), Is.Zero);
+        Assert.That(this.Db.Insert(NewUser("next")), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// MariaDB rolls back a transaction that wants to change a row another one has changed since it was read. MySQL changes the row.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task No_Command_Runs_After_A_Conflict_In_MariaDB(bool isAsync)
+    {
+        this.AddUsers();
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            this.Db.Insert(NewUser("first"));
+            this.Db.SingleById<User>(1);
+
+            using (var other = this.Database.Open())
+            {
+                other.UpdateOnly(() => new User { Flags = 2 }, x => x.ID == 1);
+            }
+
+            if (this.Driver.Name != "MariaDb")
+            {
+                Assert.That(this.Db.UpdateOnly(() => new User { Flags = 1 }, x => x.ID == 1), Is.EqualTo(1));
+                transaction.Commit();
+                Assert.That(this.Db.Count<User>(x => x.Name == "first"), Is.EqualTo(1));
+
+                return;
+            }
+
+            var error = Assert.Catch<MySqlException>(() => this.Db.UpdateOnly(() => new User { Flags = 1 }, x => x.ID == 1));
+            Assert.That(error!.Number, Is.EqualTo(1020));
+
+            using (var command = this.Db.InnerConnection.CreateCommand())
+            {
+                command.Transaction = transaction.InnerTransaction;
+                command.CommandText = "SELECT @@in_transaction";
+                Assert.That(Convert.ToInt32(command.ExecuteScalar()), Is.Zero, "the server has no transaction");
+            }
+
+            await this.CheckLost(transaction, isAsync, error);
+        }
+
+        Assert.That(this.Db.Count<User>(x => x.Name == "first" || x.Name == "late"), Is.Zero);
+    }
+
+    /// <summary>
+    /// After this error only the statement is rolled back.
+    /// </summary>
+    [Test]
+    public void The_Transaction_Goes_On_After_A_Timeout_Of_A_Lock()
+    {
+        this.AddUsers();
+        this.Db.Execute("SET SESSION innodb_lock_wait_timeout = 1");
+        using var other = this.Database.Open();
+        using var otherTransaction = other.BeginTransaction();
+        other.UpdateOnly(() => new User { Flags = 2 }, x => x.ID == 1);
+
+        using (var transaction = this.Db.BeginTransaction())
+        {
+            this.Db.Insert(NewUser("first"));
+            var error = Assert.Catch<MySqlException>(() => this.Db.UpdateOnly(() => new User { Flags = 1 }, x => x.ID == 1));
+            Assert.That(error!.Number, Is.EqualTo(1205));
+            this.Db.Insert(NewUser("second"));
+            transaction.Commit();
+        }
+
+        Assert.That(this.Db.Count<User>(x => x.Name == "first" || x.Name == "second"), Is.EqualTo(2));
+    }
+
+    /// <summary>
     /// The driver reads TINYINT(1) as bool, every number but 0 is 1.
     /// </summary>
     [Test]
@@ -395,6 +493,22 @@ public class MySqlTests(TestDriver driver) : DatabaseTest(driver)
 
         Assert.That(() => database.Open(), Throws.ArgumentException.With.Message.StartsWith(message).IgnoreCase);
         Assert.That(async () => await database.OpenAsync(), Throws.ArgumentException.With.Message.StartsWith(message).IgnoreCase);
+    }
+
+    private async Task CheckLost(DatabaseTransaction transaction, bool isAsync, Exception error)
+    {
+        if (isAsync)
+        {
+            Assert.That(async () => await this.Db.InsertAsync(NewUser("late")), Throws.InvalidOperationException.With.InnerException.SameAs(error));
+            Assert.That(async () => await transaction.CommitAsync(), Throws.InvalidOperationException.With.InnerException.SameAs(error));
+            await transaction.RollbackAsync();
+        }
+        else
+        {
+            Assert.That(() => this.Db.Insert(NewUser("late")), Throws.InvalidOperationException.With.InnerException.SameAs(error));
+            Assert.That(() => this.Db.InsertAll([NewUser("late"), NewUser("late")]), Throws.InvalidOperationException);
+            Assert.That(() => transaction.Commit(), Throws.InvalidOperationException.With.InnerException.SameAs(error));
+        }
     }
 
     private DatabaseConnection OpenWith(Action<MySqlConnectionStringBuilder> change)

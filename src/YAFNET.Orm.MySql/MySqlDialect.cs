@@ -84,6 +84,17 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     }
 
     /// <summary>
+    /// Checks if the server has rolled back the transaction: after a deadlock, and in MariaDB also if another transaction has changed a row since it
+    /// was read. MySQL never has the second error for InnoDB.
+    /// </summary>
+    /// <param name="exception">The error of a command.</param>
+    /// <returns>True if the transaction does not exist any more.</returns>
+    protected override bool EndsTransaction(Exception exception)
+    {
+        return exception is MySqlException { ErrorCode: MySqlErrorCode.LockDeadlock or MySqlErrorCode.CheckRead };
+    }
+
+    /// <summary>
     /// Checks if the driver reports the rows an UPDATE found. It is the default, the option UseAffectedRows of the connection string changes it.
     /// </summary>
     /// <param name="connection">The connection of the driver.</param>

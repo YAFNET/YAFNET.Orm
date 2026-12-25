@@ -313,7 +313,7 @@ internal sealed class CommandExecutor
 
             if (this.connection.CurrentTransaction is DatabaseTransaction transaction)
             {
-                transaction.CommandError = exception;
+                transaction.OnCommandError(exception);
             }
 
             throw;
