@@ -287,11 +287,13 @@ internal sealed class PostgreSqlSchema(PostgreSqlDialect dialect) : SchemaDialec
                    i.indisprimary AS "IsPrimaryKey",
                    EXISTS (SELECT 1 FROM pg_catalog.pg_constraint x WHERE x.conindid = i.indexrelid AND x.contype IN ('u', 'x')) AS "IsConstraint",
                    i.indpred IS NULL AND m.amname = 'btree' AND k.position <= i.indnkeyatts AND COALESCE(k.options = 0, FALSE)
-                       AND COALESCE(o.opcdefault, FALSE) AS "IsPlain"
+                       AND COALESCE(o.opcdefault, FALSE) AS "IsPlain",
+                   COALESCE(k.collid <> a.attcollation, FALSE) AS "HasOwnCollation"
             FROM pg_catalog.pg_index i
             JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
             JOIN pg_catalog.pg_am m ON m.oid = c.relam
-            CROSS JOIN LATERAL unnest(i.indkey::int2[], i.indclass::oid[], i.indoption::int2[]) WITH ORDINALITY k (attnum, class, options, position)
+            CROSS JOIN LATERAL unnest(i.indkey::int2[], i.indclass::oid[], i.indoption::int2[], i.indcollation::oid[])
+                WITH ORDINALITY k (attnum, class, options, collid, position)
             LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum AND k.attnum > 0
             LEFT JOIN pg_catalog.pg_opclass o ON o.oid = k.class
             WHERE i.indrelid = 

@@ -163,7 +163,7 @@ internal static class ConstraintOperations
 
             if (sameName != null)
             {
-                if (IndexMatch.IsEqual(schema, index, sameName) || !IndexMatch.IsFree(sameName))
+                if (IndexMatch.IsEqual(schema, index, sameName) || !IndexMatch.IsFree(sameName) || sameName.HasOwnCollation)
                 {
                     continue;
                 }

@@ -96,6 +96,7 @@ internal static class SchemaReader
                 IsPrimaryKey = group.First().IsPrimaryKey,
                 IsConstraint = group.First().IsConstraint,
                 IsPlain = group.All(row => row.IsPlain && row.ColumnName != null),
+                HasOwnCollation = group.Any(row => row.HasOwnCollation),
                 IncludedColumns = [.. group.Select(row => row.IncludedColumn).OfType<string>()],
                 Condition = group.First().Condition is { } condition ? schema.ReadIndexCondition(condition) : null
             })

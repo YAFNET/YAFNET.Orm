@@ -294,6 +294,7 @@ internal sealed class SqliteSchema(SqliteDialect dialect) : SchemaDialect(dialec
             """
             SELECT l.name AS Name, c.name AS ColumnName, l."unique" AS IsUnique, l.origin = 'pk' AS IsPrimaryKey, l.origin = 'u' AS IsConstraint,
                    l.partial = 0 AND c."desc" = 0 AND c.name IS NOT NULL AS IsPlain,
+                   EXISTS (SELECT 1 FROM sqlite_master m WHERE m.type = 'index' AND m.name = l.name AND m.sql LIKE '%COLLATE%') AS HasOwnCollation,
                    CASE WHEN l.partial = 1 THEN (SELECT m.sql FROM sqlite_master m WHERE m.type = 'index' AND m.name = l.name) END AS Condition
             FROM pragma_index_list(
             """,

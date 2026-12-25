@@ -48,4 +48,9 @@ public sealed class IndexRow
     /// Gets or sets a value indicating whether this column and the whole index have nothing special.
     /// </summary>
     public bool IsPlain { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the index has another collation for this column than the table.
+    /// </summary>
+    public bool HasOwnCollation { get; set; }
 }

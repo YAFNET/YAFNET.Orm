@@ -31,6 +31,11 @@ public sealed record IndexInfo(string Name, IReadOnlyList<string> Columns, bool 
     public bool IsPlain { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the index has a collation of its own, not the one of its columns. A unique one can allow other values then.
+    /// </summary>
+    public bool HasOwnCollation { get; init; }
+
+    /// <summary>
     /// Gets the names of the columns that are only included. SQL Server and PostgreSQL have them.
     /// </summary>
     public IReadOnlyList<string> IncludedColumns { get; init; } = [];

@@ -2,9 +2,12 @@
 // Licensed under the Apache License, Version 2.0
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Data.Common;
 using System.Linq;
 
 using NUnit.Framework;
+
+using YAF.Orm.Attributes;
 
 namespace YAF.Orm.Tests;
 
@@ -30,5 +33,34 @@ public class SqliteIndexTests(TestDriver driver) : SchemaTest(driver)
         var index = this.Db.GetIndexes<Item>().Single(other => !known.Contains(other.Name));
         Assert.That(index.Condition, Is.EqualTo(expected));
         Assert.That(index.IncludedColumns, Is.Empty);
+    }
+
+    [Test]
+    public void An_Index_With_A_Collation_Of_Its_Own_Is_Not_Replaced()
+    {
+        this.Db.Execute("CREATE TABLE yaf_Entry (ID INTEGER PRIMARY KEY, Name NVARCHAR(50) NULL)");
+        this.Db.Execute("CREATE UNIQUE INDEX own ON yaf_Entry (Name COLLATE NOCASE)");
+        this.Db.Execute("CREATE UNIQUE INDEX same ON yaf_Entry (Name)");
+
+        Assert.That(this.Diff(typeof(Entry)).Count(change => change.Contains("replaces it")), Is.EqualTo(1));
+        this.Db.CreateMissingIndexes<Entry>();
+
+        Assert.That(this.Db.GetIndexes<Entry>().Select(index => index.Name), Is.EquivalentTo(new[] { "own", "uidx_entry_name" }));
+        this.Db.Execute("INSERT INTO yaf_Entry (Name) VALUES ('Bob')");
+        Assert.That(() => this.Db.Execute("INSERT INTO yaf_Entry (Name) VALUES ('bob')"), Throws.InstanceOf<DbException>());
+
+        // somebody who names the columns wants to delete it
+        Assert.That(this.Db.DropIndex<Entry>(x => x.Name), Is.True);
+        Assert.That(this.Db.GetIndexes<Entry>(), Is.Empty);
+    }
+
+    private class Entry
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [StringLength(50)]
+        [Index(Unique = true)]
+        public string? Name { get; set; }
     }
 }

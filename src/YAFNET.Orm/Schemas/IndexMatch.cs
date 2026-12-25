@@ -12,12 +12,13 @@ namespace YAF.Orm.Schemas;
 internal static class IndexMatch
 {
     /// <summary>
-    /// Checks if an index of the database does the same under another name. An index of a key or a constraint, or one with a condition or
-    /// included columns, is never replaced.
+    /// Checks if an index of the database does the same under another name. An index of a key or a constraint, or one with a condition,
+    /// included columns or a collation of its own, is never replaced.
     /// </summary>
     public static bool CanReplace(SchemaDialect dialect, IndexDefinition index, IndexInfo known)
     {
         return IsFree(known)
+               && !known.HasOwnCollation
                && !dialect.NameComparer.Equals(known.Name, index.Name)
                && IsEqual(dialect, index, known);
     }
