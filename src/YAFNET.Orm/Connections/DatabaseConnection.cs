@@ -207,8 +207,15 @@ public sealed class DatabaseConnection : DbConnection
     {
         if (this.isOwned && !this.isDisposed)
         {
-            DatabaseTransaction.Find(this.inner)?.Dispose();
-            this.inner.Close();
+            try
+            {
+                DatabaseTransaction.Find(this.inner)?.Dispose();
+            }
+            finally
+            {
+                // the driver can throw if the server has ended the connection
+                this.inner.Close();
+            }
         }
     }
 

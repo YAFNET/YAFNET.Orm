@@ -518,4 +518,25 @@ public class MySqlTests(TestDriver driver) : DatabaseTest(driver)
 
         return new Database(this.Database.Dialect, options.ConnectionString).Open();
     }
+
+    /// <summary>
+    /// The driver throws if it can't roll back, but the connection is closed then.
+    /// </summary>
+    [Test]
+    public void A_Lost_Connection_Can_Be_Opened_Again()
+    {
+        this.Db.BeginTransaction();
+        var id = this.Db.Scalar<long>("SELECT CONNECTION_ID()");
+
+        using (var other = this.Database.Open())
+        {
+            other.Execute("KILL " + id);
+        }
+
+        Thread.Sleep(500);
+        Assert.That(() => this.Db.Close(), Throws.Exception);
+        Assert.That(this.Db.State, Is.EqualTo(System.Data.ConnectionState.Closed));
+        this.Db.Open();
+        Assert.That(this.Db.Scalar<int>("SELECT 1"), Is.EqualTo(1));
+    }
 }
