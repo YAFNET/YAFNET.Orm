@@ -21,6 +21,11 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     private const string TextCollation = "utf8mb4_unicode_ci";
 
     /// <summary>
+    /// A character that UTF-8 writes with four bytes: two surrogates in .NET.
+    /// </summary>
+    private static readonly Regex LongCharacter = new(@"\p{Cs}{2}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
+
+    /// <summary>
     /// The texts and the quoted names in SQL.
     /// </summary>
     private static readonly Regex TextOrName = new(
@@ -112,10 +117,15 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
         };
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets the value of a default. The server reports ? for a character with four bytes like an emoji, so it is changed in the text of the
+    /// model too.
+    /// </summary>
+    /// <param name="sql">The SQL of the default.</param>
+    /// <returns>The value, or null for NULL.</returns>
     protected override string? ReadDefault(string sql)
     {
-        return base.ReadDefault(sql)?.Replace(@"\\", @"\");
+        return base.ReadDefault(sql) is { } value ? LongCharacter.Replace(value.Replace(@"\\", @"\"), "?") : null;
     }
 
     /// <inheritdoc />
@@ -163,11 +173,18 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
                 $"The column {table}.{current.Name} is calculated by the database, its expression would be lost. Change it with ALTER TABLE and the expression.");
         }
 
+        if (this.HasUnknownDefault(column, current))
+        {
+            throw new NotSupportedException(
+                $"The default {current.Default} of {table}.{current.Name} can have lost characters: the server reports ? for an emoji. Change the column with ALTER TABLE and its default.");
+        }
+
         // DEFAULT NULL is reported for every column that can be NULL and has no default
         var hasDefault = current.Default != null && this.ReadDefault(current.Default) != null && !column.IsAutoIncrement;
+        var known = HasReplacement(current) ? column.Default : current.Default;
         var changed = column with
         {
-            Default = hasDefault ? current.Default : null,
+            Default = hasDefault ? known : null,
             Collation = column.Collation ?? (IsText(column.Type) ? current.Collation : null)
         };
         var action = column.Name == current.Name ? "MODIFY" : $"CHANGE {this.Dialect.QuoteName(current.Name)}";
@@ -179,7 +196,7 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
 
     /// <summary>
     /// Checks if the column can be changed. The server does not change the type of a column with a foreign key, and the expression of a generated
-    /// column would be lost.
+    /// column or a default with an emoji would be lost.
     /// </summary>
     /// <param name="column">The column as it should be.</param>
     /// <param name="current">The column as it is.</param>
@@ -188,6 +205,7 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
     public override bool CanAlterColumn(ColumnDefinition column, ColumnInfo current, TableInfo table)
     {
         return !current.IsComputed
+               && !this.HasUnknownDefault(column, current)
                && !table.ForeignKeys.Any(key => key.Columns.Contains(current.Name, this.NameComparer))
                && (!column.IsAutoIncrement || table.Indexes.Any(index => this.NameComparer.Equals(index.Columns.FirstOrDefault(), current.Name)));
     }
@@ -308,7 +326,8 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
                    CASE WHEN DATA_TYPE IN ('varchar', 'char') THEN CHARACTER_MAXIMUM_LENGTH END AS MaxLength,
                    CASE WHEN IS_NULLABLE = 'YES' THEN 1 ELSE 0 END AS IsNullable,
                    CASE WHEN COLUMN_DEFAULT IS NULL OR VERSION() LIKE '%MariaDB%' THEN COLUMN_DEFAULT
-                        WHEN EXTRA LIKE '%DEFAULT_GENERATED%' AND COLUMN_DEFAULT NOT LIKE 'CURRENT_TIMESTAMP%' THEN CONCAT('(', COLUMN_DEFAULT, ')')
+                        WHEN EXTRA LIKE '%DEFAULT_GENERATED%' AND COLUMN_DEFAULT NOT LIKE 'CURRENT_TIMESTAMP%'
+                            THEN CONCAT('(', REPLACE(REPLACE(REPLACE(COLUMN_DEFAULT, REPEAT(CHAR(92), 2), CHAR(1)), CONCAT(CHAR(92), ''''), ''''), CHAR(1), CHAR(92)), ')')
                         WHEN COLUMN_DEFAULT LIKE 'CURRENT_TIMESTAMP%' OR DATA_TYPE IN ('int', 'bigint', 'smallint', 'mediumint', 'tinyint', 'decimal', 'double', 'float', 'bit')
                             THEN COLUMN_DEFAULT
                         ELSE CONCAT('''', REPLACE(REPLACE(COLUMN_DEFAULT, CHAR(92), REPEAT(CHAR(92), 2)), '''', ''''''), '''') END AS DefaultValue,
@@ -399,6 +418,19 @@ internal sealed class MySqlSchema(MySqlDialect dialect) : SchemaDialect(dialect)
         var name = this.Dialect.QuoteName(oldName);
 
         return TextOrName.Replace(options, match => this.NameComparer.Equals(match.Value, name) ? this.Dialect.QuoteName(newName) : match.Value);
+    }
+
+    private static bool HasReplacement(ColumnInfo current)
+    {
+        return current.Default?.Contains("?") == true;
+    }
+
+    /// <summary>
+    /// Checks if the default can have a character the server does not report, and the model does not have the same default.
+    /// </summary>
+    private bool HasUnknownDefault(ColumnDefinition column, ColumnInfo current)
+    {
+        return HasReplacement(current) && (column.Default == null || this.ReadDefault(column.Default) != this.ReadDefault(current.Default!));
     }
 
     private static bool IsText(string type)

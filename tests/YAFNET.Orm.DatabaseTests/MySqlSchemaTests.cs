@@ -180,4 +180,47 @@ public class MySqlSchemaTests(TestDriver driver) : SchemaTest(driver)
 
         public int Pos { get; set; }
     }
+
+    /// <summary>
+    /// The server reports ? for each character that is not in the basic plane, and it escapes the quotes of an expression.
+    /// </summary>
+    [Test]
+    public void AlterColumn_Keeps_Defaults()
+    {
+        this.Db.Execute(
+            """
+            CREATE TABLE yaf_Mood (ID INT PRIMARY KEY, Face VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'a😀',
+              Words VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT (CONCAT('it''s', '\\', '"b"')))
+            """);
+
+        Assert.That(this.Db.GetSchemaDiff<Mood>().Where(change => change.Name == "Face").Select(change => change.Type), Is.EqualTo(new[] { YAF.Orm.Schemas.SchemaChangeType.AlterColumn }));
+        this.Db.AlterColumn<Mood>(x => x.Face);
+        this.Db.AlterColumn<Mood>(x => x.Words);
+        this.Db.Execute("INSERT INTO yaf_Mood (ID) VALUES (1)");
+
+        var mood = this.Db.Single<Mood>()!;
+        Assert.That((mood.Face, mood.Words), Is.EqualTo(("a😀", "it's\\\"b\"")));
+    }
+
+    private class Mood
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [Default("a😀")]
+        [StringLength(100)]
+        public string? Face { get; set; }
+
+        [StringLength(100)]
+        public string? Words { get; set; }
+    }
+
+    [Test]
+    public void A_Default_With_Lost_Characters_Is_Not_Changed()
+    {
+        this.Db.Execute("CREATE TABLE yaf_Mood (ID INT PRIMARY KEY, Face VARCHAR(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'b😀', Words VARCHAR(100) NULL)");
+
+        Assert.That(this.Db.GetSchemaDiff<Mood>().Single(change => change.Name == "Face" && change.Type == YAF.Orm.Schemas.SchemaChangeType.AlterColumn).Sql, Is.Null);
+        Assert.That(() => this.Db.AlterColumn<Mood>(x => x.Face), Throws.TypeOf<NotSupportedException>().With.Message.Contains("yaf_Mood.Face"));
+    }
 }
