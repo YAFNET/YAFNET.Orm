@@ -7,6 +7,7 @@ using System.Linq;
 using System.Linq.Expressions;
 
 using YAF.Orm.Queries;
+using YAF.Orm.Text;
 
 namespace YAF.Orm;
 
@@ -140,7 +141,7 @@ public sealed partial class Query<T>
     public Query<T> OrderBy(string sql)
     {
         this.State.OrderBy.Clear();
-        this.State.OrderBy.Add(new OrderItem(Guard.NotNull(sql, nameof(sql)), false, true));
+        this.State.OrderBy.Add(new OrderItem(SqlTextParser.ToPart(sql, this.Dialect.TextSyntax), false, true));
 
         return this;
     }

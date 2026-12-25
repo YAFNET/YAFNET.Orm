@@ -86,7 +86,43 @@ public class InlineSqlTests
 
         Check.Sql(
             d => d.From<Forum>().Where("@a = @ab OR @A = @n OR @other = @@a OR a@a = 1 -- @a", parameters).Select("1").ToSql().Text,
-            "SELECT 1 FROM [dbo].[yaf_Forum] WHERE @p0 = @p1 OR @p0 = @p2 OR @other = @@a OR a@a = 1 -- @a");
+            "SELECT 1 FROM [dbo].[yaf_Forum] WHERE @p0 = @p1 OR @p0 = @p2 OR @other = @@a OR a@a = 1 -- @a\n");
+    }
+
+    /// <summary>
+    /// A comment at the end of a text would hide what comes behind it.
+    /// </summary>
+    [Test]
+    public void A_Line_Comment_Ends_With_Its_Text()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var dialect in Check.All)
+            {
+                Assert.That(Text(dialect, q => q.Where("a = 1 -- x")), Does.Contain("(a = 1 -- x\n) AND "));
+                Assert.That(Text(dialect, q => q.Where("a = @a -- x", new { a = 1 })), Does.Contain("(a = 1 -- x\n) AND "));
+                Assert.That(Text(dialect, q => q.Where(x => x.ID == 1).And("a = 1 -- x")), Does.Contain("a = 1 -- x\n"));
+                Assert.That(Text(dialect, q => q.Where(x => x.ID == 1).Or("a = 1 -- x")), Does.Contain("a = 1 -- x\n"));
+                Assert.That(Text(dialect, q => q.RawJoin("JOIN b ON 1 = 1 -- x")), Does.Contain("JOIN b ON 1 = 1 -- x\n WHERE "));
+                Assert.That(Text(dialect, q => q.Where(x => x.ID == Sql.Raw<int>("1 -- x"))), Does.Contain("1 -- x\n"));
+                Assert.That(dialect.From<Forum>().Select("a -- x").ToInlineSql(), Does.Contain("SELECT a -- x\n FROM "));
+                Assert.That(dialect.From<Forum>().OrderBy("a -- x").Take(1).Select("a").ToInlineSql(), Does.Contain("ORDER BY a -- x\n"));
+                Assert.That(dialect.From<Forum>().Select(x => Sql.Count("* -- x")).ToInlineSql(), Does.Contain("COUNT(* -- x\n)"));
+
+                // no comment, or one that has an end
+                Assert.That(Text(dialect, q => q.Where("a = '-- x'")), Does.Contain("(a = '-- x') AND "));
+                Assert.That(Text(dialect, q => q.Where("a = 1 /* -- x */")), Does.Contain("(a = 1 /* -- x */) AND "));
+                Assert.That(Text(dialect, q => q.Where("a = 1 -- x\n")), Does.Contain("(a = 1 -- x\n) AND "));
+            }
+
+            Assert.That(Text(Check.MySql, q => q.Where("a = 1 # x")), Does.Contain("(a = 1 # x\n) AND "));
+            Assert.That(Text(Check.MySql, q => q.Where("a = 1--1")), Does.Contain("(a = 1--1) AND "));
+        });
+
+        static string Text(Dialect dialect, System.Func<Query<Forum>, Query<Forum>> change)
+        {
+            return change(dialect.From<Forum>()).And(x => x.Name == "n").Select("1").ToInlineSql();
+        }
     }
 
     [Test]
@@ -97,7 +133,7 @@ public class InlineSqlTests
         Assert.Multiple(() =>
         {
             Assert.That(Text(Check.SqlServer, "[@a] = '''@a' /* /* @a */ @a */ + @a"), Is.EqualTo("[@a] = '''@a' /* /* @a */ @a */ + 1"));
-            Assert.That(Text(Check.MySql, @"'\'@a' = `@a` -@a--@a # @a"), Is.EqualTo(@"'\'@a' = `@a` -1--1 # @a"));
+            Assert.That(Text(Check.MySql, @"'\'@a' = `@a` -@a--@a # @a"), Is.EqualTo("'\\'@a' = `@a` -1--1 # @a\n"));
             Assert.That(Text(Check.MySql, "/* /* @a */ @a"), Is.EqualTo("/* /* @a */ 1"));
             Assert.That(Text(Check.PostgreSql, @"$$ @a $$ || $x$ $$ @a $x$ || E'\'@a' || '\' || @a # @a"), Is.EqualTo(@"$$ @a $$ || $x$ $$ @a $x$ || E'\'@a' || '\' || 1 # 1"));
             Assert.That(Text(Check.Sqlite, "\"@a\" = `@a` -- @a\n@a"), Is.EqualTo("\"@a\" = `@a` -- @a\n1"));

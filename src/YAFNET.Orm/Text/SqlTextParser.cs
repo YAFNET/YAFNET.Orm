@@ -22,6 +22,8 @@ internal sealed class SqlTextParser
 
     private int position;
 
+    private bool endsInLineComment;
+
     private SqlTextParser(string sql, SqlTextSyntax syntax, Dictionary<string, ParameterFragment> arguments)
     {
         this.sql = sql;
@@ -36,6 +38,30 @@ internal sealed class SqlTextParser
         return parameters == null
             ? new TextFragment(sql)
             : new SqlTextParser(sql, syntax, SqlArguments.Read(parameters)).Split();
+    }
+
+    /// <summary>
+    /// Parses a text that is a part of a statement, see <see cref="ToPart"/>.
+    /// </summary>
+    public static SqlFragment ParsePart(string sql, object? parameters, SqlTextSyntax syntax)
+    {
+        return Parse(ToPart(sql, syntax), parameters, syntax);
+    }
+
+    /// <summary>
+    /// Ends a line comment at the end of a text. Otherwise what comes behind the text would belong to the comment, for example the condition of an
+    /// UPDATE.
+    /// </summary>
+    public static string ToPart(string sql, SqlTextSyntax syntax)
+    {
+        var parser = new SqlTextParser(Guard.NotNull(sql, nameof(sql)), syntax, []);
+
+        while (parser.position < sql.Length)
+        {
+            parser.SkipToken();
+        }
+
+        return parser.endsInLineComment ? sql + "\n" : sql;
     }
 
     private static bool IsNameCharacter(char character)
@@ -181,6 +207,7 @@ internal sealed class SqlTextParser
     private void SkipLine()
     {
         var end = this.sql.IndexOf('\n', this.position);
+        this.endsInLineComment = end < 0;
         this.position = end < 0 ? this.sql.Length : end + 1;
     }
 

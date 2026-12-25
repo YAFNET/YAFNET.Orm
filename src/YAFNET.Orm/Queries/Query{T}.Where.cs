@@ -98,7 +98,7 @@ public sealed partial class Query<T>
     /// <returns>This query.</returns>
     public Query<T> Where(string sql, object? parameters = null)
     {
-        return this.AddWhere(Operand.OfText(SqlTextParser.Parse(sql, parameters, this.Dialect.TextSyntax), typeof(bool)), false);
+        return this.AddWhere(Operand.OfText(SqlTextParser.ParsePart(sql, parameters, this.Dialect.TextSyntax), typeof(bool)), false);
     }
 
     /// <summary>
@@ -184,7 +184,7 @@ public sealed partial class Query<T>
     /// <returns>This query.</returns>
     public Query<T> And(string sql, object? parameters = null)
     {
-        return this.AddWhere(Operand.OfText(SqlTextParser.Parse(sql, parameters, this.Dialect.TextSyntax), typeof(bool)), false);
+        return this.AddWhere(Operand.OfText(SqlTextParser.ParsePart(sql, parameters, this.Dialect.TextSyntax), typeof(bool)), false);
     }
 
     /// <summary>
@@ -270,7 +270,7 @@ public sealed partial class Query<T>
     /// <returns>This query.</returns>
     public Query<T> Or(string sql, object? parameters = null)
     {
-        return this.AddWhere(Operand.OfText(SqlTextParser.Parse(sql, parameters, this.Dialect.TextSyntax), typeof(bool)), true);
+        return this.AddWhere(Operand.OfText(SqlTextParser.ParsePart(sql, parameters, this.Dialect.TextSyntax), typeof(bool)), true);
     }
 
     /// <summary>

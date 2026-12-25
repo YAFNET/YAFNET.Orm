@@ -6,6 +6,7 @@ using System;
 using System.Linq.Expressions;
 
 using YAF.Orm.Queries;
+using YAF.Orm.Text;
 
 namespace YAF.Orm.Expressions;
 
@@ -21,7 +22,7 @@ internal sealed partial class ExpressionTranslator
         switch (call.Method.Name)
         {
             case nameof(Sql.Count) when !call.Method.IsGenericMethod && !this.rows.Contains(argument):
-                return this.Aggregate("COUNT(", (string)Guard.NotNull(ValueReader.Read(argument), "sql"), typeof(int));
+                return this.Aggregate("COUNT(", this.ReadSql(argument), typeof(int));
             case nameof(Sql.Count):
                 return this.Aggregate("COUNT(", this.ToValue(argument), typeof(int));
             case nameof(Sql.CountDistinct):
@@ -47,10 +48,15 @@ internal sealed partial class ExpressionTranslator
             case nameof(Sql.Raw) when !this.rows.Contains(argument):
                 this.HasAggregate = true;
 
-                return Operand.OfText((string)Guard.NotNull(ValueReader.Read(argument), "sql"), call.Type);
+                return Operand.OfText(this.ReadSql(argument), call.Type);
             default:
                 throw Unsupported(call);
         }
+    }
+
+    private string ReadSql(Expression argument)
+    {
+        return SqlTextParser.ToPart((string)Guard.NotNull(ValueReader.Read(argument), "sql"), this.dialect.TextSyntax);
     }
 
     private Operand Aggregate(string function, SqlFragment argument, Type type)

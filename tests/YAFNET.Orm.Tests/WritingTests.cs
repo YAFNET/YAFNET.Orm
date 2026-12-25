@@ -34,6 +34,18 @@ public class WritingTests(TestDriver driver) : DatabaseTest(driver)
         Assert.That(this.Db.Select<LevelText>().Select(x => x.Level), Is.EqualTo(new[] { Level.Moderator }));
     }
 
+    /// <summary>
+    /// A comment at the end of a SQL text ends there, the condition behind it is no part of the comment.
+    /// </summary>
+    [Test]
+    public void A_Comment_In_A_Sql_Text_Does_Not_Hide_The_Condition()
+    {
+        this.AddUsers();
+
+        Assert.That(this.Db.UpdateOnly(() => new User { Flags = Sql.Raw<int>("77 -- note") }, x => x.ID == 1), Is.EqualTo(1));
+        Assert.That(this.Db.Count<User>(x => x.Flags == 77), Is.EqualTo(1));
+    }
+
     [Test]
     public async Task Insert_Returns_The_Key_Or_The_Number_Of_Rows()
     {

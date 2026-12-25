@@ -7,6 +7,7 @@ using System.Linq.Expressions;
 
 using YAF.Orm.Expressions;
 using YAF.Orm.Queries;
+using YAF.Orm.Text;
 
 namespace YAF.Orm;
 
@@ -114,7 +115,7 @@ public sealed partial class Query<T>
     public Query<T> Select(string sql)
     {
         this.EnsureNoUnion();
-        this.State.Select = new SelectClause([new SelectItem(Guard.NotNull(sql, nameof(sql)), null)], true, true);
+        this.State.Select = new SelectClause([new SelectItem(SqlTextParser.ToPart(sql, this.Dialect.TextSyntax), null)], true, true);
         this.State.IsDistinct = false;
 
         return this;

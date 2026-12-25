@@ -111,7 +111,7 @@ public sealed partial class Query<T> : Query
     public Query<T> RawJoin(string sql, object? parameters = null)
     {
         this.EnsureNoUnion();
-        this.State.Joins.Add(new JoinClause(string.Empty, null, SqlTextParser.Parse(sql, parameters, this.Dialect.TextSyntax)));
+        this.State.Joins.Add(new JoinClause(string.Empty, null, SqlTextParser.ParsePart(sql, parameters, this.Dialect.TextSyntax)));
 
         return this;
     }
