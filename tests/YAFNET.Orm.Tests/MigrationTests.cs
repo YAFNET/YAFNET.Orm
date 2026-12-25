@@ -247,6 +247,22 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
     }
 
     /// <summary>
+    /// PostgreSQL accepts no command after an error, also not the one that saves the migration. The row with the error is saved nevertheless.
+    /// </summary>
+    [Test]
+    public void A_Migration_That_Ignores_An_Error()
+    {
+        step = db => Assert.That(() => db.Execute("SELECT * FROM missing"), Throws.InstanceOf<System.Data.Common.DbException>());
+
+        var result = new Migrator(this.Database, typeof(FailingMigration)).Run();
+        var row = this.Db.Select<MigrationRecord>().Single();
+
+        Assert.That(result.IsSuccess, Is.EqualTo(!this.Driver.AbortsTransactions));
+        Assert.That(row.CompletedDate == null, Is.EqualTo(this.Driver.AbortsTransactions));
+        Assert.That(row.ErrorMessage == null, Is.EqualTo(!this.Driver.AbortsTransactions));
+    }
+
+    /// <summary>
     /// Neither of the two errors is lost.
     /// </summary>
     [Test]

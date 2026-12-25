@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 using YAF.Orm.Schemas;
 
@@ -15,7 +16,10 @@ namespace YAF.Orm.Migrations;
 /// </summary>
 internal sealed class MigrationHistory(DatabaseConnection db)
 {
-    private readonly Lazy<List<ColumnInfo>> columns = new(() => db.GetColumns<MigrationRecord>());
+    /// <summary>
+    /// An exception is not kept: the first try can be in a transaction that is not usable any more, the error is saved after it.
+    /// </summary>
+    private readonly Lazy<List<ColumnInfo>> columns = new(() => db.GetColumns<MigrationRecord>(), LazyThreadSafetyMode.PublicationOnly);
 
     public bool IsCompleted(string name)
     {
