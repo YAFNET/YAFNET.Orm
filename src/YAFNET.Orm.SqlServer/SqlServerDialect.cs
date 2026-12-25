@@ -21,6 +21,11 @@ namespace YAF.Orm.SqlServer;
 /// <param name="options">The options, or null for the defaults.</param>
 public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(options)
 {
+    /// <summary>
+    /// The first date of the type DATETIME.
+    /// </summary>
+    internal static readonly DateTime FirstDate = SqlDateTime.MinValue.Value;
+
     private static readonly Regex LineContinuation = new(@"\\(\r\n|\n|\r)", RegexOptions.CultureInvariant);
 
     private static readonly NumberListForm ManyNumbers = new("SELECT [number] FROM (VALUES (", "), (", ")) AS [numbers] ([number])");
@@ -269,12 +274,17 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
     /// <summary>
     /// Writes a date. It is rounded to the ticks of the type datetime like the driver does it with a parameter; the server would get another
     /// tick if the digits behind the milliseconds were cut off before. The format with the T is read the same way with every language of the
-    /// login.
+    /// login. A date before 1753 is a DATETIME2.
     /// </summary>
     /// <param name="value">The date in UTC.</param>
     /// <returns>The SQL.</returns>
     protected override string FormatDate(DateTime value)
     {
+        if (value < FirstDate)
+        {
+            return "CAST('" + value.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff", CultureInfo.InvariantCulture) + "' AS DATETIME2)";
+        }
+
         return "CAST('" + new SqlDateTime(value).Value.ToString("yyyy-MM-dd'T'HH:mm:ss.fff", CultureInfo.InvariantCulture) + "' AS DATETIME)";
     }
 

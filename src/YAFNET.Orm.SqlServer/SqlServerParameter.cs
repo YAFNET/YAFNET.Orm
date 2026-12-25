@@ -45,7 +45,8 @@ internal static class SqlServerParameter
     }
 
     /// <summary>
-    /// The columns are DATETIME. A DATETIME2 is another value than the rounded one in the column, and the index could not be used.
+    /// The columns are DATETIME. A DATETIME2 is another value than the rounded one in the column, and the index could not be used. Only a date that
+    /// is too small for them needs it, it can be compared.
     /// </summary>
     private static void SetValueType(DriverParameter parameter, TypeCode type)
     {
@@ -56,7 +57,7 @@ internal static class SqlServerParameter
             TypeCode.Decimal => SqlDbType.Decimal,
             TypeCode.Double => SqlDbType.Float,
             TypeCode.Boolean => SqlDbType.Bit,
-            TypeCode.DateTime => SqlDbType.DateTime,
+            TypeCode.DateTime => parameter.Value is DateTime date && date < SqlServerDialect.FirstDate ? SqlDbType.DateTime2 : SqlDbType.DateTime,
             _ => throw new NotSupportedException($"A parameter with the type {type} is not known.")
         };
 

@@ -531,4 +531,22 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
     {
         public new string Id { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// The type DATETIME of SQL Server starts in 1753.
+    /// </summary>
+    [Test]
+    public void The_Smallest_Date_In_A_Condition()
+    {
+        var limit = Start.AddYears(10);
+        var some = this.users.Where(x => x.LastVisit != null).Select(x => x.ID).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.FindUsers(x => x.LastVisit > DateTime.MinValue), Is.EqualTo(some));
+            Assert.That(this.FindUsers(x => x.LastVisit == DateTime.MinValue), Is.Empty);
+            Assert.That(this.FindUsers(x => x.LastVisit.GetValueOrDefault() < limit), Has.Length.EqualTo(40));
+            Assert.That(this.FindUsers(x => x.LastVisit.GetValueOrDefault() == default(DateTime)), Has.Length.EqualTo(40 - some.Length));
+        });
+    }
 }
