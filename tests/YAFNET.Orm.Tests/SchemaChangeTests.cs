@@ -675,4 +675,22 @@ public class SchemaChangeTests(TestDriver driver) : SchemaTest(driver)
         [Index]
         public int? OwnerID { get; set; }
     }
+
+    [Test]
+    public void A_Text_Default_Is_No_Number()
+    {
+        this.Run($"CREATE TABLE [yaf_Coded] ([ID] INT NOT NULL PRIMARY KEY, [Code] {this.Select("NVARCHAR", "VARCHAR", "VARCHAR", "NVARCHAR")}(20) DEFAULT '7')");
+
+        Assert.That(this.Db.GetSchemaDiff<Coded>().Select(change => change.Type), Has.Member(YAF.Orm.Schemas.SchemaChangeType.AlterDefault));
+    }
+
+    private class Coded
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [Default("007")]
+        [StringLength(20)]
+        public string? Code { get; set; }
+    }
 }

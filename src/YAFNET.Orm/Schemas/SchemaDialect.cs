@@ -256,14 +256,23 @@ public abstract partial class SchemaDialect
     }
 
     /// <summary>
-    /// Compares the default of the model with the one of the database. DEFAULT NULL is the same as no default.
+    /// Compares the default of the model with the one of the database. DEFAULT NULL is the same as no default. Numbers can be written in
+    /// several ways, but only if the model has one: a text with digits is another value with a zero in front of it.
     /// </summary>
     internal bool HasSameDefault(ColumnDefinition column, ColumnInfo current)
     {
         var wanted = column.Default == null ? null : this.ReadDefault(column.Default);
         var known = current.Default == null ? null : this.ReadDefault(current.Default);
 
-        return wanted == known || (column.HasEmptyDefault && known is { Length: 0 }) || (IsNumber(wanted, out var first) && IsNumber(known, out var second) && first == second);
+        if (wanted == known || (column.HasEmptyDefault && known is { Length: 0 }))
+        {
+            return true;
+        }
+
+        return column.Default?.Contains("'") != true
+               && IsNumber(wanted, out var first)
+               && IsNumber(known, out var second)
+               && first == second;
     }
 
     private string FormatDefaultOrNull(object? value)
