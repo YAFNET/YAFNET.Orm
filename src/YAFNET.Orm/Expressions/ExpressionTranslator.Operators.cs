@@ -61,6 +61,13 @@ internal sealed partial class ExpressionTranslator
                         this.ToNumber(binary.Right, binary, Precedence.Atom)),
                     binary.Type,
                     Precedence.Multiplicative);
+            case ExpressionType.Divide when !this.IsRealNumber(binary.Left) && !this.IsRealNumber(binary.Right):
+                return Operand.OfValue(
+                    this.dialect.DivideFractions(
+                        this.ToNumber(binary.Left, binary, Precedence.Multiplicative),
+                        this.ToNumber(binary.Right, binary, Precedence.Atom)),
+                    binary.Type,
+                    Precedence.Multiplicative);
             case ExpressionType.Divide:
                 return this.Calculate(binary, " / ", Precedence.Multiplicative, Precedence.Atom);
             default:
@@ -128,6 +135,16 @@ internal sealed partial class ExpressionTranslator
             SqlFragment.Of(this.ToNumber(binary.Left, binary, left), symbol, this.ToNumber(binary.Right, binary, right)),
             binary.Type,
             left);
+    }
+
+    /// <summary>
+    /// Checks if a side of a division is written as a number with a fraction in every database: a value, or an integer that is widened.
+    /// </summary>
+    private bool IsRealNumber(Expression side)
+    {
+        var type = PropertyExpression.StripConversions(side).Type;
+
+        return !this.rows.Contains(side) || IsIntegral(Nullable.GetUnderlyingType(type) ?? type);
     }
 
     private Operand JoinTexts(BinaryExpression binary)

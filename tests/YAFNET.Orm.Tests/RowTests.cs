@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 
 using NUnit.Framework;
 
+using YAF.Orm.Attributes;
+
 namespace YAF.Orm.Tests;
 
 /// <summary>
@@ -39,6 +41,28 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
                 var expected = this.users.Where(condition.Compile()).Select(user => user.ID).ToArray();
                 Assert.That(this.FindUsers(condition), Is.EqualTo(expected), condition.ToString());
             }
+        });
+    }
+
+    /// <summary>
+    /// SQLite stores a decimal without a fraction as an integer, and it divides integers without a fraction.
+    /// </summary>
+    [Test]
+    public void The_Quotient_Of_Two_Decimals_Has_A_Fraction()
+    {
+        this.Db.CreateTable<Ratio>();
+        this.Db.InsertAll([new Ratio { ID = 1, Part = 5, Whole = 2, Number = 2 }, new Ratio { ID = 2, Part = -7, Whole = 2, Number = 2 }]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Column<decimal>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => x.Part / x.Whole)), Is.EqualTo(new[] { 2.5m, -3.5m }));
+            Assert.That(this.Db.Column<decimal>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => x.Part / x.Number)), Is.EqualTo(new[] { 2.5m, -3.5m }));
+            Assert.That(this.Db.Column<decimal>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => x.Part / 2)), Is.EqualTo(new[] { 2.5m, -3.5m }));
+            Assert.That(this.Db.Column<decimal>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => (x.Part + x.Whole) / x.Whole)), Is.EqualTo(new[] { 3.5m, -2.5m }));
+            Assert.That(this.Db.Column<double>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => (double)x.Part / (double)x.Whole)), Is.EqualTo(new[] { 2.5, -3.5 }));
+            Assert.That(this.Db.Column<double>(this.Db.From<Ratio>().OrderBy(x => x.ID).Select(x => ((double)x.Part + (double)x.Whole) / (double)x.Whole)), Is.EqualTo(new[] { 3.5, -2.5 }));
+            Assert.That(this.Db.Column<decimal>(this.Db.From<Ratio>().Where(x => x.ID == 1).Select(x => Sql.Sum(x.Part) / Sql.Sum(x.Whole))), Is.EqualTo(new[] { 2.5m }));
+            Assert.That(this.Db.Count<Ratio>(x => x.Part / x.Whole > 2.2m), Is.EqualTo(1));
         });
     }
 
@@ -291,5 +315,17 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         return result.SequenceEqual(inline)
             ? result
             : throw new InvalidOperationException($"{query.ToSql()} and {query.ToInlineSql()} give different rows.");
+    }
+
+    private class Ratio
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        public decimal Part { get; set; }
+
+        public decimal Whole { get; set; }
+
+        public int Number { get; set; }
     }
 }

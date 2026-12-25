@@ -596,6 +596,17 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the SQL for the division of two columns or calculated numbers that are no integers. The result has a fraction.
+    /// </summary>
+    /// <param name="left">The dividend.</param>
+    /// <param name="right">The divisor.</param>
+    /// <returns>The SQL.</returns>
+    protected internal virtual SqlFragment DivideFractions(SqlFragment left, SqlFragment right)
+    {
+        return SqlFragment.Of(left, " / ", right);
+    }
+
+    /// <summary>
     /// Gets the SQL for an operation with the bits of two numbers.
     /// </summary>
     /// <param name="operation">The operation.</param>

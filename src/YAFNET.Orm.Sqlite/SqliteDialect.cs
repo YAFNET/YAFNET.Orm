@@ -195,6 +195,17 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
             : base.CombineBits(operation, left, right);
     }
 
+    /// <summary>
+    /// Gets the SQL for the division. SQLite stores a decimal without a fraction as an integer, and the quotient of two integers has no fraction.
+    /// </summary>
+    /// <param name="left">The dividend.</param>
+    /// <param name="right">The divisor.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment DivideFractions(SqlFragment left, SqlFragment right)
+    {
+        return SqlFragment.Of("CAST(", left, " AS REAL) / ", right);
+    }
+
     /// <inheritdoc />
     protected override SqlFragment WidenInteger(SqlFragment value, bool toDecimal)
     {
