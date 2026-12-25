@@ -386,7 +386,7 @@ public class ConnectionTests(TestDriver driver) : DatabaseTest(driver)
         {
             Assert.That(activities, Has.Count.EqualTo(2));
             Assert.That(activities[0].GetTagItem("db.system.name"), Is.EqualTo(this.GetSystemName()));
-            Assert.That(activities[0].GetTagItem("db.query.text"), Is.EqualTo(this.Quote("DELETE FROM yaf_User WHERE Name = @p0")));
+            Assert.That(activities[0].GetTagItem("db.query.text"), Is.EqualTo(this.Quote("DELETE FROM yaf_User WHERE Name = @name")));
             Assert.That(activities[0].Kind, Is.EqualTo(System.Diagnostics.ActivityKind.Client));
             Assert.That(activities[1].Status, Is.EqualTo(System.Diagnostics.ActivityStatusCode.Error));
             Assert.That(activities[1].GetTagItem("error.type"), Is.Not.Null);

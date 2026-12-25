@@ -197,4 +197,17 @@ public class SqlServerTests(TestDriver driver) : DatabaseTest(driver)
         [ColumnType(DatabaseKind.SqlServer, "DECIMAL(18,6)")]
         public decimal Factor { get; set; }
     }
+
+    /// <summary>
+    /// In a complete text the parameters keep their names: they can be the ones of a procedure, and others can be variables.
+    /// </summary>
+    [Test]
+    public void Parameters_Of_A_Text_Keep_Their_Names()
+    {
+        this.Db.Execute("CREATE PROCEDURE #Double @Number INT AS SELECT @Number * 2");
+
+        Assert.That(this.Db.Scalar<int>("EXEC #Double @Number = @number", new { Number = 20 }), Is.EqualTo(40));
+        Assert.That(this.Db.Scalar<int>("DECLARE @p0 INT = 1; SELECT @p0 + @id", new { id = 5 }), Is.EqualTo(6));
+        Assert.That(() => this.Db.Scalar<int>("SELECT @p0 + @id", new { id = 5 }), Throws.InstanceOf<DbException>());
+    }
 }

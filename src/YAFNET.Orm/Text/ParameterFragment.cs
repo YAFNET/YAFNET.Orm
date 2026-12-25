@@ -35,6 +35,11 @@ internal sealed class ParameterFragment : SqlFragment
     /// </summary>
     public bool IsNamed { get; }
 
+    /// <summary>
+    /// Gets the name with the leading @, or null if the parameter gets a number.
+    /// </summary>
+    public string? Name { get; init; }
+
     internal override void WriteTo(SqlWriter writer)
     {
         writer.WriteValue(this);

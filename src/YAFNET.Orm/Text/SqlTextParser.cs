@@ -18,43 +18,60 @@ internal sealed class SqlTextParser
 
     private readonly Dictionary<string, ParameterFragment> arguments;
 
+    private readonly bool isPart;
+
     private readonly List<SqlFragment> parts = [];
 
     private int position;
 
     private bool endsInLineComment;
 
-    private SqlTextParser(string sql, SqlTextSyntax syntax, Dictionary<string, ParameterFragment> arguments)
+    private SqlTextParser(string sql, SqlTextSyntax syntax, Dictionary<string, ParameterFragment> arguments, bool isPart)
     {
+        this.isPart = isPart;
         this.sql = sql;
         this.syntax = syntax;
         this.arguments = arguments;
     }
 
+    /// <summary>
+    /// Parses a whole statement. The parameters keep their names: one can also be the name of a parameter of a procedure, as in
+    /// EXEC name @id = @id, and other names can be variables.
+    /// </summary>
     public static SqlFragment Parse(string sql, object? parameters, SqlTextSyntax syntax)
     {
         Guard.NotNull(sql, nameof(sql));
 
         return parameters == null
             ? new TextFragment(sql)
-            : new SqlTextParser(sql, syntax, SqlArguments.Read(parameters)).Split();
+            : new SqlTextParser(sql, syntax, SqlArguments.Read(parameters), false).Split();
     }
 
     /// <summary>
-    /// Parses a text that is a part of a statement, see <see cref="ToPart"/>.
+    /// Parses a text that is a part of a statement, see <see cref="ToPart"/>. The parameters get numbers, another part can have the same names.
     /// </summary>
     public static SqlFragment ParsePart(string sql, object? parameters, SqlTextSyntax syntax)
     {
-        return Parse(ToPart(sql, syntax), parameters, syntax);
+        return parameters == null
+            ? ToPart(sql, syntax)
+            : new SqlTextParser(EndComment(sql, syntax), syntax, SqlArguments.Read(parameters), true).Split();
+    }
+
+    /// <summary>
+    /// Gets a text that is a part of a statement.
+    /// </summary>
+    public static SqlFragment ToPart(string sql, SqlTextSyntax syntax)
+    {
+        return new TextFragment(EndComment(sql, syntax), true);
     }
 
     /// <summary>
     /// Ends a line comment at the end of a text. Otherwise what comes behind the text would belong to the comment, for example the condition of an
     /// UPDATE.
     /// </summary>
-    public static string ToPart(string sql, SqlTextSyntax syntax)
+    private static string EndComment(string sql, SqlTextSyntax syntax)
     {
-        var parser = new SqlTextParser(Guard.NotNull(sql, nameof(sql)), syntax, []);
+        var parser = new SqlTextParser(Guard.NotNull(sql, nameof(sql)), syntax, [], true);
 
         while (parser.position < sql.Length)
         {
@@ -88,13 +105,20 @@ internal sealed class SqlTextParser
 
             if (isParameter && this.arguments.TryGetValue(name, out var argument))
             {
-                this.parts.Add(this.sql.Substring(start, marker - start));
+                // all places get the spelling of the first one, not every database ignores upper and lower case
+                if (!this.isPart && argument.Name == null)
+                {
+                    argument = new ParameterFragment(argument.Value, argument.Type, isNamed: true) { Name = "@" + name };
+                    this.arguments[name] = argument;
+                }
+
+                this.parts.Add(new TextFragment(this.sql.Substring(start, marker - start), this.isPart));
                 this.parts.Add(argument);
                 start = this.position;
             }
         }
 
-        this.parts.Add(this.sql.Substring(start));
+        this.parts.Add(new TextFragment(this.sql.Substring(start), this.isPart));
 
         return new CompositeFragment(this.parts, string.Empty);
     }

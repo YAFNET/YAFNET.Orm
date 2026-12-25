@@ -563,4 +563,11 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         Assert.That(this.ReadColumn(groups), Is.EquivalentTo(new[] { 3, 37 }));
         Assert.That(this.Db.Column<bool>(distinct), Is.EqualTo(new[] { false, true }));
     }
+
+    [Test]
+    public void The_Case_Of_A_Parameter_Has_No_Meaning()
+    {
+        Assert.That(this.Db.Scalar<int>("SELECT @Number + @number + @p0", new { NUMBER = 3, P0 = 1 }), Is.EqualTo(7));
+        Assert.That(this.Db.Scalar<int>("SELECT @1 + @_a", new Dictionary<string, object?> { ["1"] = 3, ["_a"] = 1 }), Is.EqualTo(4));
+    }
 }

@@ -56,7 +56,7 @@ internal sealed partial class ExpressionTranslator
         }
     }
 
-    private string ReadSql(Expression argument)
+    private SqlFragment ReadSql(Expression argument)
     {
         return SqlTextParser.ToPart((string)Guard.NotNull(ValueReader.Read(argument), "sql"), this.dialect.TextSyntax);
     }

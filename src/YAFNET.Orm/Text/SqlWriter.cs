@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace YAF.Orm.Text;
 
@@ -15,6 +16,8 @@ namespace YAF.Orm.Text;
 /// </summary>
 internal sealed class SqlWriter
 {
+    private static readonly Regex GeneratedName = new("@p[0-9]+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(10));
+
     private static readonly string[] ParameterNames = [.. Enumerable.Range(0, 100).Select(CreateParameterName)];
 
     private readonly StringBuilder text = new(256);
@@ -26,6 +29,10 @@ internal sealed class SqlWriter
     private readonly bool inlineIntegerLists;
 
     private Dictionary<ParameterFragment, string>? namedParameters;
+
+    private HashSet<string>? reservedNames;
+
+    private int nextNumber;
 
     private (SourceReference Source, SourceScope? Scope, string Name)? lastSource;
 
@@ -54,14 +61,12 @@ internal sealed class SqlWriter
     /// </summary>
     public static SqlStatement ToStatement(Dialect dialect, SqlFragment fragment, SourceScope? scope = null)
     {
-        var writer = new SqlWriter(dialect, false, false) { Scope = scope };
-        fragment.WriteTo(writer);
+        var writer = WriteWithParameters(dialect, fragment, scope, false);
 
         if (writer.parameters.Count > dialect.PreferredParameters)
         {
             var count = writer.parameters.Count;
-            writer = new SqlWriter(dialect, false, true) { Scope = scope };
-            fragment.WriteTo(writer);
+            writer = WriteWithParameters(dialect, fragment, scope, true);
 
             if (writer.parameters.Count > dialect.MaxParameters)
             {
@@ -98,6 +103,19 @@ internal sealed class SqlWriter
     public void Write(string sql)
     {
         this.text.Append(sql);
+    }
+
+    /// <summary>
+    /// Keeps the names in a text of the application that look like those of the parameters. They can be variables, and an unknown name has to be
+    /// an error.
+    /// </summary>
+    public void ReserveNames(string sql)
+    {
+        foreach (Match match in GeneratedName.Matches(sql))
+        {
+            this.reservedNames ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            this.reservedNames.Add(match.Value);
+        }
     }
 
     /// <summary>
@@ -160,10 +178,7 @@ internal sealed class SqlWriter
             return;
         }
 
-        var parameter = new SqlParameterValue(
-            this.parameters.Count < ParameterNames.Length ? ParameterNames[this.parameters.Count] : CreateParameterName(this.parameters.Count),
-            value,
-            fragment.Type);
+        var parameter = new SqlParameterValue(fragment.Name ?? this.GetNextName(), value, fragment.Type);
 
         this.parameters.Add(parameter);
         this.text.Append(parameter.Name);
@@ -175,6 +190,39 @@ internal sealed class SqlWriter
             this.namedParameters ??= [];
             this.namedParameters.Add(fragment, parameter.Name);
         }
+    }
+
+    /// <summary>
+    /// Writes a statement. If a text of the application has a name that a parameter in front of it has got already, it is written again.
+    /// </summary>
+    private static SqlWriter WriteWithParameters(Dialect dialect, SqlFragment fragment, SourceScope? scope, bool inlineIntegerLists)
+    {
+        var writer = new SqlWriter(dialect, false, inlineIntegerLists) { Scope = scope };
+        fragment.WriteTo(writer);
+
+        if (writer.reservedNames is not { } reserved || !writer.parameters.Exists(parameter => reserved.Contains(parameter.Name)))
+        {
+            return writer;
+        }
+
+        writer = new SqlWriter(dialect, false, inlineIntegerLists) { Scope = scope, reservedNames = reserved };
+        fragment.WriteTo(writer);
+
+        return writer;
+    }
+
+    private string GetNextName()
+    {
+        string name;
+
+        do
+        {
+            name = this.nextNumber < ParameterNames.Length ? ParameterNames[this.nextNumber] : CreateParameterName(this.nextNumber);
+            this.nextNumber++;
+        }
+        while (this.reservedNames?.Contains(name) == true);
+
+        return name;
     }
 
     private static string CreateParameterName(int number)

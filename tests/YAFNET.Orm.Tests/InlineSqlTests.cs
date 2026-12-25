@@ -35,7 +35,7 @@ public class InlineSqlTests
 
                 Assert.That(query.ToInlineSql(), Does.Contain("(x::text = '@p0' AND y = '@id' AND z = 5) AND "));
                 Assert.That(query.ToInlineSql(), Does.EndWith("'@p0 $1 $&'"));
-                Assert.That(query.ToSql().Text, Does.Contain("(x::text = '@p0' AND y = '@id' AND z = @p0) AND "));
+                Assert.That(query.ToSql().Text, Does.Contain("(x::text = '@p0' AND y = '@id' AND z = @p1) AND "));
                 Assert.That(Check.Values(query.ToSql()), Is.EqualTo(new object[] { 5, "@p0 $1 $&" }));
             }
         });
@@ -145,5 +145,16 @@ public class InlineSqlTests
 
             return text.Substring(text.IndexOf(" WHERE ", System.StringComparison.Ordinal) + 7);
         }
+    }
+
+    /// <summary>
+    /// An unknown name in a text must not become a parameter of another value.
+    /// </summary>
+    [Test]
+    public void The_Names_Of_Parameters_Are_Not_In_The_Text()
+    {
+        Check.Sql(
+            d => d.From<Forum>().Where(x => x.ID == 5).And("@P0 = @a", new { a = 1 }).And("'@p2' = '@px'").Select("1").ToSql().Text,
+            "SELECT 1 FROM [dbo].[yaf_Forum] WHERE [yaf_Forum].[ForumID] = @p1 AND (@P0 = @p3) AND ('@p2' = '@px')");
     }
 }

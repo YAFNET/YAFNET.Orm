@@ -241,8 +241,8 @@ public class FixedTypeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(command.CommandText, Is.EqualTo("a = @p0 AND b = @p1 AND a <> @p0"));
-            Assert.That(command.Parameters.Cast<FakeParameter>().Select(x => (x.ParameterName, x.Value)), Is.EqualTo(new[] { ("@p0", (object)1), ("@p1", DBNull.Value) }));
+            Assert.That(command.CommandText, Is.EqualTo("a = @a AND b = @b AND a <> @a"));
+            Assert.That(command.Parameters.Cast<FakeParameter>().Select(x => (x.ParameterName, x.Value)), Is.EqualTo(new[] { ("@a", (object)1), ("@b", DBNull.Value) }));
         });
     }
 
