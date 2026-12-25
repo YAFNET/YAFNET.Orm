@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 
 using NUnit.Framework;
 
+using YAF.Orm.Attributes;
+
 namespace YAF.Orm.Tests;
 
 /// <summary>
@@ -17,6 +19,21 @@ namespace YAF.Orm.Tests;
 [TestFixtureSource(typeof(Drivers), nameof(Drivers.Fixtures))]
 public class WritingTests(TestDriver driver) : DatabaseTest(driver)
 {
+    /// <summary>
+    /// The number of the enum would be 0, and MySQL and MariaDB change each name to 0 for the comparison.
+    /// </summary>
+    [Test]
+    public async Task DeleteById_With_An_Enum_As_Text()
+    {
+        this.Db.CreateTable<LevelText>();
+        this.Db.InsertAll([new LevelText { Level = Level.New }, new LevelText { Level = Level.Member }, new LevelText { Level = Level.Moderator }]);
+
+        Assert.That(this.Db.DeleteById<LevelText>(Level.New), Is.EqualTo(1));
+        Assert.That(this.Db.Select<LevelText>().Select(x => x.Level), Is.EquivalentTo(new[] { Level.Member, Level.Moderator }));
+        Assert.That(await this.Db.DeleteByIdAsync<LevelText>(Level.Member), Is.EqualTo(1));
+        Assert.That(this.Db.Select<LevelText>().Select(x => x.Level), Is.EqualTo(new[] { Level.Moderator }));
+    }
+
     [Test]
     public async Task Insert_Returns_The_Key_Or_The_Number_Of_Rows()
     {
@@ -411,5 +428,13 @@ public class WritingTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(this.Db.Column<UserFlags>(this.Quote("SELECT Rights FROM yaf_User WHERE UserID < 3 ORDER BY UserID")), Is.EqualTo(new[] { UserFlags.Guest, UserFlags.Host }));
             Assert.That(this.Db.Execute(this.Quote("DROP TABLE yaf_Duel")), Is.Zero.Or.Positive);
         });
+    }
+
+    private class LevelText
+    {
+        [PrimaryKey]
+        [EnumAsText]
+        [StringLength(20)]
+        public Level Level { get; set; }
     }
 }

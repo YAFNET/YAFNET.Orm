@@ -187,8 +187,9 @@ public sealed class StatementBuilder(Dialect dialect)
     {
         Guard.NotNull(id, nameof(id));
         var model = EntityModel.For<T>();
+        var key = KeyCondition.GetSingleKey(model);
 
-        return this.Delete(model, SqlFragment.Of(" WHERE ", KeyCondition.Match(this.dialect, KeyCondition.GetSingleKey(model), id)));
+        return this.Delete(model, SqlFragment.Of(" WHERE ", KeyCondition.Match(this.dialect, key, key.ToStoredValue(id))));
     }
 
     /// <summary>
