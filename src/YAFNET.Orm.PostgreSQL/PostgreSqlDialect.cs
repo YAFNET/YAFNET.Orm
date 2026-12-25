@@ -5,6 +5,7 @@
 using System;
 using System.Data.Common;
 using System.Globalization;
+using System.Linq.Expressions;
 #if NET481
 using System.Threading;
 using System.Threading.Tasks;
@@ -109,6 +110,29 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
             ((NpgsqlParameter)parameter).NpgsqlDbType = GetDatabaseType(type);
         }
     }
+
+#if NET
+
+    /// <summary>
+    /// Gets the expression that reads a value. The driver reports the types DATE and TIME as DateOnly and TimeOnly, it can also read them as the
+    /// types that .NET Framework has.
+    /// </summary>
+    /// <param name="row">The expression of the row.</param>
+    /// <param name="ordinal">The expression of the position of the column.</param>
+    /// <param name="fieldType">The type the driver reports for the column.</param>
+    /// <param name="valueType">The wanted type.</param>
+    /// <returns>The expression.</returns>
+    protected override Expression ReadValue(Expression row, Expression ordinal, Type fieldType, Type valueType)
+    {
+        if (fieldType == typeof(DateOnly) && (valueType == typeof(DateTime) || valueType == typeof(DateTimeOffset)))
+        {
+            return base.ReadValue(row, ordinal, typeof(DateTime), valueType);
+        }
+
+        return base.ReadValue(row, ordinal, fieldType == typeof(TimeOnly) && valueType == typeof(TimeSpan) ? valueType : fieldType, valueType);
+    }
+
+#endif
 
     /// <inheritdoc />
     protected override SqlFragment ReturnIdentity(SqlFragment insert, string column)
