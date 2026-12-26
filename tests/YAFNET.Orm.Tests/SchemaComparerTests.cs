@@ -64,6 +64,25 @@ public class SchemaComparerTests
     /// <summary>
     /// Compares a table that has the foreign key (A, B) REFERENCES Other (X, Y).
     /// </summary>
+    /// <summary>
+    /// A text that can't be read is compared as it is.
+    /// </summary>
+    [TestCaseSource(typeof(Check), nameof(Check.Dialects))]
+    public void A_Default_With_An_Open_Quote_Or_Parenthesis(Dialect dialect)
+    {
+        var name = new ObjectName(null, "Test");
+        var table = new TableDefinition(name, "Test", [new ColumnDefinition("A", "TEXT", true, "('a", false)], new KeyDefinition("PK_Test", ["A"]), [], [], []);
+
+        Assert.That(Compare(dialect, table, Current("('a")), Is.Empty);
+        Assert.That(Compare(dialect, table, Current("('b")), Is.Not.Empty);
+        Assert.That(Compare(dialect, table, Current("(a")), Is.Not.Empty);
+
+        static TableInfo Current(string text)
+        {
+            return new TableInfo([new ColumnInfo("A", "text", "TEXT", true) { Default = text }], [new ConstraintInfo("PK", ConstraintKind.PrimaryKey, ["A"])], [], []);
+        }
+    }
+
     private static SchemaChangeType[] Compare(Dialect dialect, IReadOnlyList<string> columns, IReadOnlyList<string> referencedColumns)
     {
         var other = new ObjectName(null, "Other");

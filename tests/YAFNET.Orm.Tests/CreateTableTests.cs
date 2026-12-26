@@ -4,6 +4,7 @@
 
 using System;
 using System.Linq;
+using System.Reflection;
 
 using NUnit.Framework;
 
@@ -203,6 +204,8 @@ public class CreateTableTests
         Assert.That(Column<OtherType>(Check.MySql, "Data"), Is.EqualTo("LONGBLOB"));
         Assert.That(Column<OtherType>(Check.SqlServer, "Data"), Is.EqualTo("VARBINARY(MAX)"));
         Assert.That(Column<OtherType>(Check.MySql, "Description"), Is.EqualTo("TEXT"));
+        Assert.That(Column<OtherType>(Check.MySql, "Small"), Is.EqualTo("SMALLINT(6)"), "MySQL 8 reports no length, MariaDB does");
+        Assert.That(Column<OtherType>(Check.MySql, "Tiny"), Is.EqualTo("TINYINT(4)"));
         Assert.That(Check.MySql.Schema.GetCreateTableSql<OtherType>(), Does.Contain("`Description` TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL"));
     }
 
@@ -230,6 +233,40 @@ public class CreateTableTests
     /// <summary>
     /// Old tables have it like this. The methods that find a row by its key do not use it.
     /// </summary>
+    [Test]
+    public void The_Default_Of_A_Decimal()
+    {
+        Check.Sql(dialect => dialect.Schema.DefineTable(typeof(WithExactDefault)).Columns[1].Default!, "1.50", sqlServer: "((1.50))");
+    }
+
+    /// <summary>
+    /// The method is protected, the attribute can't have bytes.
+    /// </summary>
+    [Test]
+    public void The_Default_Of_Bytes()
+    {
+        Check.Sql(
+            dialect => (string)dialect.Schema.GetType().GetMethod("FormatDefault", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialect.Schema, [new byte[] { 1, 255 }])!,
+            "X'01FF'",
+            sqlServer: "(0x01FF)",
+            postgreSql: @"'\x01FF'");
+    }
+
+    /// <summary>
+    /// The method is protected, a model can't have such a property.
+    /// </summary>
+    [Test]
+    public void An_Unknown_Type_Has_No_Column_Type()
+    {
+        foreach (var schema in Check.All.Concat(Drivers.All.Select(driver => driver.CreateDialect())).Select(dialect => dialect.Schema))
+        {
+            var method = schema.GetType().GetMethod("GetColumnType", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+            Assert.That(method.Invoke(schema, [typeof(int)]), Is.Not.Null, schema.GetType().FullName);
+            Assert.That(method.Invoke(schema, [typeof(Version)]), Is.Null, schema.GetType().FullName);
+        }
+    }
+
     [Test]
     public void Without_A_Key_The_First_Column_Is_The_Key()
     {
@@ -309,6 +346,7 @@ public class CreateTableTests
         Assert.Multiple(() =>
         {
             Assert.That(() => Check.Sqlite.Schema.GetCreateTableSql<WrongRule>(), Throws.ArgumentException.With.Message.Contains("'DELETE' is no rule"));
+            Assert.That(() => Check.Sqlite.Schema.GetCreateTableSql<WithoutName>(), Throws.ArgumentException.With.Message.Contains("is empty"));
             Assert.That(() => Check.Sqlite.Schema.GetCreateTableSql<ToCompositeKey>(), Throws.InvalidOperationException.With.Message.Contains("has 2 columns"));
             Assert.That(
                 () => new SqliteDialect(new DialectOptions { Naming = new TestNaming("dbo") }).Schema.GetCreateTableSql<Owner>(),
@@ -339,6 +377,12 @@ public class CreateTableTests
 
         [ColumnType(DatabaseKind.MySql, "text")]
         public string? Description { get; set; }
+
+        [ColumnType(DatabaseKind.MySql, "smallint")]
+        public short Small { get; set; }
+
+        [ColumnType(DatabaseKind.MySql, "tinyint")]
+        public byte Tiny { get; set; }
     }
 
     private class WithEnums
@@ -370,6 +414,22 @@ public class CreateTableTests
 
         [Default(null)]
         public int? Nothing { get; set; }
+    }
+
+    private class WithExactDefault
+    {
+        public int ID { get; set; }
+
+        [Default(typeof(decimal), "1.50")]
+        public decimal Price { get; set; }
+    }
+
+    private class WithoutName
+    {
+        public int ID { get; set; }
+
+        [Alias("")]
+        public int Number { get; set; }
     }
 
     private class WithoutKey

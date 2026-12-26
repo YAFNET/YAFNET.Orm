@@ -145,8 +145,7 @@ internal struct SqliteRow(DbDataReader reader)
             StorageClass.Integer => this.GetInteger(ordinal),
             StorageClass.Real => this.GetReal(ordinal),
             StorageClass.Text => this.GetText(ordinal),
-            StorageClass.Blob => this.GetBytes(ordinal),
-            var other => throw Unexpected(other, "a value")
+            _ => this.ReadBytes(ordinal)
         };
     }
 

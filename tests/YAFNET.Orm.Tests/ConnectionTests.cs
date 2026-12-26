@@ -35,6 +35,7 @@ public class ConnectionTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(connection.GetDialect(), Is.SameAs(this.Database.Dialect));
             Assert.That(connection.From<User>().ToSql().Text, Does.EndWith("FROM " + this.Database.Dialect.QuoteTable<User>()));
             Assert.That(first.ServerVersion, Is.EqualTo(inner.ServerVersion));
+            Assert.That(first.ConnectionString, Is.EqualTo(inner.ConnectionString));
         });
 
         first.Dispose();

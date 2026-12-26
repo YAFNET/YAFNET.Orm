@@ -4,6 +4,10 @@
 
 using System;
 using System.Data.Common;
+#if NET481
+using System.Reflection;
+using System.Threading;
+#endif
 using System.Threading.Tasks;
 
 using NUnit.Framework;
@@ -109,6 +113,25 @@ public class CommandWatchTests
             Throws.TypeOf<TimeoutException>().With.InnerException.Null);
         Assert.That(this.connection.CancelCalls, Is.GreaterThanOrEqualTo(3));
     }
+
+#if NET481
+
+    /// <summary>
+    /// The driver of PostgreSQL has no timeout for asynchronous commands on .NET Framework. The method is protected.
+    /// </summary>
+    [Test]
+    public async Task PostgreSql_Is_Watched()
+    {
+        var method = typeof(PostgreSQL.PostgreSqlDialect).GetMethod("RunAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.MakeGenericMethod(typeof(int));
+        Func<DbCommand, ValueTask<int>> run = running => new ValueTask<int>(running.CommandTimeout);
+
+        var inside = await (ValueTask<int>)method.Invoke(Check.PostgreSql, [this.command, run, CancellationToken.None])!;
+
+        Assert.That(inside, Is.Zero, "the driver must not have a timeout of its own");
+        Assert.That(this.command.CommandTimeout, Is.EqualTo(1));
+    }
+
+#endif
 
     private sealed class WatchedDialect : FakeDialect
     {

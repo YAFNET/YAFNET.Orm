@@ -338,6 +338,55 @@ public class StatementTests
     }
 
     /// <summary>
+    /// The compiler takes the number from the attribute, .NET Framework has only the one of the library.
+    /// </summary>
+    [Test]
+    public void The_Priority_Of_An_Overload_Can_Be_Read()
+    {
+        var overload = typeof(ConnectionExtensions).GetMethods().Single(method => method.Name == "Insert" && !method.IsGenericMethod);
+        var priority = overload.GetCustomAttributes(false).Single(attribute => attribute.GetType().Name == "OverloadResolutionPriorityAttribute");
+
+        Assert.That(priority.GetType().GetProperty("Priority")!.GetValue(priority), Is.EqualTo(1));
+    }
+
+    /// <summary>
+    /// A call that is compiled anyway, for example with reflection, must not write anything.
+    /// </summary>
+    [TestCase("Insert")]
+    [TestCase("InsertAsync")]
+    [TestCase("Update")]
+    [TestCase("UpdateAsync")]
+    [TestCase("Upsert")]
+    [TestCase("UpsertAsync")]
+    public void A_Call_With_A_Query_Throws(string name)
+    {
+        var overload = typeof(ConnectionExtensions).GetMethods().Single(method => method.Name == name && !method.IsGenericMethod);
+        var arguments = overload.GetParameters()
+            .Select(parameter => parameter.ParameterType == typeof(Query) ? Check.Sqlite.From<Topic>()
+                : parameter.ParameterType.IsValueType ? Activator.CreateInstance(parameter.ParameterType)
+                : null)
+            .ToArray();
+
+        Assert.That(
+            () => overload.Invoke(null, arguments),
+            Throws.InnerException.TypeOf<ArgumentException>().And.InnerException.Message.Contains("A query is no entity"));
+    }
+
+    [Test]
+    public void Bulk_Insert_Of_Rows_With_Only_A_Generated_Key()
+    {
+        foreach (var dialect in Check.All)
+        {
+            var builder = new StatementBuilder(dialect);
+
+            Assert.That(
+                builder.BulkInsert([new OnlyKey(), new OnlyKey()]).Select(statement => statement.Text),
+                Is.EqualTo(Enumerable.Repeat(builder.Insert(new OnlyKey()).Text, 2)),
+                dialect.ServerName);
+        }
+    }
+
+    /// <summary>
     /// The default of a column is only for statements that do not name the column.
     /// </summary>
     [Test]

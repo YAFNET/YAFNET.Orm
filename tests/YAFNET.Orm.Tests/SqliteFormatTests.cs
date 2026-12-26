@@ -488,4 +488,16 @@ public class SqliteFormatTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(this.Db.Scalar<decimal>("SELECT 0.1 + 0.2"), Is.EqualTo(0.3m));
         });
     }
+
+    /// <summary>
+    /// A number that another program calculated, only 17 digits are the same number again.
+    /// </summary>
+    [Test]
+    public void A_Stored_Number_With_17_Digits()
+    {
+        this.Db.Insert(NewUser("a"));
+        this.Db.Execute("UPDATE yaf_User SET Points = 0.1 + 0.2");
+
+        Assert.That(this.Db.Single<User>()!.Points, Is.EqualTo(0.30000000000000004m));
+    }
 }

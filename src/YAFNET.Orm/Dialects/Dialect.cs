@@ -261,8 +261,8 @@ public abstract class Dialect
             double number => FormatDouble(number),
             DateTime date => this.FormatDate(date),
             Guid guid => this.FormatGuid(guid),
-            byte[] bytes => this.FormatBytes(bytes),
-            var other => throw new NotSupportedException($"A value of the type {other.GetType()} can't be written as SQL.")
+            // Normalize allows no other type
+            var bytes => this.FormatBytes((byte[])bytes)
         };
     }
 

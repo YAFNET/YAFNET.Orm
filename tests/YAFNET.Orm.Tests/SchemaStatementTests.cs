@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Linq;
 
 using NUnit.Framework;
 
@@ -21,9 +22,15 @@ public class SchemaStatementTests
     private static readonly KeyDefinition Key = new("K", ["A"]);
 
     [Test]
-    public void Sqlite_Can_Not_Change_A_Table()
+    public void Only_MySql_Can_Change_A_Generated_Key()
     {
-        var schema = Check.Sqlite.Schema;
+        Assert.That(Check.All.Where(dialect => dialect.Schema.CanChangeAutoIncrement), Is.EqualTo(new[] { Check.MySql }));
+    }
+
+    [TestCaseSource(typeof(Drivers), nameof(Drivers.All))]
+    public void Sqlite_Can_Not_Change_A_Table(SqliteDriver driver)
+    {
+        var schema = driver.CreateDialect().Schema;
         var column = new ColumnDefinition("A", "INTEGER", true, null, false);
         var known = new ColumnInfo("A", "integer", "INTEGER", true);
         Action[] changes =

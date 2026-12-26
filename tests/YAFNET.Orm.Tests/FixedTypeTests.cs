@@ -246,6 +246,65 @@ public class FixedTypeTests
         });
     }
 
+    [Test]
+    public void A_Null_Has_The_Type_Of_Its_Property()
+    {
+        var dialect = new DialectWithTypes();
+        using var other = new Database(dialect, string.Empty).Wrap(this.connection);
+        other.Execute("@a, @b, @c", new { a = (DateTimeOffset?)null, b = (TimeSpan?)null, c = (Level?)null });
+
+        Assert.That(dialect.Types, Is.EqualTo(new[] { typeof(DateTime), typeof(long), typeof(int) }));
+    }
+
+    [Test]
+    public void SelectMulti_Needs_All_Columns()
+    {
+        this.connection.SetRow(("TopicID", 1));
+        var query = this.db.From<Topic>().Join<Forum>((t, f) => t.ForumID == f.ID);
+
+        Assert.That(
+            () => this.db.SelectMulti<Topic, Forum>(query),
+            Throws.InvalidOperationException.With.Message.Contains("The result has 1 columns, Topic, Forum have 11"));
+        this.EnsureClosed();
+    }
+
+    [Test]
+    public void A_Reference_Needs_A_Setter()
+    {
+        this.connection.SetRow(("ID", 1), ("ForumID", 2));
+
+        Assert.That(
+            () => this.db.LoadSelect<WithReadOnlyReference>(),
+            Throws.InvalidOperationException.With.Message.Contains("WithReadOnlyReference.Forum has no public setter"));
+    }
+
+    /// <summary>
+    /// The key of the cached row readers, the class is internal.
+    /// </summary>
+    [Test]
+    public void Layouts_With_The_Same_Columns_Are_Equal()
+    {
+        var first = ReadLayout("a", typeof(int));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Equals(ReadLayout("a", typeof(int))), Is.True);
+            Assert.That(first.GetHashCode(), Is.EqualTo(ReadLayout("a", typeof(int)).GetHashCode()));
+            Assert.That(first.Equals(ReadLayout("A", typeof(int))), Is.False);
+            Assert.That(first.Equals(ReadLayout("a", typeof(long))), Is.False);
+            Assert.That(first.Equals("a"), Is.False);
+        });
+
+        static object ReadLayout(string name, Type type)
+        {
+            var assembly = typeof(Dialect).Assembly;
+            var shape = Enum.ToObject(assembly.GetType("YAF.Orm.Reading.RowShape", true)!, 0);
+            using var reader = new System.Data.DataTable { Columns = { { name, type } } }.CreateDataReader();
+
+            return assembly.GetType("YAF.Orm.Reading.RowLayout", true)!.GetMethod("Read")!.Invoke(null, [new FakeDialect(), reader, typeof(User), shape, null])!;
+        }
+    }
+
     private T? Read<T>(object value)
     {
         this.connection.SetRow(("c", value));
@@ -257,6 +316,28 @@ public class FixedTypeTests
     {
         Assert.That(this.connection.Commands, Has.All.Property("IsDisposed").True);
         Assert.That(this.connection.Commands.Where(x => x.Reader != null).Select(x => x.Reader!.IsClosed), Has.All.True);
+    }
+
+    private sealed class WithReadOnlyReference
+    {
+        public int ID { get; set; }
+
+        [Attributes.References(typeof(Forum))]
+        public int ForumID { get; set; }
+
+        [Attributes.Reference]
+        public Forum? Forum { get; private set; }
+    }
+
+    private sealed class DialectWithTypes : FakeDialect
+    {
+        public List<Type> Types { get; } = [];
+
+        protected override void SetParameter(System.Data.Common.DbParameter parameter, SqlParameterValue value)
+        {
+            this.Types.Add(GetParameterType(value));
+            base.SetParameter(parameter, value);
+        }
     }
 
     private sealed class DialectWithoutParameters : FakeDialect

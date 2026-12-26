@@ -105,6 +105,22 @@ public class ModelTests
     }
 
     [Test]
+    public void An_Index_Knows_Its_Column()
+    {
+        var model = EntityModel.For<WithIndexes>();
+        var plain = model.FindColumn("Plain")!;
+        var special = model.FindColumn("Special")!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plain.Index!.Column, Is.SameAs(plain));
+            Assert.That((plain.Index.IsUnique, plain.Index.IsNonClustered), Is.EqualTo((false, false)));
+            Assert.That(special.Index!.Column, Is.SameAs(special));
+            Assert.That((special.Index.IsUnique, special.Index.IsNonClustered), Is.EqualTo((true, true)));
+        });
+    }
+
+    [Test]
     public void Defaults_Have_The_Type_Of_The_Column()
     {
         var model = EntityModel.For<Defaults>();
@@ -223,6 +239,17 @@ public class ModelTests
 
         [System.ComponentModel.DataAnnotations.Required]
         public string Name { get; set; } = string.Empty;
+    }
+
+    public class WithIndexes
+    {
+        public int Id { get; set; }
+
+        [Index]
+        public int Plain { get; set; }
+
+        [Index(Unique = true, NonClustered = true)]
+        public int Special { get; set; }
     }
 
     public class WithoutColumns

@@ -240,6 +240,38 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
     }
 
     [Test]
+    public void Names_In_Brackets()
+    {
+        this.Db.Execute("CREATE TABLE [yaf_Score] ([ID] INTEGER PRIMARY KEY, [Points] INTEGER NOT NULL CHECK ([Points] > 0), [Old] INTEGER CHECK ([Old] > 0)); INSERT INTO yaf_Score VALUES (1, 10, 1)");
+        this.Db.RebuildTable<PlainScore>(true);
+
+        Assert.That(this.Db.Single<PlainScore>()!.Points, Is.EqualTo(10));
+        Assert.That(this.Db.Scalar<string>("SELECT sql FROM sqlite_master WHERE name = 'yaf_Score'"), Does.Contain("CHECK ([Points] > 0)").And.Not.Contain("[Old]"));
+        Assert.That(() => this.Db.Execute("UPDATE yaf_Score SET Points = -1"), Throws.InstanceOf<Exception>());
+    }
+
+    /// <summary>
+    /// The class that reads the statement is internal, and SQLite never stores one with an error.
+    /// </summary>
+    [Test]
+    public void A_Statement_Without_Fitting_Parentheses()
+    {
+        var type = this.Database.Dialect.GetType().Assembly.GetType("YAF.Orm.Sqlite.SqliteTableText", true)!;
+        var text = Activator.CreateInstance(type, "CREATE VIRTUAL TABLE a USING b");
+
+        Assert.That(type.GetProperty("Checks")!.GetValue(text), Is.Empty);
+        Assert.That(() => Activator.CreateInstance(type, "CREATE TABLE a (b CHECK (b > 0)"), Throws.InnerException.TypeOf<FormatException>());
+    }
+
+    [Test]
+    public void A_Kind_Of_Constraint_That_Is_Not_Known()
+    {
+        this.Db.BeforeExecute = command => command.CommandText = command.CommandText.Replace("'p'", "'x'");
+
+        Assert.That(() => this.Diff(typeof(Node)), Throws.InvalidOperationException.With.Message.Contains("'x' is not known"));
+    }
+
+    [Test]
     public void A_Generated_Column_Is_Not_Lost_Without_Being_Asked_For()
     {
         this.Db.Execute(

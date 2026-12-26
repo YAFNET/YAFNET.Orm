@@ -49,6 +49,20 @@ public class SubqueryTests
             "SELECT 1 FROM [dbo].[yaf_User] WHERE [yaf_User].[UserID] NOT IN (SELECT [yaf_Topic].[UserID] FROM [dbo].[yaf_Topic])");
     }
 
+    /// <summary>
+    /// SQL Server does not allow an order without a limit there, and it has no meaning.
+    /// </summary>
+    [Test]
+    public void Order_Without_A_Limit_In_A_Subquery()
+    {
+        const string Subquery = "SELECT 1 FROM [dbo].[yaf_User] WHERE [yaf_User].[UserID] IN (SELECT [yaf_Topic].[UserID] FROM [dbo].[yaf_Topic]";
+
+        Check.Sql(
+            d => d.From<User>().Where(u => Sql.In(u.ID, d.From<Topic>().OrderBy(t => t.Views).Select(t => t.UserID))).Select("1").ToSql().Text,
+            Subquery + " ORDER BY [yaf_Topic].[Views])",
+            sqlServer: Subquery + ")");
+    }
+
     [Test]
     public void Order_And_Limit_In_A_Subquery()
     {

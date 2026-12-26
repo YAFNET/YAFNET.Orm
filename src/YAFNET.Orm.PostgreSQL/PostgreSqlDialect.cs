@@ -262,18 +262,20 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
             return NpgsqlDbType.Uuid;
         }
 
-        return type == typeof(byte[])
-            ? NpgsqlDbType.Bytea
-            : Type.GetTypeCode(type) switch
-            {
-                TypeCode.Int32 => NpgsqlDbType.Integer,
-                TypeCode.Int64 => NpgsqlDbType.Bigint,
-                TypeCode.Decimal => NpgsqlDbType.Numeric,
-                TypeCode.Double => NpgsqlDbType.Double,
-                TypeCode.Boolean => NpgsqlDbType.Boolean,
-                TypeCode.String => NpgsqlDbType.Text,
-                TypeCode.DateTime => NpgsqlDbType.Timestamp,
-                _ => throw new NotSupportedException($"A parameter with the type {type} is not known.")
-            };
+        if (type == typeof(byte[]))
+        {
+            return NpgsqlDbType.Bytea;
+        }
+
+        return Type.GetTypeCode(type) switch
+        {
+            TypeCode.Int32 => NpgsqlDbType.Integer,
+            TypeCode.Int64 => NpgsqlDbType.Bigint,
+            TypeCode.Decimal => NpgsqlDbType.Numeric,
+            TypeCode.Double => NpgsqlDbType.Double,
+            TypeCode.Boolean => NpgsqlDbType.Boolean,
+            TypeCode.String => NpgsqlDbType.Text,
+            var code => code == TypeCode.DateTime ? NpgsqlDbType.Timestamp : throw new NotSupportedException($"A parameter with the type {type} is not known.")
+        };
     }
 }

@@ -28,12 +28,7 @@ internal static class MemberReader
     {
         var instance = Expression.Parameter(typeof(object), "instance");
 
-        var isStatic = member switch
-        {
-            FieldInfo field => field.IsStatic,
-            PropertyInfo property => property.GetGetMethod(true)!.IsStatic,
-            _ => throw new NotSupportedException($"{member} is neither a field nor a property.")
-        };
+        var isStatic = member is FieldInfo field ? field.IsStatic : ((PropertyInfo)member).GetGetMethod(true)!.IsStatic;
 
         var access = Expression.MakeMemberAccess(
             isStatic ? null : Expression.Convert(instance, member.DeclaringType!),

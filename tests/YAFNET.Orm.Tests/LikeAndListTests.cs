@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 
 using NUnit.Framework;
 
@@ -111,6 +112,27 @@ public class LikeAndListTests
         Check.Where(q => q.Where(x => !list.Contains(x.ID)), "[UserID] NOT IN (@p0, @p1)");
         Check.Where(q => q.Where(x => Sql.In(1, x.ID, x.BoardID)), "@p0 IN ([UserID], [BoardID])");
     }
+
+#if NET
+
+    /// <summary>
+    /// The compiler calls the operator that makes an array a span, an expression that is built by hand can have it as a conversion.
+    /// </summary>
+    [Test]
+    public void An_Array_That_Is_Converted_To_A_Span()
+    {
+        var user = Expression.Parameter(typeof(User), "x");
+        var span = Expression.Convert(
+            Expression.Constant(new[] { 1, 2 }),
+            typeof(ReadOnlySpan<int>),
+            typeof(ReadOnlySpan<int>).GetMethod("op_Implicit", [typeof(int[])]));
+        var contains = new Func<ReadOnlySpan<int>, int, bool>(MemoryExtensions.Contains).Method;
+        var condition = Expression.Lambda<Func<User, bool>>(Expression.Call(contains, span, Expression.Property(user, nameof(User.ID))), user);
+
+        Check.Where(q => q.Where(condition), "[UserID] IN (@p0, @p1)");
+    }
+
+#endif
 
     [Test]
     public void Empty_List_Has_No_Rows()

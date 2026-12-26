@@ -24,6 +24,16 @@ public class ConditionTests
         public int Broken => throw new NotSupportedException("broken");
     }
 
+    private sealed class Title(string text)
+    {
+        private readonly string text = text;
+
+        public static implicit operator string(Title title)
+        {
+            return title.text;
+        }
+    }
+
     private static readonly int StaticId = 7;
 
     private static int StaticProperty => 8;
@@ -240,6 +250,20 @@ public class ConditionTests
         Check.Where(q => q.Where(x => !isAdmin && x.ID == 1), "1 = 0");
         Check.Where(q => q.Where(x => isAdmin || x.ID == 1), "1 = 1");
         Check.Where(q => q.Where(x => x.ID == 1 || !isAdmin), "[UserID] = @p0");
+        Check.Where(q => q.Where(x => !isAdmin || x.ID == 1), "[UserID] = @p0");
+    }
+
+    /// <summary>
+    /// The side with the row is null, because the condition in front of it is known.
+    /// </summary>
+    [Test]
+    public void A_Known_Null_Is_Compared_With_A_Value()
+    {
+        string? nothing = null;
+        var isHidden = true;
+
+        Check.Where(q => q.Where(x => (isHidden ? nothing : x.Name) == "a"), "1 = 0");
+        Check.Where(q => q.Where(x => (isHidden ? nothing : x.Name) != "a"), "1 = 1");
     }
 
     [Test]
@@ -315,6 +339,8 @@ public class ConditionTests
         int[] numbers = [4, 5, 6];
         var list = new List<User> { user };
         int? nullable = 9;
+        Title? title = new("title");
+        Title? noTitle = null;
 
         Assert.Multiple(() =>
         {
@@ -327,6 +353,9 @@ public class ConditionTests
             Assert.That(Read(x => x.ID == StaticProperty + 1), Is.EqualTo(9));
             Assert.That(Read(x => x.ID == nullable!.Value), Is.EqualTo(9));
             Assert.That(Read(x => x.RankID == nullable), Is.EqualTo(9));
+            Assert.That(Read(x => x.ID == (nullable ?? 5L)), Is.EqualTo(9));
+            Assert.That(Read(x => x.Name == (title ?? "none")), Is.EqualTo("title"), "with the operator of the class");
+            Assert.That(Read(x => x.Name == (noTitle ?? "none")), Is.EqualTo("none"));
             Assert.That(Read(x => x.ID == Math.Max(user.ID, 10)), Is.EqualTo(10));
             Assert.That(Read(x => x.ID == (user.ID > 1 ? 1 : 2)), Is.EqualTo(1));
             Assert.That(Read(x => x.ID == numbers.Where(n => n > 4).Sum()), Is.EqualTo(11));
@@ -387,6 +416,8 @@ public class ConditionTests
             Assert.That(() => query.Where(x => (int)x.Points == 3), Throws.TypeOf<NotSupportedException>());
             Assert.That(() => query.Where(x => (x.Joined - x.Joined).TotalDays > 1), Throws.TypeOf<NotSupportedException>());
             Assert.That(() => query.Where(x => x.ID << 1 == 2), Throws.TypeOf<NotSupportedException>());
+            Assert.That(() => query.Where(x => x.Name + x.ID == "a1"), Throws.TypeOf<NotSupportedException>().With.Message.Contains("only texts can be joined"));
+            Assert.That(() => query.Where(x => Sql.Raw<int>(x.Name) == 1), Throws.TypeOf<NotSupportedException>().With.Message.Contains("Raw"));
             Assert.That(() => query.OrderBy(x => 1), Throws.TypeOf<NotSupportedException>());
             Assert.That(query.State(), Does.Not.Contain("WHERE"));
         });
