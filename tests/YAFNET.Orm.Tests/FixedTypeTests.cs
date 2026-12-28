@@ -110,6 +110,40 @@ public class FixedTypeTests
     }
 
     /// <summary>
+    /// A debugger shows every exception, also one that is caught. The message for a value is only thrown when there is one.
+    /// </summary>
+    [Test]
+    public void Null_Of_Another_Type_Throws_Nothing_Inside()
+    {
+        var thread = Environment.CurrentManagedThreadId;
+        var thrown = new List<Exception>();
+        this.connection.SetNull("Date", typeof(int));
+        AppDomain.CurrentDomain.FirstChanceException += Add;
+
+        try
+        {
+            Assert.That(this.db.Single<WithDate>("x")!.Date, Is.Null);
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= Add;
+        }
+
+        Assert.That(thrown, Is.Empty);
+
+        this.connection.SetRow(("Date", 5));
+        Assert.That(() => this.db.Single<WithDate>("x"), Throws.TypeOf<InvalidCastException>().With.Message.Contains("'Date'").And.Message.Contains("System.Int32 can't be read as System.DateTime"));
+
+        void Add(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs e)
+        {
+            if (Environment.CurrentManagedThreadId == thread)
+            {
+                thrown.Add(e.Exception);
+            }
+        }
+    }
+
+    /// <summary>
     /// The same names with other types need another compiled reader.
     /// </summary>
     [Test]
@@ -316,6 +350,11 @@ public class FixedTypeTests
     {
         Assert.That(this.connection.Commands, Has.All.Property("IsDisposed").True);
         Assert.That(this.connection.Commands.Where(x => x.Reader != null).Select(x => x.Reader!.IsClosed), Has.All.True);
+    }
+
+    private sealed class WithDate
+    {
+        public DateTime? Date { get; set; }
     }
 
     private sealed class WithReadOnlyReference

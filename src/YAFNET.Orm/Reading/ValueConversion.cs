@@ -5,6 +5,7 @@
 using System;
 using System.Globalization;
 using System.Linq.Expressions;
+using System.Reflection;
 
 namespace YAF.Orm.Reading;
 
@@ -13,8 +14,11 @@ namespace YAF.Orm.Reading;
 /// </summary>
 internal static class ValueConversion
 {
+    private static readonly ConstructorInfo InvalidCast = typeof(InvalidCastException).GetConstructor([typeof(string)])!;
+
     /// <summary>
     /// Gets the expression of the converted value. A number that does not fit throws, a fraction is cut off like by a cast in C#.
+    /// Without a conversion the expression throws, not this method: a NULL can be read as any type, and a driver has to give it some type.
     /// </summary>
     public static Expression Convert(Expression value, Type target)
     {
@@ -53,7 +57,7 @@ internal static class ValueConversion
         }
 
         return ConvertSpecial(value, target)
-               ?? throw new InvalidCastException($"The type {source} can't be read as {target}.");
+               ?? Expression.Throw(Expression.New(InvalidCast, Expression.Constant($"The type {source} can't be read as {target}.")), target);
     }
 
     private static Expression? ConvertSpecial(Expression value, Type target)

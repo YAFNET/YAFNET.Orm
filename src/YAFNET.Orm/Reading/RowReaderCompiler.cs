@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using System.Linq.Expressions;
-using System.Reflection;
 
 using YAF.Orm.Models;
 using YAF.Orm.Text;
@@ -19,8 +18,6 @@ namespace YAF.Orm.Reading;
 /// </summary>
 internal sealed class RowReaderCompiler
 {
-    private static readonly ConstructorInfo InvalidCast = typeof(InvalidCastException).GetConstructor([typeof(string)])!;
-
     private readonly Dialect dialect;
 
     private readonly RowLayout layout;
@@ -215,19 +212,9 @@ internal sealed class RowReaderCompiler
         }
 
         var fieldType = this.layout.GetFieldType(ordinal);
-        Expression value;
-
-        try
-        {
-            value = valueType.IsEnum
-                ? this.ReadEnum(position, fieldType, valueType)
-                : this.ReadValue(position, fieldType, valueType);
-        }
-        catch (InvalidCastException exception)
-        {
-            // a NULL can be read as any type, and a driver has to give it some type
-            value = Expression.Throw(Expression.New(InvalidCast, Expression.Constant(exception.Message)), valueType);
-        }
+        var value = valueType.IsEnum
+            ? this.ReadEnum(position, fieldType, valueType)
+            : this.ReadValue(position, fieldType, valueType);
 
         return value.Type == type ? value : Expression.Convert(value, type);
     }
