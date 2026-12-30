@@ -8,6 +8,8 @@ using System.Linq;
 
 using NUnit.Framework;
 
+using YAF.Orm.SqlServer;
+
 namespace YAF.Orm.Tests;
 
 /// <summary>
@@ -127,6 +129,30 @@ public class QueryTests
             mySql: "SELECT AVG(([yaf_User].[UserID] + 0E0)) AS [ID], " + Decimals,
             postgreSql: "SELECT AVG(CAST([yaf_User].[UserID] AS DOUBLE PRECISION)) AS [ID], " + Decimals,
             sqlite: "SELECT AVG(CAST([yaf_User].[UserID] AS REAL)) AS [ID], " + Decimals);
+    }
+
+    [Test]
+    public void Joined_Texts_Of_A_Group()
+    {
+        var separator = "', \\";
+        SqlStatement Build(Dialect dialect) => dialect.From<User>().Select(x => new { Names = Sql.Join(x.Name, separator) }).ToSql();
+
+        Check.Sql(
+            d => d.Kind == DatabaseKind.SqlServer ? string.Empty : Build(d).Text,
+            string.Empty,
+            mySql: "SELECT GROUP_CONCAT([yaf_User].[Name] SEPARATOR ''', \\\\') AS [Names]" + Users,
+            postgreSql: "SELECT STRING_AGG([yaf_User].[Name], @p0) AS [Names]" + Users,
+            sqlite: "SELECT GROUP_CONCAT([yaf_User].[Name], @p0) AS [Names]" + Users);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                Build(Check.NewSqlServer(SqlServerVersion.Sql2017)).Text,
+                Does.StartWith("SELECT STRING_AGG(CAST([yaf_User].[Name] AS NVARCHAR(MAX)), @p0) AS [Names]"));
+            Assert.That(() => Build(Check.SqlServer), Throws.TypeOf<NotSupportedException>().With.Message.Contains("Microsoft SQL Server has Sql.Join"));
+            Assert.That(() => Build(Check.NewSqlServer(SqlServerVersion.Sql2016)), Throws.TypeOf<NotSupportedException>());
+            Assert.That(() => Check.PostgreSql.From<User>().Select(x => Sql.Join(x.Name, x.Email!)).ToSql(), Throws.TypeOf<NotSupportedException>());
+        });
     }
 
     [Test]

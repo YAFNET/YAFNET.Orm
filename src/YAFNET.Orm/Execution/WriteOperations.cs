@@ -51,6 +51,20 @@ internal static class WriteOperations
     }
 
     /// <summary>
+    /// Inserts rows with the bulk copy of the driver. Without one, or without a column to write, it is the same as BulkInsert.
+    /// </summary>
+    public static async ValueTask<int> BulkCopyAsync<T>(this CommandExecutor executor, IEnumerable<T> entities)
+        where T : class
+    {
+        Guard.NotNull(entities, nameof(entities));
+        using var rows = new BulkCopyRows(executor.Dialect, EntityModel.For<T>(), entities);
+
+        return rows.Columns.Count > 0 && executor.Dialect.GetBulkCopyText(rows) is { } text
+            ? await executor.RunInTransactionAsync(() => executor.BulkCopyAsync(text, rows)).ConfigureAwait(false)
+            : await executor.BulkInsertAsync(entities).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Runs a statement that is null if there is nothing to change.
     /// </summary>
     public static async ValueTask<int> ExecuteOptionalAsync(this CommandExecutor executor, SqlStatement? statement)

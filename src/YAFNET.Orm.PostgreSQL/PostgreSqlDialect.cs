@@ -6,10 +6,8 @@ using System;
 using System.Data.Common;
 using System.Globalization;
 using System.Linq.Expressions;
-#if NET481
 using System.Threading;
 using System.Threading.Tasks;
-#endif
 
 using Npgsql;
 using NpgsqlTypes;
@@ -94,6 +92,26 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
     }
 
 #endif
+
+    /// <inheritdoc />
+    protected override string GetBulkCopyText(BulkCopyRows rows)
+    {
+        return $"COPY {rows.TableName} ({rows.ColumnList}) FROM STDIN (FORMAT BINARY)";
+    }
+
+    /// <inheritdoc />
+    protected override async ValueTask BulkCopyAsync(DbCommand command, BulkCopyRows rows, bool isAsync, CancellationToken token)
+    {
+        using var query = command.Connection!.CreateCommand();
+        query.Transaction = command.Transaction;
+        query.CommandTimeout = command.CommandTimeout;
+
+        var types = isAsync
+            ? await this.RunAsync(query, current => PostgreSqlBulkCopy.ReadTypesAsync(current, rows, true, token), token).ConfigureAwait(false)
+            : await PostgreSqlBulkCopy.ReadTypesAsync(query, rows, false, token).ConfigureAwait(false);
+
+        await PostgreSqlBulkCopy.RunAsync((NpgsqlCommand)command, rows, types, isAsync, token).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Sets the type of a parameter. The driver does not know it for NULL, and the one of a date depends on a switch of the driver.

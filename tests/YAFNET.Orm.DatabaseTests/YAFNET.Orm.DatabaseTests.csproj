@@ -16,6 +16,8 @@
   <ItemGroup>
     <Compile Include="../../src/YAFNET.Orm/Polyfills/AllowNullAttribute.cs" Link="Shared/AllowNullAttribute.cs" />
     <Compile Include="../../src/YAFNET.Orm/Polyfills/IsExternalInit.cs" Link="Shared/IsExternalInit.cs" />
+    <Compile Include="../YAFNET.Orm.Tests/BulkCopyTests.cs" Link="Shared/BulkCopyTests.cs" />
+    <Compile Include="../YAFNET.Orm.Tests/BulkCopyTypeTests.cs" Link="Shared/BulkCopyTypeTests.cs" />
     <Compile Include="../YAFNET.Orm.Tests/CompositeIndexTests.cs" Link="Shared/CompositeIndexTests.cs" />
     <Compile Include="../YAFNET.Orm.Tests/ConnectionTests.cs" Link="Shared/ConnectionTests.cs" />
     <Compile Include="../YAFNET.Orm.Tests/ConstraintDiffTests.cs" Link="Shared/ConstraintDiffTests.cs" />

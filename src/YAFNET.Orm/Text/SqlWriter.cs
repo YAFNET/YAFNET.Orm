@@ -137,6 +137,12 @@ internal sealed class SqlWriter
     /// </summary>
     public void WriteList(IReadOnlyList<SqlFragment> items)
     {
+        if (!this.inlineValues && items.Count >= this.Dialect.MinNumberQueryLength && ReadNumbers(items) is { } numbers)
+        {
+            this.Dialect.GetNumberQuery(numbers).WriteTo(this);
+            return;
+        }
+
         var form = items.All(item => item is ParameterFragment { IsListItem: true } value && ValueNormalizer.IsInteger(value.Value) && this.IsLiteral(value))
             ? this.Dialect.GetNumberList(items.Count)
             : NumberListForm.Plain;
@@ -223,6 +229,36 @@ internal sealed class SqlWriter
         while (this.reservedNames?.Contains(name) == true);
 
         return name;
+    }
+
+    /// <summary>
+    /// Gets the values of an IN list, or null if one of them is no integer or has more than 64 bits.
+    /// </summary>
+    private static long[]? ReadNumbers(IReadOnlyList<SqlFragment> items)
+    {
+        var numbers = new long[items.Count];
+
+        for (var i = 0; i < numbers.Length; i++)
+        {
+            if (items[i] is not ParameterFragment { IsListItem: true } item)
+            {
+                return null;
+            }
+
+            switch (ValueNormalizer.IsInteger(item.Value) ? ValueNormalizer.Normalize(item.Value) : null)
+            {
+                case int number:
+                    numbers[i] = number;
+                    break;
+                case long number:
+                    numbers[i] = number;
+                    break;
+                default:
+                    return null;
+            }
+        }
+
+        return numbers;
     }
 
     private static string CreateParameterName(int number)

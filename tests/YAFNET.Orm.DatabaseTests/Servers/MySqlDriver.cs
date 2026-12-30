@@ -18,7 +18,7 @@ public sealed class MySqlDriver : ServerDriver
 {
     private const string CreateDatabaseSql = "CREATE DATABASE `{0}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
 
-    private const string LocalServer = "Server=127.0.0.1;Port={0};User ID=root;Password={1}";
+    private const string LocalServer = "Server=127.0.0.1;Port={0};User ID=root;Password={1};AllowLoadLocalInfile=True";
 
     private MySqlDriver(string name, string variable, string image, string passwordVariable)
         : base(
@@ -36,7 +36,7 @@ public sealed class MySqlDriver : ServerDriver
     {
     }
 
-    public static MySqlDriver MySql { get; } = new("MySql", "YAFNET_ORM_MYSQL", "mysql:8.4", "MYSQL_ROOT_PASSWORD");
+    public static MySqlDriver MySql { get; } = new("MySql", "YAFNET_ORM_MYSQL", "mysql:8.4 --local-infile=ON", "MYSQL_ROOT_PASSWORD");
 
     public static MySqlDriver MariaDb { get; } = new("MariaDb", "YAFNET_ORM_MARIADB", "mariadb:12.2", "MARIADB_ROOT_PASSWORD");
 

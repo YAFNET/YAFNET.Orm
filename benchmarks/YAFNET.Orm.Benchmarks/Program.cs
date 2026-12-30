@@ -10,8 +10,8 @@ using BenchmarkDotNet.Running;
 namespace YAF.Orm.Benchmarks;
 
 /// <summary>
-/// Commands: "check" compares the results of all candidates, "coldstart" measures the first call in a new process, "sqlserver" adds SQL
-/// Server in a container; everything else goes to BenchmarkDotNet, for example --filter '*'.
+/// Commands: "check" compares the results of all candidates, "coldstart" measures the first call in a new process, "bulkcopy" compares
+/// BulkInsert and BulkCopy on the servers, "sqlserver" adds SQL Server in a container; everything else goes to BenchmarkDotNet, for example --filter '*'.
 /// </summary>
 internal static class Program
 {
@@ -21,11 +21,20 @@ internal static class Program
 
     private const string ColdStartOption = "coldstart";
 
+    private const string BulkCopyOption = "bulkcopy";
+
     public static int Main(string[] args)
     {
         if (args.Length == 4 && args[0] == ColdStart.ChildCommand)
         {
             ColdStart.RunChild(args[1], args[2], args[3]);
+
+            return 0;
+        }
+
+        if (args.FirstOrDefault() == BulkCopyOption)
+        {
+            BulkCopyRun.Run();
 
             return 0;
         }

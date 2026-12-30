@@ -141,6 +141,41 @@ internal sealed class CommandExecutor
     }
 
     /// <summary>
+    /// Runs a bulk copy of the driver. The callbacks are not called: they get a command, and the driver does not run the one that is used here.
+    /// </summary>
+    /// <param name="text">The text for the activity.</param>
+    /// <param name="rows">The rows.</param>
+    /// <returns>The number of rows.</returns>
+    public async ValueTask<int> BulkCopyAsync(string text, BulkCopyRows rows)
+    {
+        this.token.ThrowIfCancellationRequested();
+        var command = this.connection.CreateCommand(new SqlStatement(text, []));
+
+        try
+        {
+            using var activity = CommandActivity.Start(this.Dialect, command);
+
+            try
+            {
+                await this.Dialect.BulkCopyAsync(command, rows, this.isAsync, this.token).ConfigureAwait(false);
+
+                return rows.Count;
+            }
+            catch (Exception exception)
+            {
+                activity.SetError(exception);
+                this.OnCommandError(exception);
+
+                throw;
+            }
+        }
+        finally
+        {
+            await AsyncAdoNet.DisposeAsync(command, this.isAsync).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
     /// Reads all rows.
     /// </summary>
     /// <typeparam name="T">The type of a row.</typeparam>
@@ -211,6 +246,14 @@ internal sealed class CommandExecutor
         finally
         {
             await transaction.DisposeAsync(this.isAsync).ConfigureAwait(false);
+        }
+    }
+
+    private void OnCommandError(Exception exception)
+    {
+        if (this.connection.CurrentTransaction is DatabaseTransaction transaction)
+        {
+            transaction.OnCommandError(exception);
         }
     }
 
@@ -339,11 +382,7 @@ internal sealed class CommandExecutor
         catch (Exception exception)
         {
             activity.SetError(exception);
-
-            if (this.connection.CurrentTransaction is DatabaseTransaction transaction)
-            {
-                transaction.OnCommandError(exception);
-            }
+            this.OnCommandError(exception);
 
             throw;
         }

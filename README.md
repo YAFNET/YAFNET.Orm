@@ -116,6 +116,18 @@ db.Delete<Topic>(x => x.Views == 0);
 
 `Update`, `Upsert`, `BulkInsert` and `DeleteById` exist as well.
 
+`BulkCopy` is for many rows. It uses the fast way of the driver: SqlBulkCopy, COPY of PostgreSQL or LOAD DATA of MySQL. With 10,000 rows it is about 9 times as fast as `BulkInsert` on SQL Server, 5 times on PostgreSQL, and only a little faster on MySQL. SQLite has no such way, there it is the same as `BulkInsert`.
+
+```csharp
+db.BulkCopy(ReadTopics()); // an IEnumerable<Topic>, it is read while the rows are written
+```
+
+- All rows are inserted or none. In an open transaction the application has to roll back after an error.
+- MySQL and MariaDB need `AllowLoadLocalInfile=true` in the connection string and `local_infile=ON` on the server, otherwise it throws a `NotSupportedException`.
+- `BeforeExecute` and `AfterExecute` are not called, only the activity is written.
+- A `CancellationToken` stops it between two rows. If the server waits for a lock, it can take until the timeout on SQL Server, and on PostgreSQL with .NET Framework.
+- After a timeout on PostgreSQL the connection can be closed.
+
 ## Reading
 
 ```csharp
@@ -178,6 +190,8 @@ var ids = db.Column<int>(
 
 Several unions are done from left to right. A query that has unions itself is added as a whole, as if it had parentheses.
 
+`Sql.Join(x.Name, ", ")` joins the texts of a group, in no certain order. SQL Server needs [version 2017](#version-of-sql-server) for it. MySQL cuts the result off after `group_concat_max_len` bytes, 1024 by default.
+
 SQL as a text works too, the values are always parameters:
 
 ```csharp
@@ -192,6 +206,21 @@ Two things are different from C#, because the database calculates them:
 
 - A condition with `!=` does not find rows with NULL in the column: `x.Name != "a"` needs `|| x.Name == null` for them.
 - SQL Server keeps only 6 decimal places if a product or a quotient of decimals could have more than 38 digits, and two columns with the usual type for a decimal can. A smaller type has room for more: `[ColumnType(DatabaseKind.SqlServer, "DECIMAL(18,6)")]`.
+
+## Version of SQL Server
+
+The SQL works with SQL Server 2012 and later. If all servers are newer, the dialect can use more:
+
+```csharp
+var dialect = new SqlServerDialect(options) { Version = SqlServerVersion.Sql2022 };
+```
+
+| From | What changes |
+|---|---|
+| `Sql2016` | A list with 100 or more integers is one parameter, so the server needs only one plan for all of them |
+| `Sql2017` | `Sql.Join` works, and `Trim` is TRIM |
+
+The version means: the server **and the compatibility level of the database** are at least this. A database keeps its old level when the server is upgraded, `SELECT compatibility_level FROM sys.databases` shows it. The library does not check it.
 
 ## Transactions
 

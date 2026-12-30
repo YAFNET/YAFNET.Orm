@@ -94,11 +94,15 @@ internal sealed class TestServer(ServerImage image, Func<string, DbConnection> c
         if (this.containerName != null)
         {
             DockerCommand.Run($"rm --force --volumes {this.containerName}");
+            this.containerName = null;
         }
         else if (this.connectionString != null)
         {
             this.Execute(string.Format(image.DropDatabase, this.databaseName));
         }
+
+        // several drivers can use the same server
+        this.connectionString = null;
     }
 
     private void Start()

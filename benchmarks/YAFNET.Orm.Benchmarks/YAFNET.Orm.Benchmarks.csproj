@@ -41,6 +41,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/YAFNET.Orm/YAFNET.Orm.csproj" />
+    <ProjectReference Include="../../src/YAFNET.Orm.MySql/YAFNET.Orm.MySql.csproj" />
+    <ProjectReference Include="../../src/YAFNET.Orm.PostgreSQL/YAFNET.Orm.PostgreSQL.csproj" />
     <ProjectReference Include="../../src/YAFNET.Orm.SqlServer/YAFNET.Orm.SqlServer.csproj" />
     <ProjectReference Include="../../src/YAFNET.Orm.Sqlite/YAFNET.Orm.Sqlite.csproj" />
   </ItemGroup>

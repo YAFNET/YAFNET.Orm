@@ -125,6 +125,18 @@ public static class Sql
     public static bool In<T>(T value, Query query) => throw NotTranslated();
 
     /// <summary>
+    /// Joins the texts of a group, in no certain order. A NULL is left out with its separator.
+    /// </summary>
+    /// <param name="value">The text of a row.</param>
+    /// <param name="separator">The text between two of them. It can't be a column.</param>
+    /// <returns>The joined text, or null if there is none.</returns>
+    /// <remarks>
+    /// MySQL cuts the result off after group_concat_max_len bytes, 1024 by default, without an error. SQL Server needs version 2017, and the
+    /// property Version of its dialect has to say so.
+    /// </remarks>
+    public static string? Join(string? value, string separator) => throw NotTranslated();
+
+    /// <summary>
     /// Uses the result of a query as a value. The query is copied, later changes of it have no effect.
     /// </summary>
     /// <typeparam name="T">The type of the value.</typeparam>

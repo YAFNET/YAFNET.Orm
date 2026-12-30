@@ -33,6 +33,8 @@ internal sealed partial class ExpressionTranslator
                 return IsLong(sum.Type) ? Operand.OfValue(this.dialect.ToLongSum(sum.Sql), sum.Type) : sum;
             case nameof(Sql.Avg):
                 return this.Average(argument, call);
+            case nameof(Sql.Join):
+                return this.JoinTexts(argument, call);
             case nameof(Sql.Max):
                 return this.FindExtreme("MAX(", argument, call);
             case nameof(Sql.Min):
@@ -80,6 +82,22 @@ internal sealed partial class ExpressionTranslator
         var value = this.composer.ToValue(operand);
 
         return this.Aggregate("AVG(", IsIntegral(operand.Type) ? this.dialect.WidenInteger(value, false) : value, call.Type);
+    }
+
+    /// <summary>
+    /// The separator can't be a column: MySQL only accepts a literal.
+    /// </summary>
+    private Operand JoinTexts(Expression argument, MethodCallExpression call)
+    {
+        if (this.rows.Contains(call.Arguments[1]))
+        {
+            throw Unsupported(call, "the separator must not depend on a row");
+        }
+
+        var text = this.composer.ToValue(this.Visit(argument));
+        this.HasAggregate = true;
+
+        return Operand.OfValue(this.dialect.JoinTexts(text, (string?)ValueReader.Read(call.Arguments[1]) ?? string.Empty), typeof(string));
     }
 
     /// <summary>

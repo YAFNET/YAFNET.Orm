@@ -25,6 +25,16 @@ public abstract class ServerDriver : TestDriver
     }
 
     /// <summary>
+    /// Creates a driver that uses the server of another one.
+    /// </summary>
+    private protected ServerDriver(string name, ServerDriver other)
+        : base(name)
+    {
+        this.server = other.server;
+        this.types = other.types;
+    }
+
+    /// <summary>
     /// Gets a statement that runs for ten seconds and gives no rows.
     /// </summary>
     public abstract string Sleep { get; }

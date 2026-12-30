@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
 using System.Linq.Expressions;
@@ -391,6 +392,48 @@ public abstract class Dialect
     }
 
     /// <summary>
+    /// Gets the number of integers from which on an IN list is written with <see cref="GetNumberQuery"/>. By default this is never done.
+    /// </summary>
+    protected internal virtual int MinNumberQueryLength => int.MaxValue;
+
+    /// <summary>
+    /// Gets a query for the integers of an IN list. It can have all of them in one parameter, so that each list has the same text.
+    /// </summary>
+    /// <param name="numbers">The integers.</param>
+    /// <returns>The SQL inside of the parentheses.</returns>
+    /// <exception cref="NotSupportedException">The dialect has no such query.</exception>
+    protected internal virtual SqlFragment GetNumberQuery(IReadOnlyList<long> numbers)
+    {
+        throw new NotSupportedException($"{this.ServerName} has no query for a list of numbers.");
+    }
+
+    /// <summary>
+    /// Gets the statement that stands for a bulk copy in the activity, or null if the driver has none. Then the rows are inserted with the
+    /// statements of BulkInsert.
+    /// </summary>
+    /// <param name="rows">The rows, none was read yet.</param>
+    /// <returns>The text.</returns>
+    protected internal virtual string? GetBulkCopyText(BulkCopyRows rows)
+    {
+        return null;
+    }
+
+    /// <summary>
+    /// Inserts rows in the way the driver has for many of them. It always runs in a transaction, which is rolled back after an error.
+    /// </summary>
+    /// <param name="command">A command with the connection, the transaction and the timeout. Its text is the one of
+    /// <see cref="GetBulkCopyText"/>.</param>
+    /// <param name="rows">The rows.</param>
+    /// <param name="isAsync">False if the method must have ended when it returns.</param>
+    /// <param name="token">The token that cancels the operation.</param>
+    /// <returns>The end of the operation.</returns>
+    /// <exception cref="NotSupportedException">The driver has no bulk copy, or the settings do not allow it.</exception>
+    protected internal virtual ValueTask BulkCopyAsync(DbCommand command, BulkCopyRows rows, bool isAsync, CancellationToken token)
+    {
+        throw new NotSupportedException($"{this.ServerName} has no bulk copy.");
+    }
+
+    /// <summary>
     /// Gets the SQL that inserts a row and returns the value the database generated.
     /// </summary>
     /// <param name="insert">The INSERT.</param>
@@ -562,6 +605,18 @@ public abstract class Dialect
     protected internal virtual SqlFragment Concat(SqlFragment left, SqlFragment right)
     {
         return SqlFragment.Of(left, " || ", right);
+    }
+
+    /// <summary>
+    /// Gets the SQL that joins the texts of a group. NULL is left out.
+    /// </summary>
+    /// <param name="text">The text of a row.</param>
+    /// <param name="separator">The text between two of them.</param>
+    /// <returns>The SQL.</returns>
+    /// <exception cref="NotSupportedException">The database has no function for it.</exception>
+    protected internal virtual SqlFragment JoinTexts(SqlFragment text, string separator)
+    {
+        return SqlFragment.Of("STRING_AGG(", text, ", ", SqlFragment.Parameter(separator), ")");
     }
 
     /// <summary>

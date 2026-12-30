@@ -27,6 +27,11 @@ internal static class Check
 
     public static readonly Dialect[] All = [SqlServer, MySql, PostgreSql, Sqlite];
 
+    public static Dialect NewSqlServer(SqlServerVersion version)
+    {
+        return new SqlServerDialect(new DialectOptions { Naming = new TestNaming("dbo") }) { Version = version };
+    }
+
     /// <summary>
     /// Compares the SQL of all databases. The expected text has the names in brackets and [dbo] for the schema, both are changed to the form of
     /// the database. A database with other SQL has its own text.

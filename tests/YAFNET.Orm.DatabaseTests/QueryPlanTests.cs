@@ -45,6 +45,12 @@ public class QueryPlanTests(TestDriver driver) : DatabaseTest(driver)
             this.UsesIndex(null, () => this.Db.Select<User>(x => x.ID == 7));
             this.UsesIndex(null, () => this.Db.SelectByIds<User>(new[] { 7L, 8L }));
             this.UsesIndex(null, () => this.Db.SingleById<Role>(key));
+
+            if (this.Db.Dialect.Kind == DatabaseKind.SqlServer)
+            {
+                // the newest version has a query for the list
+                this.UsesIndex(null, () => this.Db.SelectByIds<User>(Enumerable.Range(1, 150).Select(i => (long)i)));
+            }
         });
     }
 

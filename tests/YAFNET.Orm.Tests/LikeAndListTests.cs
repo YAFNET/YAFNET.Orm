@@ -9,6 +9,8 @@ using System.Linq.Expressions;
 
 using NUnit.Framework;
 
+using YAF.Orm.SqlServer;
+
 namespace YAF.Orm.Tests;
 
 [TestFixture]
@@ -195,6 +197,38 @@ public class LikeAndListTests
             Assert.That(Text(Check.SqlServer, 1000), Does.Contain(" IN (1, 2, 3, "));
             Assert.That(Text(Check.SqlServer, 1001), Does.Contain(" IN (SELECT [number] FROM (VALUES (1), (2), ").And.EndsWith(", (1001)) AS [numbers] ([number]))"));
             Assert.That(Text(Check.MySql, 1001), Does.Contain(" IN (1, 2, 3, "));
+        });
+    }
+
+    /// <summary>
+    /// All long lists have the same text. Short ones keep their parameters.
+    /// </summary>
+    [Test]
+    public void Many_Integers_Are_One_Parameter_Since_Sql_Server_2016()
+    {
+        const string Query = " IN (SELECT [value] FROM OPENJSON(@p0) WITH ([value] INT '$') WHERE [value] IS NOT NULL)";
+
+        var dialect = Check.NewSqlServer(SqlServerVersion.Sql2016);
+        SqlStatement Ids(int count) => dialect.From<User>().Where(x => Sql.In(x.ID, Enumerable.Range(-1, count).ToArray())).ToSql();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Ids(99).Parameters, Has.Count.EqualTo(99));
+            Assert.That(Ids(100).Text, Does.EndWith(Query));
+            Assert.That(Ids(100).Parameters.Single().Value, Is.EqualTo("[" + string.Join(",", Enumerable.Range(-1, 100)) + "]"));
+            Assert.That(Ids(20000).Text, Is.EqualTo(Ids(100).Text));
+
+            var levels = Enumerable.Repeat(Level.Member, 100).ToArray();
+            Assert.That(dialect.From<Attachment>().Where(x => Sql.In(x.Rights, Enumerable.Repeat((UserFlags?)UserFlags.Guest, 100))).ToSql().Parameters.Single().Value, Does.StartWith("[4,4,"));
+            Assert.That(dialect.From<User>().Where(x => Sql.In(x.Level, levels)).ToSql().Parameters, Has.Count.EqualTo(100), "names");
+
+            var numbers = Enumerable.Range(1, 100).Select(x => (long)x).ToArray();
+            Assert.That(dialect.From<Attachment>().Where(x => Sql.In(x.Bytes, numbers)).ToSql().Text, Does.Contain("[value] INT '$'"));
+            numbers[5] = 5000000000;
+            Assert.That(dialect.From<Attachment>().Where(x => Sql.In(x.Bytes, numbers)).ToSql().Text, Does.Contain("[value] BIGINT '$'"));
+
+            // the text has to contain the values
+            Assert.That(dialect.From<User>().Where(x => Sql.In(x.ID, Enumerable.Range(1, 200).ToArray())).ToInlineSql(), Does.Contain(" IN (1, 2, 3, "));
         });
     }
 

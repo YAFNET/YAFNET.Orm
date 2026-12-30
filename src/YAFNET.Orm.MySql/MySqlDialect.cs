@@ -6,6 +6,8 @@ using System;
 using System.Data.Common;
 using System.Globalization;
 using System.Linq.Expressions;
+using System.Threading;
+using System.Threading.Tasks;
 
 using MySqlConnector;
 
@@ -135,6 +137,18 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     }
 
     /// <inheritdoc />
+    protected override string GetBulkCopyText(BulkCopyRows rows)
+    {
+        return $"LOAD DATA LOCAL INFILE 'rows' INTO TABLE {rows.TableName} ({rows.ColumnList})";
+    }
+
+    /// <inheritdoc />
+    protected override ValueTask BulkCopyAsync(DbCommand command, BulkCopyRows rows, bool isAsync, CancellationToken token)
+    {
+        return MySqlRowCopy.RunAsync(command, rows, isAsync, token);
+    }
+
+    /// <inheritdoc />
     protected override SqlFragment ReturnIdentity(SqlFragment insert, string column)
     {
         return SqlFragment.Of(insert, "; SELECT LAST_INSERT_ID()");
@@ -149,6 +163,17 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     protected override SqlFragment Concat(SqlFragment left, SqlFragment right)
     {
         return SqlFragment.Of("CONCAT(", left, ", ", right, ")");
+    }
+
+    /// <summary>
+    /// Gets the SQL with GROUP_CONCAT. The separator has to be a literal.
+    /// </summary>
+    /// <param name="text">The text of a row.</param>
+    /// <param name="separator">The text between two of them.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment JoinTexts(SqlFragment text, string separator)
+    {
+        return SqlFragment.Of("GROUP_CONCAT(", text, " SEPARATOR ", this.QuoteValue(separator), ")");
     }
 
     /// <summary>

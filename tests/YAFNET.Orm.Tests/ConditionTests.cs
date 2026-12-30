@@ -9,6 +9,8 @@ using System.Linq.Expressions;
 
 using NUnit.Framework;
 
+using YAF.Orm.SqlServer;
+
 namespace YAF.Orm.Tests;
 
 /// <summary>
@@ -309,6 +311,8 @@ public class ConditionTests
         Check.Where(q => q.Where(x => x.Name.ToLower() == "a"), "LOWER([Name]) = @p0");
         Check.Where(q => q.Where(x => x.Name.ToUpperInvariant() == "A"), "UPPER([Name]) = @p0");
         Check.Where(q => q.Where(x => x.Name.Trim() == "A"), "TRIM([Name]) = @p0", sqlServer: "LTRIM(RTRIM([Name])) = @p0");
+        Assert.That(Check.NewSqlServer(SqlServerVersion.Sql2016).From<User>().Select(x => x.Name.Trim()).ToSql().Text, Does.Contain("LTRIM(RTRIM("));
+        Assert.That(Check.NewSqlServer(SqlServerVersion.Sql2017).From<User>().Select(x => x.Name.Trim()).ToSql().Text, Does.Contain("SELECT TRIM("));
         Check.Where(
             q => q.Where(x => x.Name.Length > 3),
             "LENGTH([Name]) > @p0",

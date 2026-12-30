@@ -170,6 +170,76 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         Assert.That(this.Db.Select<(int, double)>(query.ToInlineSql()), Is.EqualTo(expected));
     }
 
+    /// <summary>
+    /// The order of the texts is not certain, so they are compared without it.
+    /// </summary>
+    [Test]
+    public async Task Joined_Texts()
+    {
+        if (this.Driver.Name == "SqlServer")
+        {
+            Assert.That(() => this.Db.Scalar<User, string?>(x => Sql.Join(x.Name, ",")), Throws.TypeOf<NotSupportedException>().With.Message.Contains("2017"));
+            return;
+        }
+
+        var query = this.Db.From<User>()
+            .GroupBy(x => x.BoardID)
+            .Having(x => Sql.Join(x.Name, "; ") != "nobody")
+            .OrderBy(x => x.BoardID)
+            .Select(x => new { x.BoardID, Names = Sql.Join(x.Name, "; ") });
+
+        string Sort(string? text) => string.Join("; ", text!.Split(["; "], StringSplitOptions.None).OrderBy(x => x, StringComparer.Ordinal));
+
+        var rows = (await Same(this.Db.Select<(int Board, string Names)>(query), this.Db.SelectAsync<(int Board, string Names)>(query))).Select(x => (x.Board, Sort(x.Names)));
+        var expected = this.users.GroupBy(x => x.BoardID).OrderBy(x => x.Key).Select(x => (x.Key, Sort(string.Join("; ", x.Select(user => user.Name))))).ToList();
+        Assert.That(rows, Is.EqualTo(expected));
+        Assert.That(this.Db.Select<(int Board, string Names)>(query.ToInlineSql()).Select(x => (x.Board, Sort(x.Names))), Is.EqualTo(expected));
+
+        this.Db.InsertAll([new Topic { TopicName = "a" }, new Topic(), new Topic { TopicName = string.Empty }]);
+        Assert.Multiple(() =>
+        {
+            // NULL is left out, an empty text is not
+            Assert.That(this.Db.Scalar<Topic, string?>(x => Sql.Join(x.TopicName, "'\\,")), Is.AnyOf("a'\\,", "'\\,a"));
+            Assert.That(this.Db.Scalar<Topic, string?>(x => Sql.Join(x.TopicName, string.Empty)), Is.EqualTo("a"));
+            Assert.That(this.Db.Scalar<Topic, string?>(x => Sql.Join(x.TopicName, ","), x => x.TopicName == null), Is.Null);
+            Assert.That(this.Db.Scalar<Topic, string?>(x => Sql.Join(x.TopicName, ","), x => x.ID > 99), Is.Null);
+        });
+
+        if (this.Db.Dialect.Kind != DatabaseKind.MySql)
+        {
+            // more than 8000 bytes
+            this.Db.InsertAll(Enumerable.Range(0, 200).Select(_ => new Message { Text = new string('x', 60) }));
+            Assert.That(this.Db.Scalar<Message, string?>(x => Sql.Join(x.Text, ","))!.Length, Is.EqualTo((200 * 61) - 1));
+        }
+    }
+
+    /// <summary>
+    /// From some length on SQL Server gets the list in another form.
+    /// </summary>
+    [TestCase(99)]
+    [TestCase(100)]
+    [TestCase(1001)]
+    [TestCase(5000)]
+    public void Long_Lists_Of_Integers(int count)
+    {
+        int?[] ids = [.. Enumerable.Range(-count + 10, count).Select(x => (int?)x)];
+        var longs = ids.Select(x => (long)x!).Concat([5000000000]).ToArray();
+        int[] some = [.. ids.Select(x => Math.Min(x!.Value, 0)), 3, 5];
+        this.Db.Insert(NewUser("rank", -1));
+        this.Db.Insert(new Attachment { Bytes = 5000000000 });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Select<User>(x => Sql.In(x.ID, some)).Select(x => x.ID), Is.EquivalentTo(new[] { 3, 5 }));
+            Assert.That(this.Db.Count<User>(x => ids.Contains(x.ID)), Is.EqualTo(9));
+            Assert.That(this.Db.Count<User>(x => !ids.Contains(x.ID)), Is.EqualTo(32));
+            Assert.That(this.Db.Count<User>(x => ids.Contains(x.RankID)), Is.EqualTo(this.Db.Count<User>(x => x.RankID != null)));
+            Assert.That(this.Db.Count<User>(x => ids.Concat(new int?[] { null }).Contains(x.RankID)), Is.EqualTo(41));
+            Assert.That(this.Db.SelectByIds<User>(longs), Has.Count.EqualTo(9));
+            Assert.That(this.Db.Count<Attachment>(x => longs.Contains(x.Bytes)), Is.EqualTo(1));
+        });
+    }
+
     [Test]
     public void The_Remainder_Of_A_Fraction()
     {

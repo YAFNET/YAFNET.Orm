@@ -10,8 +10,12 @@ using YAF.Orm.SqlServer;
 
 namespace YAF.Orm.Tests;
 
-public sealed class SqlServerDriver() : ServerDriver(
-    new ServerImage(
+/// <summary>
+/// SQL Server. The dialect can have a newer version than the default, the server is always the same.
+/// </summary>
+public sealed class SqlServerDriver : ServerDriver
+{
+    private static readonly ServerImage Image = new(
         "SqlServer",
         "YAFNET_ORM_SQLSERVER",
         "mcr.microsoft.com/mssql/server:2025-latest",
@@ -20,9 +24,25 @@ public sealed class SqlServerDriver() : ServerDriver(
         "--env ACCEPT_EULA=Y",
         "Server=127.0.0.1,{0};User ID=sa;Password={1};TrustServerCertificate=True",
         "CREATE DATABASE [{0}]",
-        "ALTER DATABASE [{0}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{0}]"),
-    new ColumnTypes("INT IDENTITY(1, 1) NOT NULL", "BIT", "DATETIME", "UNIQUEIDENTIFIER", "NVARCHAR", "NVARCHAR(MAX)", "VARBINARY(MAX)", "FLOAT"))
-{
+        "ALTER DATABASE [{0}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{0}]");
+
+    private static readonly ColumnTypes Types =
+        new("INT IDENTITY(1, 1) NOT NULL", "BIT", "DATETIME", "UNIQUEIDENTIFIER", "NVARCHAR", "NVARCHAR(MAX)", "VARBINARY(MAX)", "FLOAT");
+
+    private readonly SqlServerVersion version;
+
+    public SqlServerDriver()
+        : base(Image, Types)
+    {
+        this.version = new SqlServerDialect().Version;
+    }
+
+    public SqlServerDriver(SqlServerVersion version, SqlServerDriver other)
+        : base("SqlServer_" + version, other)
+    {
+        this.version = version;
+    }
+
     public override int PreferredParameters => 500;
 
     public override (string Change, string Read, string Value) SessionSetting { get; } =
@@ -37,7 +57,7 @@ public sealed class SqlServerDriver() : ServerDriver(
 
     public override Dialect CreateDialect(DialectOptions options)
     {
-        return new SqlServerDialect(options);
+        return new SqlServerDialect(options) { Version = this.version };
     }
 
     public override DbConnection CreateConnection(string connectionString)

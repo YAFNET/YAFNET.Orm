@@ -148,6 +148,53 @@ public static partial class ConnectionExtensions
     }
 
     /// <summary>
+    /// Inserts many rows in the way the driver has for it: SqlBulkCopy, COPY of PostgreSQL, or LOAD DATA of MySQL. SQLite has none, there it is
+    /// the same as BulkInsert. All rows are inserted or none; an open transaction of the connection is used, and after an error the
+    /// application has to roll it back.
+    /// </summary>
+    /// <typeparam name="T">The class of the table.</typeparam>
+    /// <param name="db">The connection.</param>
+    /// <param name="entities">The entities. They are read one after the other while the rows are written.</param>
+    /// <returns>The number of rows.</returns>
+    /// <remarks>
+    /// The columns are those of BulkInsert, and triggers and constraints work like for an INSERT. The user also needs the right to read the
+    /// table. <see cref="Database.BeforeExecute"/> and <see cref="Database.AfterExecute"/> are not called, except on SQLite.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">MySQL and MariaDB need AllowLoadLocalInfile=true in the connection string and local_infile=ON on
+    /// the server.</exception>
+    public static int BulkCopy<T>(this IDbConnection db, IEnumerable<T> entities)
+        where T : class
+    {
+        var executor = CommandExecutor.Sync(db);
+
+        return executor.BulkCopyAsync(entities).GetResult();
+    }
+
+    /// <summary>
+    /// Inserts many rows in the way the driver has for it: SqlBulkCopy, COPY of PostgreSQL, or LOAD DATA of MySQL. SQLite has none, there it is
+    /// the same as BulkInsert. All rows are inserted or none; an open transaction of the connection is used, and after an error the
+    /// application has to roll it back.
+    /// </summary>
+    /// <typeparam name="T">The class of the table.</typeparam>
+    /// <param name="db">The connection.</param>
+    /// <param name="entities">The entities. They are read one after the other while the rows are written.</param>
+    /// <param name="token">The token that cancels the operation.</param>
+    /// <returns>The number of rows.</returns>
+    /// <remarks>
+    /// The columns are those of BulkInsert, and triggers and constraints work like for an INSERT. The user also needs the right to read the
+    /// table. <see cref="Database.BeforeExecute"/> and <see cref="Database.AfterExecute"/> are not called, except on SQLite.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">MySQL and MariaDB need AllowLoadLocalInfile=true in the connection string and local_infile=ON on
+    /// the server.</exception>
+    public static async Task<int> BulkCopyAsync<T>(this IDbConnection db, IEnumerable<T> entities, CancellationToken token = default)
+        where T : class
+    {
+        var executor = CommandExecutor.Async(db, token);
+
+        return await executor.BulkCopyAsync(entities).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Updates all columns of the row with the key of the entity.
     /// </summary>
     /// <typeparam name="T">The class of the table.</typeparam>

@@ -146,6 +146,12 @@ public sealed class SqliteDialect(DialectOptions? options = null) : Dialect(opti
         return SqlFragment.Of(insert, "; SELECT LAST_INSERT_ROWID()");
     }
 
+    /// <inheritdoc />
+    protected override SqlFragment JoinTexts(SqlFragment text, string separator)
+    {
+        return SqlFragment.Of("GROUP_CONCAT(", text, ", ", SqlFragment.Parameter(separator), ")");
+    }
+
     /// <summary>
     /// Gets the SQL for a part of a text. SUBSTRING exists since SQLite 3.34 only.
     /// </summary>

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System;
+using System.Collections.Generic;
 using System.Data.Common;
 using System.Data.SqlTypes;
 using System.Globalization;
@@ -29,6 +30,15 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
     private static readonly Regex LineContinuation = new(@"\\(\r\n|\n|\r)", RegexOptions.CultureInvariant);
 
     private static readonly NumberListForm ManyNumbers = new("SELECT [number] FROM (VALUES (", "), (", ")) AS [numbers] ([number])");
+
+    /// <summary>
+    /// Gets the oldest version the SQL has to work with, SQL Server 2012 by default. A later one means: the server and the compatibility level of
+    /// the database are at least this. A database keeps its old level when the server is upgraded. The library does not check it.
+    /// </summary>
+    /// <remarks>
+    /// Since 2016 a long list of integers is one parameter, since 2017 there is Sql.Join.
+    /// </remarks>
+    public SqlServerVersion Version { get; init; } = SqlServerVersion.Sql2012;
 
     /// <inheritdoc />
     public override DatabaseKind Kind => DatabaseKind.SqlServer;
@@ -115,6 +125,48 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
         return count <= 1000 ? base.GetNumberList(count) : ManyNumbers;
     }
 
+    /// <summary>
+    /// Gets the number of integers from which on a list is a query. With fewer the server is not faster, and with parameters it knows the length
+    /// of the list for the plan.
+    /// </summary>
+    protected override int MinNumberQueryLength => this.Version >= SqlServerVersion.Sql2016 ? 100 : base.MinNumberQueryLength;
+
+    /// <summary>
+    /// Gets the query with OPENJSON, all lists have the same text. The numbers are INT if possible: an index of an INT column might not be used
+    /// for BIGINT. Without the condition the server expects a NULL in the list, and a NOT IN needs seconds.
+    /// </summary>
+    /// <param name="numbers">The integers.</param>
+    /// <returns>The SQL.</returns>
+    protected override SqlFragment GetNumberQuery(IReadOnlyList<long> numbers)
+    {
+        var type = numbers.All(number => number is >= int.MinValue and <= int.MaxValue) ? "INT" : "BIGINT";
+        var json = "[" + string.Join(",", numbers.Select(number => number.ToString(CultureInfo.InvariantCulture))) + "]";
+
+        return SqlFragment.Of(
+            "SELECT [value] FROM OPENJSON(",
+            SqlFragment.Parameter(json),
+            $") WITH ([value] {type} '$') WHERE [value] IS NOT NULL");
+    }
+
+    /// <inheritdoc />
+    protected override string GetBulkCopyText(BulkCopyRows rows)
+    {
+        return $"INSERT BULK {rows.TableName} ({rows.ColumnList})";
+    }
+
+    /// <inheritdoc />
+    protected override async ValueTask BulkCopyAsync(DbCommand command, BulkCopyRows rows, bool isAsync, CancellationToken token)
+    {
+        try
+        {
+            await SqlServerBulkCopy.RunAsync(command, rows, isAsync, token).ConfigureAwait(false);
+        }
+        catch (DriverException exception) when (IsCancellation(exception, token))
+        {
+            throw new OperationCanceledException("The bulk copy was cancelled.", exception, token);
+        }
+    }
+
     /// <inheritdoc />
     protected override SchemaDialect CreateSchemaDialect()
     {
@@ -147,7 +199,7 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
         {
             return await base.RunAsync(command, run, token).ConfigureAwait(false);
         }
-        catch (DriverException exception) when (token.IsCancellationRequested && exception.Errors.Cast<DriverError>().Any(error => error.Number == 0))
+        catch (DriverException exception) when (IsCancellation(exception, token))
         {
             throw new OperationCanceledException("The command was cancelled.", exception, token);
         }
@@ -200,13 +252,28 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
     }
 
     /// <summary>
+    /// Gets the SQL with STRING_AGG. Its result has at most 8000 bytes if the text has a limit, so it gets one without.
+    /// </summary>
+    /// <param name="text">The text of a row.</param>
+    /// <param name="separator">The text between two of them.</param>
+    /// <returns>The SQL.</returns>
+    /// <exception cref="NotSupportedException">The version is older than 2017.</exception>
+    protected override SqlFragment JoinTexts(SqlFragment text, string separator)
+    {
+        return this.Version >= SqlServerVersion.Sql2017
+            ? base.JoinTexts(SqlFragment.Of("CAST(", text, " AS NVARCHAR(MAX))"), separator)
+            : throw new NotSupportedException(
+                $"{this.ServerName} has Sql.Join (STRING_AGG) since version 2017. Set the property Version of the SqlServerDialect if the server is new enough.");
+    }
+
+    /// <summary>
     /// Gets the SQL for TRIM, which exists since SQL Server 2017 only.
     /// </summary>
     /// <param name="text">The text.</param>
     /// <returns>The SQL.</returns>
     protected override SqlFragment Trim(SqlFragment text)
     {
-        return SqlFragment.Of("LTRIM(RTRIM(", text, "))");
+        return this.Version >= SqlServerVersion.Sql2017 ? base.Trim(text) : SqlFragment.Of("LTRIM(RTRIM(", text, "))");
     }
 
     /// <summary>
@@ -298,5 +365,13 @@ public sealed class SqlServerDialect(DialectOptions? options = null) : Dialect(o
     protected override string FormatBytes(byte[] value)
     {
         return "0x" + ToHex(value);
+    }
+
+    /// <summary>
+    /// The driver reports a cancelled command as an error of the server with the number 0.
+    /// </summary>
+    private static bool IsCancellation(DriverException exception, CancellationToken token)
+    {
+        return token.IsCancellationRequested && exception.Errors.Cast<DriverError>().Any(error => error.Number == 0);
     }
 }

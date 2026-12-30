@@ -16,6 +16,11 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
 
+  <!-- the property Version of the dialect is init -->
+  <ItemGroup>
+    <Compile Include="../YAFNET.Orm/Polyfills/IsExternalInit.cs" Link="Polyfills/IsExternalInit.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../YAFNET.Orm/YAFNET.Orm.csproj" />
   </ItemGroup>

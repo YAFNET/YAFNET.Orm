@@ -6,6 +6,8 @@ using System.Collections.Generic;
 
 using NUnit.Framework;
 
+using YAF.Orm.SqlServer;
+
 namespace YAF.Orm.Tests;
 
 /// <summary>
@@ -15,9 +17,14 @@ public static class Drivers
 {
     public static SqlServerDriver SqlServer { get; } = new();
 
+    /// <summary>
+    /// Gets the same server with the SQL of the newest version.
+    /// </summary>
+    public static SqlServerDriver NewSqlServer { get; } = new(SqlServerVersion.Sql2025, SqlServer);
+
     public static PostgreSqlDriver PostgreSql { get; } = new();
 
-    public static IReadOnlyList<ServerDriver> All { get; } = [SqlServer, MySqlDriver.MySql, MySqlDriver.MariaDb, PostgreSql];
+    public static IReadOnlyList<ServerDriver> All { get; } = [SqlServer, NewSqlServer, MySqlDriver.MySql, MySqlDriver.MariaDb, PostgreSql];
 
     public static IEnumerable<TestFixtureData> Fixtures()
     {
@@ -30,6 +37,7 @@ public static class Drivers
     public static IEnumerable<TestFixtureData> SqlServerFixtures()
     {
         yield return new TestFixtureData(SqlServer).SetArgDisplayNames(SqlServer.Name);
+        yield return new TestFixtureData(NewSqlServer).SetArgDisplayNames(NewSqlServer.Name);
     }
 
     public static IEnumerable<TestFixtureData> PostgreSqlFixtures()
