@@ -266,8 +266,10 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
     [Test]
     public void References_Are_Found_Like_The_Database_Compares()
     {
-        this.Db.CreateTable<Country>();
-        this.Db.CreateTable<City>();
+        // the foreign key: a country can not be dropped before its cities
+        this.Db.DropTable<City>();
+        this.CreateTable<Country>();
+        this.CreateTable<City>();
         this.Db.InsertAll([new Country { Code = "de", Name = "Germany" }, new Country { Code = "fr", Name = "France" }]);
         var ignoresCase = this.Db.Count<Country>(x => x.Code == "DE") == 1;
 
@@ -295,8 +297,10 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
     [Test]
     public void References_With_Many_Keys()
     {
-        this.Db.CreateTable<Owner>();
-        this.Db.CreateTable<Item>();
+        // the foreign key: an owner can not be dropped before its items
+        this.Db.DropTable<Item>();
+        this.CreateTable<Owner>();
+        this.CreateTable<Item>();
         var owners = Enumerable.Range(0, 2500).Select(_ => new Owner { ID = Guid.NewGuid() }).ToList();
         this.Db.BulkInsert(owners);
         this.Db.BulkInsert(owners.Select((owner, i) => new Item { ID = i, OwnerID = owner.ID }));
@@ -535,15 +539,6 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         {
             return this.Db.From<Topic>().Join<User>((t, u) => t.UserID == u.ID).Where<Topic, User>((t, u) => t.ID == i && u.Name.Contains(i.ToString())).ToSql();
         }
-    }
-
-    /// <summary>
-    /// The servers keep a table that is not in the schema of the tests.
-    /// </summary>
-    private void CreateTable<T>()
-    {
-        this.Db.DropTable<T>();
-        this.Db.CreateTable<T>();
     }
 
     private int[] FindUsers(Expression<Func<User, bool>> condition)

@@ -25,7 +25,7 @@ public class WritingTests(TestDriver driver) : DatabaseTest(driver)
     [Test]
     public async Task DeleteById_With_An_Enum_As_Text()
     {
-        this.Db.CreateTable<LevelText>();
+        this.CreateTable<LevelText>();
         this.Db.InsertAll([new LevelText { Level = Level.New }, new LevelText { Level = Level.Member }, new LevelText { Level = Level.Moderator }]);
 
         Assert.That(this.Db.DeleteById<LevelText>(Level.New), Is.EqualTo(1));

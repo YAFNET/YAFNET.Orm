@@ -88,6 +88,16 @@ public abstract class DatabaseTest(TestDriver driver)
     }
 
     /// <summary>
+    /// Creates a table that is not in the schema of the tests. The servers keep it after the test, and two drivers can have the same server,
+    /// so it is dropped before.
+    /// </summary>
+    protected void CreateTable<T>()
+    {
+        this.Db.DropTable<T>();
+        this.Db.CreateTable<T>();
+    }
+
+    /// <summary>
     /// Adds the 40 users of the sample data.
     /// </summary>
     protected List<User> AddUsers()
