@@ -43,9 +43,9 @@ internal sealed class QueryState(TableSource main)
     public List<string> Tags { get; private set; } = [];
 
     /// <summary>
-    /// Gets the queries that are added with UNION ALL.
+    /// Gets the queries that are added with UNION or UNION ALL, from left to right.
     /// </summary>
-    public List<QueryState> Unions { get; private set; } = [];
+    public List<UnionClause> Unions { get; private set; } = [];
 
     public bool HasPaging => this.Skip > 0 || this.Take != null;
 

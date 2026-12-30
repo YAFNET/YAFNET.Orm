@@ -103,6 +103,82 @@ public sealed partial class Query<T> : Query
     }
 
     /// <summary>
+    /// Joins a table and keeps all its rows. Those without a match have NULL in the columns of the tables before.
+    /// </summary>
+    /// <typeparam name="TJoin">The class of the joined table.</typeparam>
+    /// <param name="condition">The condition with the main table and the joined table.</param>
+    /// <param name="alias">The alias of the joined table, or null. It is needed for a table that is in the query twice.</param>
+    /// <returns>This query.</returns>
+    public Query<T> RightJoin<TJoin>(Expression<Func<T, TJoin, bool>> condition, string? alias = null)
+    {
+        return this.AddJoin<TJoin>("RIGHT JOIN", condition, this.State.Main, alias);
+    }
+
+    /// <summary>
+    /// Joins a table and keeps all its rows. Those without a match have NULL in the columns of the tables before.
+    /// </summary>
+    /// <typeparam name="TLeft">The class of a table that is in the query already.</typeparam>
+    /// <typeparam name="TJoin">The class of the joined table.</typeparam>
+    /// <param name="condition">The condition with both tables.</param>
+    /// <param name="alias">The alias of the joined table, or null. It is needed for a table that is in the query twice.</param>
+    /// <returns>This query.</returns>
+    public Query<T> RightJoin<TLeft, TJoin>(Expression<Func<TLeft, TJoin, bool>> condition, string? alias = null)
+    {
+        return this.AddJoin<TJoin>("RIGHT JOIN", condition, null, alias);
+    }
+
+    /// <summary>
+    /// Joins a table and keeps all rows of both sides. Those without a match have NULL in the columns of the other side.
+    /// </summary>
+    /// <remarks>
+    /// MySQL and MariaDB have no FULL JOIN. PostgreSQL needs a condition that compares both tables with ==.
+    /// </remarks>
+    /// <typeparam name="TJoin">The class of the joined table.</typeparam>
+    /// <param name="condition">The condition with the main table and the joined table.</param>
+    /// <param name="alias">The alias of the joined table, or null. It is needed for a table that is in the query twice.</param>
+    /// <returns>This query.</returns>
+    /// <exception cref="NotSupportedException">The database has no FULL JOIN.</exception>
+    public Query<T> FullJoin<TJoin>(Expression<Func<T, TJoin, bool>> condition, string? alias = null)
+    {
+        this.EnsureFullJoin();
+
+        return this.AddJoin<TJoin>("FULL JOIN", condition, this.State.Main, alias);
+    }
+
+    /// <summary>
+    /// Joins a table and keeps all rows of both sides. Those without a match have NULL in the columns of the other side.
+    /// </summary>
+    /// <remarks>
+    /// MySQL and MariaDB have no FULL JOIN. PostgreSQL needs a condition that compares both tables with ==.
+    /// </remarks>
+    /// <typeparam name="TLeft">The class of a table that is in the query already.</typeparam>
+    /// <typeparam name="TJoin">The class of the joined table.</typeparam>
+    /// <param name="condition">The condition with both tables.</param>
+    /// <param name="alias">The alias of the joined table, or null. It is needed for a table that is in the query twice.</param>
+    /// <returns>This query.</returns>
+    /// <exception cref="NotSupportedException">The database has no FULL JOIN.</exception>
+    public Query<T> FullJoin<TLeft, TJoin>(Expression<Func<TLeft, TJoin, bool>> condition, string? alias = null)
+    {
+        this.EnsureFullJoin();
+
+        return this.AddJoin<TJoin>("FULL JOIN", condition, null, alias);
+    }
+
+    /// <summary>
+    /// Joins each row of a table with each row of the query.
+    /// </summary>
+    /// <typeparam name="TJoin">The class of the joined table.</typeparam>
+    /// <param name="alias">The alias of the joined table, or null. It is needed for a table that is in the query twice.</param>
+    /// <returns>This query.</returns>
+    public Query<T> CrossJoin<TJoin>(string? alias = null)
+    {
+        this.EnsureNoUnion();
+        this.State.Joins.Add(new JoinClause("CROSS JOIN", new TableSource(EntityModel.For<TJoin>(), alias), null));
+
+        return this;
+    }
+
+    /// <summary>
     /// Adds a join as text. Its columns can be used with Sql.Alias.
     /// </summary>
     /// <param name="sql">The whole join, for example INNER JOIN x ON y. A value is written as @name.</param>
@@ -124,16 +200,19 @@ public sealed partial class Query<T> : Query
     /// <returns>This query.</returns>
     public Query<T> UnionAll(Query other)
     {
-        Guard.NotNull(other, nameof(other));
+        return this.AddUnion(other, false);
+    }
 
-        if (other.Dialect.Kind != this.Dialect.Kind)
-        {
-            throw new ArgumentException($"A query for {other.Dialect.ServerName} can't be used in one for {this.Dialect.ServerName}.", nameof(other));
-        }
-
-        this.State.Unions.Add(other.State.Clone());
-
-        return this;
+    /// <summary>
+    /// Adds the rows of another query and leaves out all rows that are the same, also those of the queries before. With several unions the
+    /// order of the calls counts: a UnionAll after a Union adds its rows as they are. The order and the paging of this query are used for the
+    /// whole result, those of the other query only for its own rows. The other query is copied.
+    /// </summary>
+    /// <param name="other">The other query, it has to select the same columns.</param>
+    /// <returns>This query.</returns>
+    public Query<T> Union(Query other)
+    {
+        return this.AddUnion(other, true);
     }
 
     /// <summary>
@@ -145,6 +224,20 @@ public sealed partial class Query<T> : Query
     {
         // each character that ends a line would end the comment
         this.State.Tags.AddRange(Guard.NotNull(text, nameof(text)).Split('\r', '\n', (char)0x85, (char)0x2028, (char)0x2029));
+
+        return this;
+    }
+
+    private Query<T> AddUnion(Query other, bool isDistinct)
+    {
+        Guard.NotNull(other, nameof(other));
+
+        if (other.Dialect.Kind != this.Dialect.Kind)
+        {
+            throw new ArgumentException($"A query for {other.Dialect.ServerName} can't be used in one for {this.Dialect.ServerName}.", nameof(other));
+        }
+
+        this.State.Unions.Add(new UnionClause(other.State.Clone(), isDistinct));
 
         return this;
     }
@@ -165,14 +258,22 @@ public sealed partial class Query<T> : Query
         return new ExpressionTranslator(this.Dialect, Guard.NotNull(lambda, nameof(lambda)));
     }
 
+    private void EnsureFullJoin()
+    {
+        if (!this.Dialect.HasFullJoin)
+        {
+            throw new NotSupportedException($"{this.Dialect.ServerName} has no FULL JOIN.");
+        }
+    }
+
     /// <summary>
-    /// After UNION ALL it would not be clear which part is meant.
+    /// After a union it would not be clear which part is meant.
     /// </summary>
     private void EnsureNoUnion()
     {
         if (this.State.Unions.Count > 0)
         {
-            throw new InvalidOperationException("Only the order, the paging and further queries can be added after UnionAll.");
+            throw new InvalidOperationException("Only the order, the paging and further queries can be added after Union or UnionAll.");
         }
     }
 }

@@ -58,6 +58,7 @@ internal static class EntityModelBuilder
             columns,
             [.. key.Select(property => columns.Single(column => column.Property == property))],
             [.. FindUniqueConstraints(type, columns)],
+            [.. FindCompositeIndexes(type, columns)],
             references);
     }
 
@@ -157,17 +158,33 @@ internal static class EntityModelBuilder
 
     private static IEnumerable<IReadOnlyList<ColumnModel>> FindUniqueConstraints(Type type, List<ColumnModel> columns)
     {
+        return type.GetCustomAttributes<UniqueConstraintAttribute>(true)
+            .Select(constraint => FindColumns(type, columns, constraint.PropertyNames, nameof(UniqueConstraintAttribute)));
+    }
+
+    private static IEnumerable<CompositeIndexModel> FindCompositeIndexes(Type type, List<ColumnModel> columns)
+    {
+        foreach (var index in type.GetCustomAttributes<CompositeIndexAttribute>(true))
+        {
+            var found = FindColumns(type, columns, index.PropertyNames, nameof(CompositeIndexAttribute));
+
+            yield return found.Count > 1 && found.Distinct().Count() == found.Count
+                ? new CompositeIndexModel(found, index.Unique)
+                : throw new InvalidOperationException(
+                    $"{nameof(CompositeIndexAttribute)} of {type} needs at least two different properties. For one property use the attribute Index.");
+        }
+    }
+
+    private static IReadOnlyList<ColumnModel> FindColumns(Type type, List<ColumnModel> columns, IReadOnlyList<string> names, string attribute)
+    {
         var properties = columns.ConvertAll(column => column.Property);
 
-        foreach (var constraint in type.GetCustomAttributes<UniqueConstraintAttribute>(true))
-        {
-            yield return
-            [
-                .. constraint.PropertyNames
-                    .Select(name => FindProperty(type, properties, name, nameof(UniqueConstraintAttribute)))
-                    .Select(property => columns.Single(column => column.Property == property))
-            ];
-        }
+        return
+        [
+            .. names
+                .Select(name => FindProperty(type, properties, name, attribute))
+                .Select(property => columns.Single(column => column.Property == property))
+        ];
     }
 
     private static PropertyInfo FindProperty(Type type, List<PropertyInfo> properties, string name, string attribute)

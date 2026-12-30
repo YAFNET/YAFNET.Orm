@@ -60,6 +60,34 @@ public static class Sql
     public static T Sum<T>(T value) => throw NotTranslated();
 
     /// <summary>
+    /// Gets the average of the values that are not NULL. It has a fraction, also for integers.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The average, or null if there is no value.</returns>
+    public static double? Avg(int? value) => throw NotTranslated();
+
+    /// <summary>
+    /// Gets the average of the values that are not NULL. It has a fraction, also for integers.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The average, or null if there is no value.</returns>
+    public static double? Avg(long? value) => throw NotTranslated();
+
+    /// <summary>
+    /// Gets the average of the values that are not NULL.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The average, or null if there is no value.</returns>
+    public static double? Avg(double? value) => throw NotTranslated();
+
+    /// <summary>
+    /// Gets the average of the values that are not NULL. The number of decimal places depends on the database.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The average, or null if there is no value.</returns>
+    public static decimal? Avg(decimal? value) => throw NotTranslated();
+
+    /// <summary>
     /// Checks if a value is in a list. An empty list contains nothing.
     /// </summary>
     /// <typeparam name="T">The type of the value.</typeparam>

@@ -75,6 +75,61 @@ public class QueryTests
     }
 
     [Test]
+    public void Right_And_Cross_Join()
+    {
+        Check.Sql(
+            d => d.From<Topic>()
+                .RightJoin<Forum>((t, f) => f.ID == t.ForumID)
+                .RightJoin<Forum, Forum>((f, p) => p.ID == f.ParentID, "parent")
+                .CrossJoin<User>()
+                .CrossJoin<User>("other")
+                .Select("1").ToSql().Text,
+            "SELECT 1 FROM [dbo].[yaf_Topic] RIGHT JOIN [dbo].[yaf_Forum] ON [yaf_Forum].[ForumID] = [yaf_Topic].[ForumID]"
+            + " RIGHT JOIN [dbo].[yaf_Forum] AS [parent] ON [parent].[ForumID] = [yaf_Forum].[ParentID]"
+            + " CROSS JOIN [dbo].[yaf_User] CROSS JOIN [dbo].[yaf_User] AS [other]");
+        Assert.That(
+            () => Check.Sqlite.From<User>().CrossJoin<User>().ToSql(),
+            Throws.InvalidOperationException.With.Message.Contains("alias"));
+    }
+
+    [Test]
+    public void Full_Join()
+    {
+        foreach (var dialect in Check.All.Where(dialect => dialect.Kind != DatabaseKind.MySql))
+        {
+            Assert.That(
+                dialect.From<Topic>()
+                    .FullJoin<Forum>((t, f) => f.ID == t.ForumID)
+                    .FullJoin<Forum, Forum>((f, p) => p.ID == f.ParentID, "parent")
+                    .Select("1").ToSql().Text.Replace('[', '"').Replace(']', '"').Replace("\"dbo\".", string.Empty),
+                Is.EqualTo("SELECT 1 FROM \"yaf_Topic\" FULL JOIN \"yaf_Forum\" ON \"yaf_Forum\".\"ForumID\" = \"yaf_Topic\".\"ForumID\""
+                           + " FULL JOIN \"yaf_Forum\" AS \"parent\" ON \"parent\".\"ForumID\" = \"yaf_Forum\".\"ParentID\""));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                () => Check.MySql.From<Topic>().FullJoin<Forum>((t, f) => f.ID == t.ForumID),
+                Throws.TypeOf<NotSupportedException>().With.Message.EqualTo("MySQL has no FULL JOIN."));
+            Assert.That(() => Check.MySql.From<Topic>().FullJoin<Topic, Forum>((t, f) => f.ID == t.ForumID), Throws.TypeOf<NotSupportedException>());
+        });
+    }
+
+    [Test]
+    public void The_Average_Of_Integers_Has_A_Fraction()
+    {
+        const string Decimals = "AVG([yaf_User].[Points]) AS [Points]" + Users;
+
+        Check.Sql(
+            d => d.From<User>().Select(x => new { ID = Sql.Avg(x.ID), Points = Sql.Avg(x.Points) }).ToSql().Text,
+            string.Empty,
+            sqlServer: "SELECT AVG(CAST([yaf_User].[UserID] AS FLOAT)) AS [ID], " + Decimals,
+            mySql: "SELECT AVG(([yaf_User].[UserID] + 0E0)) AS [ID], " + Decimals,
+            postgreSql: "SELECT AVG(CAST([yaf_User].[UserID] AS DOUBLE PRECISION)) AS [ID], " + Decimals,
+            sqlite: "SELECT AVG(CAST([yaf_User].[UserID] AS REAL)) AS [ID], " + Decimals);
+    }
+
+    [Test]
     public void Self_Join_By_Position_And_By_Alias()
     {
         const string Expected = "SELECT [yaf_Forum].[Name], [parent].[Name] AS [Parent] FROM [dbo].[yaf_Forum]"

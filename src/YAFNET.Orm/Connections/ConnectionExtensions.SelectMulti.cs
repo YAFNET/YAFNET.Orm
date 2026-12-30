@@ -26,7 +26,7 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static List<(T1, T2)> SelectMulti<T1, T2>(this IDbConnection db, Query query)
     {
         var executor = CommandExecutor.Sync(db);
@@ -46,7 +46,7 @@ public static partial class ConnectionExtensions
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
     /// <param name="token">The token that cancels the operation.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static async Task<List<(T1, T2)>> SelectMultiAsync<T1, T2>(this IDbConnection db, Query query, CancellationToken token = default)
     {
         var executor = CommandExecutor.Async(db, token);
@@ -66,7 +66,7 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static List<(T1, T2, T3)> SelectMulti<T1, T2, T3>(this IDbConnection db, Query query)
     {
         var executor = CommandExecutor.Sync(db);
@@ -87,7 +87,7 @@ public static partial class ConnectionExtensions
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
     /// <param name="token">The token that cancels the operation.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static async Task<List<(T1, T2, T3)>> SelectMultiAsync<T1, T2, T3>(
         this IDbConnection db,
         Query query,
@@ -111,7 +111,7 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static List<(T1, T2, T3, T4)> SelectMulti<T1, T2, T3, T4>(this IDbConnection db, Query query)
     {
         var executor = CommandExecutor.Sync(db);
@@ -133,7 +133,7 @@ public static partial class ConnectionExtensions
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
     /// <param name="token">The token that cancels the operation.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static async Task<List<(T1, T2, T3, T4)>> SelectMultiAsync<T1, T2, T3, T4>(
         this IDbConnection db,
         Query query,
@@ -158,7 +158,7 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static List<(T1, T2, T3, T4, T5)> SelectMulti<T1, T2, T3, T4, T5>(this IDbConnection db, Query query)
     {
         var executor = CommandExecutor.Sync(db);
@@ -181,7 +181,7 @@ public static partial class ConnectionExtensions
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
     /// <param name="token">The token that cancels the operation.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static async Task<List<(T1, T2, T3, T4, T5)>> SelectMultiAsync<T1, T2, T3, T4, T5>(
         this IDbConnection db,
         Query query,
@@ -207,7 +207,7 @@ public static partial class ConnectionExtensions
     /// <param name="db">The connection.</param>
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static List<(T1, T2, T3, T4, T5, T6)> SelectMulti<T1, T2, T3, T4, T5, T6>(this IDbConnection db, Query query)
     {
         var executor = CommandExecutor.Sync(db);
@@ -231,7 +231,7 @@ public static partial class ConnectionExtensions
     /// <param name="query">The query. If it selects nothing, all columns of the entities are selected; otherwise it has to select the
     /// whole entities in the same order. It is not changed.</param>
     /// <param name="token">The token that cancels the operation.</param>
-    /// <returns>The rows. An entity of a LEFT JOIN without a match has only default values, it is not null.</returns>
+    /// <returns>The rows. An entity without a match in an outer join has only default values, it is not null.</returns>
     public static async Task<List<(T1, T2, T3, T4, T5, T6)>> SelectMultiAsync<T1, T2, T3, T4, T5, T6>(
         this IDbConnection db,
         Query query,

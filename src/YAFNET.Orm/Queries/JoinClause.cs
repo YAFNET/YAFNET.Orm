@@ -11,5 +11,5 @@ namespace YAF.Orm.Queries;
 /// </summary>
 /// <param name="Keyword">The kind of the join, empty for a text.</param>
 /// <param name="Source">The joined table, or null for a text.</param>
-/// <param name="Sql">The condition, or the whole join if it is a text.</param>
-internal sealed record JoinClause(string Keyword, TableSource? Source, SqlFragment Sql);
+/// <param name="Sql">The condition, or the whole join if it is a text. A CROSS JOIN has none.</param>
+internal sealed record JoinClause(string Keyword, TableSource? Source, SqlFragment? Sql);

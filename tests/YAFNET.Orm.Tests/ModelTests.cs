@@ -121,6 +121,23 @@ public class ModelTests
     }
 
     [Test]
+    public void Indexes_On_Several_Columns()
+    {
+        var indexes = EntityModel.For<WithCompositeIndexes>().CompositeIndexes;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                indexes.Select(index => (string.Join(",", index.Columns.Select(column => column.Name)), index.IsUnique)),
+                Is.EquivalentTo(new[] { ("Second,First", false), ("First,Third", true) }));
+            Assert.That(EntityModel.For<WithIndexes>().CompositeIndexes, Is.Empty);
+            Assert.That(() => EntityModel.For<IndexOnMissing>(), Throws.InvalidOperationException.With.Message.Contains("CompositeIndexAttribute").And.Message.Contains("Missing"));
+            Assert.That(() => EntityModel.For<IndexOnOne>(), Throws.InvalidOperationException.With.Message.Contains("two different properties"));
+            Assert.That(() => EntityModel.For<IndexOnTheSame>(), Throws.InvalidOperationException.With.Message.Contains("two different properties"));
+        });
+    }
+
+    [Test]
     public void Defaults_Have_The_Type_Of_The_Column()
     {
         var model = EntityModel.For<Defaults>();
@@ -302,5 +319,34 @@ public class ModelTests
         {
             return name + this.Suffix;
         }
+    }
+
+    [CompositeIndex(nameof(Second), nameof(First))]
+    [CompositeIndex(nameof(First), nameof(Third), Unique = true)]
+    private class WithCompositeIndexes
+    {
+        public int First { get; set; }
+
+        public int Second { get; set; }
+
+        public int Third { get; set; }
+    }
+
+    [CompositeIndex(nameof(ID), "Missing")]
+    private class IndexOnMissing
+    {
+        public int ID { get; set; }
+    }
+
+    [CompositeIndex(nameof(ID))]
+    private class IndexOnOne
+    {
+        public int ID { get; set; }
+    }
+
+    [CompositeIndex(nameof(ID), nameof(ID))]
+    private class IndexOnTheSame
+    {
+        public int ID { get; set; }
     }
 }

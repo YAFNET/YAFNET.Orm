@@ -121,6 +121,55 @@ public class RowTests(TestDriver driver) : DatabaseTest(driver)
         });
     }
 
+    /// <summary>
+    /// SQL Server cuts off the average of integers. A NULL is no value, it does not count.
+    /// </summary>
+    [Test]
+    public async Task Averages()
+    {
+        this.Db.Insert(NewUser("null"));
+        this.Db.InsertAll([
+            new Attachment { Bytes = 5000000000, Size = 0.5, Small = -1, Tiny = 1 },
+            new Attachment { Bytes = 5000000001, Size = 1, Small = -2, Tiny = 2 },
+            new Attachment { Bytes = 5000000001, Small = -2 }]);
+
+        Assert.That(await Same(this.Db.Scalar<User, double?>(x => Sql.Avg(x.ID), x => x.ID <= 40), this.Db.ScalarAsync<User, double?>(x => Sql.Avg(x.ID), x => x.ID <= 40)), Is.EqualTo(20.5));
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Scalar<User, double?>(x => Sql.Avg(x.RankID)), Is.EqualTo(1.5));
+            Assert.That(this.Db.Scalar<User, decimal?>(x => Sql.Avg(x.Points), x => x.ID <= 40), Is.EqualTo(5.125m));
+            Assert.That(this.Db.Scalar<User, double?>(x => Sql.Avg(x.ID * 3 - x.ID), x => x.ID <= 2), Is.EqualTo(3));
+            Assert.That(this.Db.Scalar<User, double?>(x => Sql.Avg(x.IsActive ? 1 : 0), x => x.ID <= 40), Is.EqualTo(0.5));
+            Assert.That(this.Db.Scalar<User, double?>(x => Sql.Avg(x.ID) / 2, x => x.ID <= 2), Is.EqualTo(0.75));
+            Assert.That(this.Db.Scalar<Attachment, double?>(x => Sql.Avg(x.Bytes)), Is.EqualTo(5000000000.6666667).Within(0.001));
+            Assert.That(this.Db.Scalar<Attachment, double?>(x => Sql.Avg(x.Size)), Is.EqualTo(0.75));
+            Assert.That(this.Db.Scalar<Attachment, double?>(x => Sql.Avg(x.Small)), Is.EqualTo(-1.6666667).Within(0.0001));
+            Assert.That(this.Db.Scalar<Attachment, double?>(x => Sql.Avg(x.Tiny)), Is.EqualTo(1.5));
+
+            // without a value
+            Assert.That(this.Db.Scalar<User, double?>(x => Sql.Avg(x.ID), x => x.ID > 99), Is.Null);
+            Assert.That(this.Db.Scalar<User, decimal?>(x => Sql.Avg(x.Points), x => x.ID > 99), Is.Null);
+            Assert.That(this.Db.Scalar<User, double?>(x => Sql.Avg(x.RankID), x => x.Name == "null"), Is.Null);
+        });
+
+        var query = this.Db.From<User>()
+            .Where(x => x.ID <= 40)
+            .GroupBy(x => x.BoardID)
+            .Having(x => Sql.Avg(x.ID) > 20 && Sql.Avg(x.Points) < 100.5m)
+            .OrderByDescending(x => Sql.Avg(x.ID))
+            .Select(x => new { x.BoardID, Average = Sql.Avg(x.ID) });
+        var expected = this.users
+            .GroupBy(x => x.BoardID)
+            .Select(x => (x.Key, Average: x.Average(user => user.ID)))
+            .Where(x => x.Average > 20)
+            .OrderByDescending(x => x.Average)
+            .ToList();
+
+        Assert.That(expected, Is.Not.Empty);
+        Assert.That(this.Db.Select<(int, double)>(query), Is.EqualTo(expected));
+        Assert.That(this.Db.Select<(int, double)>(query.ToInlineSql()), Is.EqualTo(expected));
+    }
+
     [Test]
     public void The_Remainder_Of_A_Fraction()
     {

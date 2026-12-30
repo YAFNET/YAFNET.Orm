@@ -188,9 +188,9 @@ internal static class ReadStatements
 
         for (var i = 0; i < state.Unions.Count; i++)
         {
-            var union = state.Unions[i].Clone();
+            var union = state.Unions[i].Query.Clone();
             SelectEntities(union, models);
-            state.Unions[i] = union;
+            state.Unions[i] = state.Unions[i] with { Query = union };
         }
     }
 

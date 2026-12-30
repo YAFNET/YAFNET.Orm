@@ -66,6 +66,16 @@ public class Topic
 
 `[Required]` can also be the attribute of `System.ComponentModel.DataAnnotations`, then ASP.NET validates the input with it as well.
 
+An index on several columns is an attribute of the class. The order of the properties is the order in the index, and a class can have more than one:
+
+```csharp
+[CompositeIndex(nameof(ForumID), nameof(Posted))]
+[CompositeIndex(nameof(ForumID), nameof(Title), Unique = true)]
+public class Topic
+```
+
+It gets the same name as one that a migration creates with `CreateIndex`, so an existing index is found again.
+
 ## Connections
 
 A `Database` has the dialect and the connection string. Create it once and keep it.
@@ -146,6 +156,27 @@ public class ForumLine
     public int Topics { get; set; }
 }
 ```
+
+The functions for groups are `Sql.Count`, `Sql.CountDistinct`, `Sql.Sum`, `Sql.Avg`, `Sql.Min` and `Sql.Max`. The average of integers has a fraction in every database, and it is null without a value:
+
+```csharp
+var averages = db.Select<(int ForumID, double? Views)>(
+    db.From<Topic>().GroupBy(x => x.ForumID).Select(x => new { x.ForumID, Views = Sql.Avg(x.Views) }));
+```
+
+Besides `Join` and `LeftJoin` there are `RightJoin`, `FullJoin` and `CrossJoin`. If an entity has no row, `SelectMulti` gives an object with default values and not null, also for the main table. MySQL and MariaDB have no FULL JOIN, there `FullJoin` throws a `NotSupportedException`. SQLite has RIGHT and FULL JOIN since version 3.39, the drivers of both packages bring a newer one.
+
+`Union` adds the rows of another query and leaves out equal rows, `UnionAll` keeps them. After them only the order, the paging and more unions can follow:
+
+```csharp
+var ids = db.Column<int>(
+    db.From<Topic>().Where(x => x.Views > 100).Select(x => x.ID)
+        .Union(db.From<Topic>().Where(x => x.Title.StartsWith("N")).Select(x => x.ID))
+        .OrderBy(x => x.ID)
+        .Take(10));
+```
+
+Several unions are done from left to right. A query that has unions itself is added as a whole, as if it had parentheses.
 
 SQL as a text works too, the values are always parameters:
 

@@ -27,6 +27,7 @@ public sealed class EntityModel
         IReadOnlyList<ColumnModel> columns,
         IReadOnlyList<ColumnModel> primaryKey,
         IReadOnlyList<IReadOnlyList<ColumnModel>> uniqueConstraints,
+        IReadOnlyList<CompositeIndexModel> compositeIndexes,
         IReadOnlyList<PropertyInfo> references)
     {
         this.Type = type;
@@ -35,6 +36,7 @@ public sealed class EntityModel
         this.Columns = columns;
         this.PrimaryKey = primaryKey;
         this.UniqueConstraints = uniqueConstraints;
+        this.CompositeIndexes = compositeIndexes;
         this.References = references;
         this.AutoIncrement = columns.FirstOrDefault(column => column.IsAutoIncrement);
         this.InsertColumns = [.. columns.Where(column => !column.IsAutoIncrement && !column.IsComputed)];
@@ -76,6 +78,11 @@ public sealed class EntityModel
     /// Gets the columns of the unique constraints.
     /// </summary>
     public IReadOnlyList<IReadOnlyList<ColumnModel>> UniqueConstraints { get; }
+
+    /// <summary>
+    /// Gets the indexes on several columns. An index on one column belongs to its column.
+    /// </summary>
+    public IReadOnlyList<CompositeIndexModel> CompositeIndexes { get; }
 
     /// <summary>
     /// Gets the navigation properties.

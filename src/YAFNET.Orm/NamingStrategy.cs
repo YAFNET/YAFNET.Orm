@@ -43,10 +43,10 @@ public class NamingStrategy
     }
 
     /// <summary>
-    /// Gets the name of an index on one column.
+    /// Gets the name of an index.
     /// </summary>
     /// <param name="modelName">The name of the class.</param>
-    /// <param name="columnName">The name of the column.</param>
+    /// <param name="columnName">The name of the column. For several columns it is their names with _ between them.</param>
     /// <param name="isUnique">True for a unique index.</param>
     /// <returns>The name, by default idx_{model}_{column} or uidx_{model}_{column} in lower case.</returns>
     public virtual string GetIndexName(string modelName, string columnName, bool isUnique)

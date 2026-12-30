@@ -45,6 +45,9 @@ public sealed class MySqlDialect(DialectOptions? options = null) : Dialect(optio
     protected override bool AllowsLimitInList => false;
 
     /// <inheritdoc />
+    protected override bool HasFullJoin => false;
+
+    /// <inheritdoc />
     protected override bool DeletesByAlias => true;
 
     /// <inheritdoc />

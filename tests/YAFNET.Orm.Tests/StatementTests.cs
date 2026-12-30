@@ -248,6 +248,7 @@ public class StatementTests
                 Rejects(query => query.Join<User>((t, u) => u.ID == t.UserID), "a join");
                 Rejects(query => query.RawJoin("INNER JOIN x ON 1 = 1"), "a join");
                 Rejects(query => query.UnionAll(dialect.From<Topic>()), "a UNION ALL");
+                Rejects(query => query.Union(dialect.From<Topic>()), "has a UNION.");
                 Rejects(query => query.GroupBy(x => x.UserID), "a GROUP BY");
                 Rejects(query => query.Having(x => x.UserID == 1), "a HAVING");
                 Rejects(query => query.SelectDistinct(x => x.UserID), "a DISTINCT");

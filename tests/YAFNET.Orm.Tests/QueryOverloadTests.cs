@@ -101,6 +101,15 @@ public class QueryOverloadTests
         Assert.That(Text(Ids(1).UnionAll(Ids(2)).OrderBy("1 DESC")), Is.EqualTo(Part(1) + " UNION ALL " + Part(2) + " ORDER BY 1 DESC"));
         Assert.That(() => Ids(1).UnionAll(Check.MySql.From<Forum>()), Throws.ArgumentException.With.Message.Contains("MySQL"));
 
+        // UNION before UNION ALL; a query with a UNION of its own is added as a whole
+        Assert.That(Text(Ids(1).Union(Ids(2)).UnionAll(Ids(3))), Is.EqualTo(Part(1) + " UNION " + Part(2) + " UNION ALL " + Part(3)));
+        Assert.That(Text(Ids(1).Union(Ids(2).UnionAll(Ids(3)))), Is.EqualTo(Part(1) + " UNION " + Part(2) + " UNION " + Part(3)));
+        Assert.That(Text(Ids(1).UnionAll(Ids(2).Union(Ids(3)))), Is.EqualTo(Part(1) + " UNION ALL SELECT * FROM (" + Part(2) + " UNION " + Part(3) + ") AS q"));
+        Assert.That(() => Ids(1).Union(Ids(2)).Where(f => f.ID == 1), Throws.InvalidOperationException.With.Message.Contains("Union or UnionAll"));
+        Assert.That(() => Ids(1).Union(Ids(2)).CrossJoin<User>(), Throws.InvalidOperationException);
+        Assert.That(() => Ids(1).Union(Check.MySql.From<Forum>()), Throws.ArgumentException.With.Message.Contains("MySQL"));
+        Assert.That(() => Ids(1).Union(null!), Throws.ArgumentNullException);
+
         static Query<Forum> Ids(int id) => Check.Sqlite.From<Forum>().Where(f => f.ID == id).Select(f => new { f.ID, f.Name });
 
         static string Part(int id) => $"SELECT f.ForumID AS ID, f.Name FROM f WHERE f.ForumID = {id}";

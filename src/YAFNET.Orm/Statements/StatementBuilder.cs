@@ -255,7 +255,7 @@ public sealed class StatementBuilder(Dialect dialect)
         return query switch
         {
             { Joins.Count: > 0 } => "a join",
-            { Unions.Count: > 0 } => "a UNION ALL",
+            { Unions.Count: > 0 } => query.Unions.Exists(union => union.IsDistinct) ? "a UNION" : "a UNION ALL",
             { GroupBy.Count: > 0 } => "a GROUP BY",
             { Having: not null } => "a HAVING",
             { IsDistinct: true } => "a DISTINCT",

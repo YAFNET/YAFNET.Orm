@@ -49,6 +49,7 @@ public class TranslationTests
             Rejects(x => new[] { x.Level, Level.New }.Contains(Level.New), "stored as text");
             Rejects(x => Sql.Min(x.Level) == Level.New, "stored as text");
             Rejects(x => Sql.Max(x.Level) == Level.New, "stored as text");
+            Rejects(x => Sql.Avg((int)x.Level) > 1, "stored as text");
             Rejects(x => x.Level > Level.New, "stored as text");
         });
     }
@@ -64,6 +65,10 @@ public class TranslationTests
             () => Sql.Max(1),
             () => Sql.Min(1),
             () => Sql.Sum(1),
+            () => Sql.Avg(1),
+            () => Sql.Avg(1L),
+            () => Sql.Avg(1d),
+            () => Sql.Avg(1m),
             () => Sql.In(1, 1, 2),
             () => Sql.In(1, new List<int>()),
             () => Sql.In((int?)1, new List<int>()),

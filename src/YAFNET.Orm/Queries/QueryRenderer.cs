@@ -87,14 +87,17 @@ internal static class QueryRenderer
 
         foreach (var union in query.Unions)
         {
-            WriteUnion(writer, union, isTable);
+            WriteUnion(writer, union.Query, isTable, union.IsDistinct);
         }
 
         writer.Scope = inner;
 
         if (isUnion)
         {
-            WriteUnionOrder(writer, query, paging);
+            if (paging != null || (scope == null && !isTable) || writer.Dialect.AllowsOrderInSubquery)
+            {
+                WriteUnionOrder(writer, query, paging);
+            }
         }
         else
         {
@@ -173,7 +176,7 @@ internal static class QueryRenderer
     }
 
     /// <summary>
-    /// Writes a UNION ALL whose order and paging are done by a SELECT around it. SQL Server ignores OFFSET and FETCH of a union inside of
+    /// Writes a union whose order and paging are done by a SELECT around it. SQL Server ignores OFFSET and FETCH of a union inside of
     /// another query without an error, and only the outer SELECT can sort by an expression.
     /// </summary>
     private static void WriteOuterUnionOrder(SqlWriter writer, QueryState query)
@@ -269,10 +272,10 @@ internal static class QueryRenderer
             writer.Write(join.Keyword);
             writer.Write(" ");
             join.Source.WriteTo(writer);
-            writer.Write(" ON ");
+            writer.Write(join.Sql == null ? string.Empty : " ON ");
         }
 
-        join.Sql.WriteTo(writer);
+        join.Sql?.WriteTo(writer);
     }
 
     private static void WriteCondition(SqlWriter writer, string keyword, Operand? condition)
@@ -356,11 +359,16 @@ internal static class QueryRenderer
         return result;
     }
 
-    private static void WriteUnion(SqlWriter writer, QueryState query, bool isTable)
+    /// <summary>
+    /// Writes a query that is added to the ones before. The databases read unions from left to right, so the unions of the query itself need
+    /// care: after a UNION they are all a UNION, because no row can be there twice. After a UNION ALL, a UNION of the query must not leave out
+    /// rows of the queries before, so it gets a SELECT of its own.
+    /// </summary>
+    private static void WriteUnion(SqlWriter writer, QueryState query, bool isTable, bool isDistinct)
     {
-        writer.Write(" UNION ALL ");
+        writer.Write(isDistinct ? " UNION " : " UNION ALL ");
 
-        if (query.HasPaging)
+        if (query.HasPaging || (!isDistinct && query.Unions.Exists(union => union.IsDistinct)))
         {
             writer.Write("SELECT * FROM (");
             Write(writer, query, true);
@@ -374,7 +382,7 @@ internal static class QueryRenderer
 
         foreach (var union in query.Unions)
         {
-            WriteUnion(writer, union, isTable);
+            WriteUnion(writer, union.Query, isTable, isDistinct);
         }
     }
 
@@ -435,7 +443,7 @@ internal static class QueryRenderer
 
             if (position == 0)
             {
-                throw new InvalidOperationException($"The result of a UNION ALL can only be sorted by a selected column, {text} is not selected.");
+                throw new InvalidOperationException($"The result of a union can only be sorted by a selected column, {text} is not selected.");
             }
 
             if (order.IsDate && SortsByChangedDate(writer.Dialect, query))

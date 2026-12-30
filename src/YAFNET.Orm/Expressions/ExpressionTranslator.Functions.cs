@@ -31,6 +31,8 @@ internal sealed partial class ExpressionTranslator
                 var sum = this.Aggregate("SUM(", this.ToNumber(argument, call, Precedence.Lowest), call.Type);
 
                 return IsLong(sum.Type) ? Operand.OfValue(this.dialect.ToLongSum(sum.Sql), sum.Type) : sum;
+            case nameof(Sql.Avg):
+                return this.Average(argument, call);
             case nameof(Sql.Max):
                 return this.FindExtreme("MAX(", argument, call);
             case nameof(Sql.Min):
@@ -66,6 +68,18 @@ internal sealed partial class ExpressionTranslator
         this.HasAggregate = true;
 
         return Operand.OfValue(SqlFragment.Of(function, argument, ")"), type);
+    }
+
+    /// <summary>
+    /// SQL Server cuts off the fraction of an average of integers, so they get one before.
+    /// </summary>
+    private Operand Average(Expression argument, MethodCallExpression call)
+    {
+        var operand = this.Visit(argument);
+        RejectEnumText(operand, call);
+        var value = this.composer.ToValue(operand);
+
+        return this.Aggregate("AVG(", IsIntegral(operand.Type) ? this.dialect.WidenInteger(value, false) : value, call.Type);
     }
 
     /// <summary>

@@ -36,7 +36,8 @@ internal static class TableDefinitionBuilder
             [
                 .. model.Columns
                     .Where(column => column.Index != null && !(key.Count == 1 && key[0] == column))
-                    .Select(column => BuildIndex(dialect, model, [column], column.Index!.IsUnique))
+                    .Select(column => BuildIndex(dialect, model, [column], column.Index!.IsUnique)),
+                .. model.CompositeIndexes.Select(index => BuildIndex(dialect, model, index.Columns, index.IsUnique))
             ]);
     }
 
