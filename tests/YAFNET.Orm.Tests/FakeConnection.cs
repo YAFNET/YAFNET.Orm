@@ -94,7 +94,7 @@ internal sealed class FakeConnection : DbConnection
 
     protected override DbTransaction BeginDbTransaction(IsolationLevel isolationLevel)
     {
-        throw new NotSupportedException();
+        return new FakeTransaction(this, isolationLevel);
     }
 
     protected override DbCommand CreateDbCommand()
@@ -103,6 +103,21 @@ internal sealed class FakeConnection : DbConnection
         this.Commands.Add(command);
 
         return command;
+    }
+}
+
+internal sealed class FakeTransaction(FakeConnection connection, IsolationLevel isolationLevel) : DbTransaction
+{
+    public override IsolationLevel IsolationLevel => isolationLevel;
+
+    protected override DbConnection DbConnection => connection;
+
+    public override void Commit()
+    {
+    }
+
+    public override void Rollback()
+    {
     }
 }
 

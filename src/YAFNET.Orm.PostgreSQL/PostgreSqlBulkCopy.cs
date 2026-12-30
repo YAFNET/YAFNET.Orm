@@ -117,15 +117,10 @@ internal static class PostgreSqlBulkCopy
     }
 
     /// <summary>
-    /// Gets the name of a type. A domain has the format of the type it is made of.
+    /// Gets the name of a type. For a domain the server already gives the type it is made of.
     /// </summary>
     private static string GetName(PostgresType type)
     {
-        while (type is PostgresDomainType domain)
-        {
-            type = domain.BaseType;
-        }
-
         // the driver knows its own types by their usual names, for example character varying
         return type.Namespace == "pg_catalog" ? type.Name : type.FullName;
     }

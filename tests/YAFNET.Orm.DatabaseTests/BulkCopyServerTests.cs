@@ -120,6 +120,34 @@ public class BulkCopyServerTests
         }
     }
 
+    /// <summary>
+    /// The driver only looks at the token between two rows. If the server ends the connection after that, it is an error with the number 0.
+    /// </summary>
+    [TestFixtureSource(typeof(Drivers), nameof(Drivers.SqlServerFixtures))]
+    public class SqlServerCancellation(TestDriver driver) : DatabaseTest(driver)
+    {
+        [Test]
+        public void An_Error_After_The_Cancellation_Is_A_Cancellation()
+        {
+            this.Db.Execute("CREATE TRIGGER TR_End ON UserRole AFTER INSERT AS BEGIN WAITFOR DELAY '00:00:02'; RAISERROR('end', 20, 1) WITH LOG; END");
+
+            try
+            {
+                using var db = this.Database.Open();
+                using var source = new CancellationTokenSource(500);
+
+                Assert.That(
+                    async () => await db.BulkCopyAsync([new UserRole { UserID = 1, RoleID = 1 }], source.Token),
+                    Throws.TypeOf<OperationCanceledException>().With.InnerException.InstanceOf<DbException>());
+                Assert.That(this.Db.Count<UserRole>(), Is.Zero);
+            }
+            finally
+            {
+                this.Db.Execute("DROP TRIGGER TR_End");
+            }
+        }
+    }
+
     [TestFixtureSource(typeof(Drivers), nameof(Drivers.MySqlFixtures))]
     public class MySql(TestDriver driver) : DatabaseTest(driver)
     {

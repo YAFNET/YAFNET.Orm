@@ -69,6 +69,7 @@ public class TranslationTests
             () => Sql.Avg(1L),
             () => Sql.Avg(1d),
             () => Sql.Avg(1m),
+            () => Sql.Join("a", ","),
             () => Sql.In(1, 1, 2),
             () => Sql.In(1, new List<int>()),
             () => Sql.In((int?)1, new List<int>()),

@@ -4,6 +4,7 @@
 
 using System.Data.Common;
 using System.Linq;
+using System.Threading.Tasks;
 
 using NUnit.Framework;
 
@@ -69,6 +70,30 @@ public class PostgreSqlSchemaTests(TestDriver driver) : SchemaTest(driver)
 
         Assert.That(this.Diff(typeof(Person)), Is.Empty);
         Assert.That(this.Db.GetColumns<Person>()[1].Type, Is.EqualTo("\"MyMood\""));
+    }
+
+    /// <summary>
+    /// The driver needs the type the domains are made of, a double is no NUMERIC.
+    /// </summary>
+    [Test]
+    public async Task BulkCopy_Into_A_Domain_Of_A_Domain()
+    {
+        this.Db.Execute("CREATE DOMAIN amount AS NUMERIC(10, 2); CREATE DOMAIN price AS amount CHECK (VALUE > 0)");
+        this.Db.CreateTable<Product>();
+
+        Assert.That(this.Db.BulkCopy([new Product { ID = 1, Price = 1.25 }]), Is.EqualTo(1));
+        Assert.That(await this.Db.BulkCopyAsync([new Product { ID = 2, Price = 2.5 }]), Is.EqualTo(1));
+        Assert.That(this.Db.Column<double>(this.Db.From<Product>().OrderBy(x => x.ID).Select(x => x.Price)), Is.EqualTo(new[] { 1.25, 2.5 }));
+        Assert.That(() => this.Db.BulkCopy([new Product { ID = 3, Price = -1 }]), Throws.InstanceOf<DbException>());
+    }
+
+    private class Product
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [ColumnType(DatabaseKind.PostgreSql, "price")]
+        public double Price { get; set; }
     }
 
     private class Entry
