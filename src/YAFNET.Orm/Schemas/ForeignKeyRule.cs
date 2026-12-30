@@ -30,6 +30,6 @@ internal static class ForeignKeyRule
     {
         var text = rule?.Trim().ToUpperInvariant().Replace('_', ' ');
 
-        return text is null or "" or "NO ACTION" or "RESTRICT" ? null : text;
+        return string.IsNullOrEmpty(text) || text == "NO ACTION" || text == "RESTRICT" ? null : text;
     }
 }

@@ -87,6 +87,47 @@ public class PostgreSqlSchemaTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(() => this.Db.BulkCopy([new Product { ID = 3, Price = -1 }]), Throws.InstanceOf<DbException>());
     }
 
+    /// <summary>
+    /// The driver knows the types of the server by their usual names, another one needs its schema.
+    /// </summary>
+    [Test]
+    public async Task BulkCopy_Into_Columns_With_Other_Types()
+    {
+        this.Db.Execute("CREATE EXTENSION citext");
+        ((Npgsql.NpgsqlConnection)this.Db.InnerConnection).ReloadTypes();
+        this.Db.CreateTable<Day>();
+
+        Assert.That(this.Db.BulkCopy([new Day { ID = 1, Weather = "rain", Degrees = 5 }]), Is.EqualTo(1));
+        Assert.That(await this.Db.BulkCopyAsync([new Day { ID = 2, Weather = "sun", Degrees = 6 }]), Is.EqualTo(1));
+        Assert.That(this.Db.Column<string>("SELECT \"Weather\"::text || \"Degrees\" FROM \"yaf_Day\" ORDER BY \"ID\""), Is.EqualTo(new[] { "rain5", "sun6" }));
+    }
+
+    /// <summary>
+    /// The names of the server can differ only in upper and lower case. The exact one is used, otherwise it has to be clear.
+    /// </summary>
+    [Test]
+    public void Indexes_That_Only_Differ_In_Upper_And_Lower_Case()
+    {
+        this.Db.CreateTable<Entry>();
+        this.Db.Execute("CREATE INDEX \"Own\" ON \"yaf_Entry\" (\"Name\"); CREATE INDEX \"oWN\" ON \"yaf_Entry\" (\"Name\")");
+
+        Assert.That(() => this.Db.DropIndex<Entry>("OWN"), Throws.InvalidOperationException.With.Message.Contains("only differ in upper and lower case"));
+        Assert.That(this.Db.DropIndex<Entry>("Own"), Is.True);
+        Assert.That(this.Db.DropIndex<Entry>("OWN"), Is.True);
+    }
+
+    private class Day
+    {
+        [PrimaryKey]
+        public int ID { get; set; }
+
+        [ColumnType(DatabaseKind.PostgreSql, "citext")]
+        public string? Weather { get; set; }
+
+        [ColumnType(DatabaseKind.PostgreSql, "DOUBLE PRECISION")]
+        public int Degrees { get; set; }
+    }
+
     private class Product
     {
         [PrimaryKey]

@@ -252,18 +252,20 @@ public sealed class StatementBuilder(Dialect dialect)
     /// </summary>
     private static string? FindOtherPart(QueryState query)
     {
-        return query switch
-        {
-            { Joins.Count: > 0 } => "a join",
-            { Unions.Count: > 0 } => query.Unions.Exists(union => union.IsDistinct) ? "a UNION" : "a UNION ALL",
-            { GroupBy.Count: > 0 } => "a GROUP BY",
-            { Having: not null } => "a HAVING",
-            { IsDistinct: true } => "a DISTINCT",
-            { Select: not null } => "selected columns",
-            { OrderBy.Count: > 0 } => "an ORDER BY",
-            { HasPaging: true } => "a limit of the rows",
-            _ => null
-        };
+        (bool IsUsed, string Name)[] parts =
+        [
+            (query.Joins.Count > 0, "a join"),
+            (query.Unions.Exists(union => union.IsDistinct), "a UNION"),
+            (query.Unions.Count > 0, "a UNION ALL"),
+            (query.GroupBy.Count > 0, "a GROUP BY"),
+            (query.Having != null, "a HAVING"),
+            (query.IsDistinct, "a DISTINCT"),
+            (query.Select != null, "selected columns"),
+            (query.OrderBy.Count > 0, "an ORDER BY"),
+            (query.HasPaging, "a limit of the rows")
+        ];
+
+        return Array.Find(parts, part => part.IsUsed).Name;
     }
 
     private SqlFragment ToRow(EntityModel model, object entity)

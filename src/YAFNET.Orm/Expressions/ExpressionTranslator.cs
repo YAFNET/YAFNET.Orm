@@ -17,6 +17,14 @@ namespace YAF.Orm.Expressions;
 /// </summary>
 internal sealed partial class ExpressionTranslator
 {
+    /// <summary>
+    /// The methods that are LOWER and UPPER in SQL.
+    /// </summary>
+    private static readonly HashSet<string> CaseMethods =
+    [
+        nameof(string.ToLower), nameof(string.ToLowerInvariant), nameof(string.ToUpper), nameof(string.ToUpperInvariant)
+    ];
+
     private readonly Dialect dialect;
 
     private readonly LambdaExpression lambda;
@@ -143,7 +151,8 @@ internal sealed partial class ExpressionTranslator
             return member.Member.Name == nameof(Nullable<int>.Value) ? value : OperandComposer.Not(this.IsNull(value));
         }
 
-        return member.Member.DeclaringType == typeof(string) && member.Member.Name == nameof(string.Length)
+        // the only property of a text that is no indexer is its length
+        return member.Member.DeclaringType == typeof(string)
             ? Operand.OfValue(this.dialect.Length(this.composer.ToValue(this.Visit(instance))), typeof(int))
             : throw Unsupported(member);
     }
@@ -222,7 +231,7 @@ internal sealed partial class ExpressionTranslator
 
         if (test.IsConstant)
         {
-            return this.Visit(test.Constant is true ? conditional.IfTrue : conditional.IfFalse);
+            return this.Visit(Equals(test.Constant, true) ? conditional.IfTrue : conditional.IfFalse);
         }
 
         var whenTrue = this.Visit(conditional.IfTrue);
@@ -310,7 +319,8 @@ internal sealed partial class ExpressionTranslator
     /// </summary>
     private Operand Widen(Operand operand)
     {
-        return operand is { IsNarrow: true, IsConstant: false, IsEnumText: false }
+        // a constant is never narrow, and an enum that is stored as text is rejected before
+        return operand.IsNarrow
             ? Operand.OfValue(this.dialect.WidenToLong(this.composer.ToValue(operand)), operand.Type)
             : operand;
     }

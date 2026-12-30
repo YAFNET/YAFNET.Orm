@@ -319,6 +319,7 @@ public class FixedTypeTests
     public void Layouts_With_The_Same_Columns_Are_Equal()
     {
         var first = ReadLayout("a", typeof(int));
+        string[] names = ["a"];
 
         Assert.Multiple(() =>
         {
@@ -327,15 +328,23 @@ public class FixedTypeTests
             Assert.That(first.Equals(ReadLayout("A", typeof(int))), Is.False);
             Assert.That(first.Equals(ReadLayout("a", typeof(long))), Is.False);
             Assert.That(first.Equals("a"), Is.False);
+
+            // a driver without fixed types, and names that are used again
+            Assert.That(first.Equals(ReadLayout("a", typeof(int), new DialectWithoutFixedTypes())), Is.False);
+            Assert.That(ReadLayout("a", typeof(int), new DialectWithoutFixedTypes()).Equals(first), Is.False);
+            Assert.That(ReadLayout("a", typeof(int), new DialectWithoutFixedTypes()).Equals(ReadLayout("a", typeof(long), new DialectWithoutFixedTypes())), Is.True);
+            Assert.That(ReadLayout("a", typeof(int), null, names).Equals(ReadLayout("a", typeof(int), null, names)), Is.True);
+            Assert.That(first.Equals(ReadLayout("a", typeof(int), null, null, typeof(Forum))), Is.False);
+            Assert.That(first.Equals(ReadLayout("a", typeof(int), null, null, typeof(User), 1)), Is.False);
         });
 
-        static object ReadLayout(string name, Type type)
+        static object ReadLayout(string name, Type type, Dialect? dialect = null, string[]? names = null, Type? result = null, int shapeNumber = 0)
         {
             var assembly = typeof(Dialect).Assembly;
-            var shape = Enum.ToObject(assembly.GetType("YAF.Orm.Reading.RowShape", true)!, 0);
+            var shape = Enum.ToObject(assembly.GetType("YAF.Orm.Reading.RowShape", true)!, shapeNumber);
             using var reader = new System.Data.DataTable { Columns = { { name, type } } }.CreateDataReader();
 
-            return assembly.GetType("YAF.Orm.Reading.RowLayout", true)!.GetMethod("Read")!.Invoke(null, [new FakeDialect(), reader, typeof(User), shape, null])!;
+            return assembly.GetType("YAF.Orm.Reading.RowLayout", true)!.GetMethod("Read")!.Invoke(null, [dialect ?? new FakeDialect(), reader, result ?? typeof(User), shape, names])!;
         }
     }
 
@@ -377,6 +386,11 @@ public class FixedTypeTests
             this.Types.Add(GetParameterType(value));
             base.SetParameter(parameter, value);
         }
+    }
+
+    private sealed class DialectWithoutFixedTypes : FakeDialect
+    {
+        protected override bool HasFixedColumnTypes => false;
     }
 
     private sealed class DialectWithoutParameters : FakeDialect

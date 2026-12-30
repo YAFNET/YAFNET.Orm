@@ -293,7 +293,9 @@ public sealed class PostgreSqlDialect(DialectOptions? options = null) : Dialect(
             TypeCode.Double => NpgsqlDbType.Double,
             TypeCode.Boolean => NpgsqlDbType.Boolean,
             TypeCode.String => NpgsqlDbType.Text,
-            var code => code == TypeCode.DateTime ? NpgsqlDbType.Timestamp : throw new NotSupportedException($"A parameter with the type {type} is not known.")
+
+            // the only other type of a parameter is DateTime
+            _ => NpgsqlDbType.Timestamp
         };
     }
 }

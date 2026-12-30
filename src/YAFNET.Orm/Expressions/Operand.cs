@@ -26,7 +26,10 @@ internal sealed class Operand
 
     public Precedence Precedence { get; }
 
-    public SqlFragment Sql => this.SqlOrNull ?? throw new InvalidOperationException("A constant has no SQL.");
+    /// <summary>
+    /// Gets the SQL. A constant has none, it has to be made a value or a condition before.
+    /// </summary>
+    public SqlFragment Sql => this.SqlOrNull!;
 
     /// <summary>
     /// Gets the type without nullable.

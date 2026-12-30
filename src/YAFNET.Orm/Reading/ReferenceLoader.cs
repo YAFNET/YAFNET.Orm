@@ -27,11 +27,16 @@ internal abstract class ReferenceLoader
     /// </summary>
     public static IReadOnlyList<ReferenceLoader> For(EntityModel model)
     {
-        return Loaders.GetOrAdd(model.Type, _ => [.. model.References.Select(property => Create(model, property))]);
+        return Loaders.GetOrAdd(model.Type, _ => CreateAll(model));
     }
 
     public abstract ValueTask LoadAsync<T>(CommandExecutor executor, IReadOnlyList<T> entities)
         where T : class;
+
+    private static IReadOnlyList<ReferenceLoader> CreateAll(EntityModel model)
+    {
+        return [.. model.References.Select(property => Create(model, property))];
+    }
 
     private static ReferenceLoader Create(EntityModel model, PropertyInfo property)
     {
@@ -87,7 +92,7 @@ internal abstract class ReferenceLoader
 
         bool IEqualityComparer<object>.Equals(object? x, object? y)
         {
-            return x is string left && y is string right ? string.Equals(left, right, StringComparison.OrdinalIgnoreCase) : Equals(x, y);
+            return x is string text ? string.Equals(text, y as string, StringComparison.OrdinalIgnoreCase) : Equals(x, y);
         }
 
         public int GetHashCode(object obj)

@@ -53,7 +53,9 @@ internal static class SqlServerParameter
             TypeCode.Decimal => SqlDbType.Decimal,
             TypeCode.Double => SqlDbType.Float,
             TypeCode.Boolean => SqlDbType.Bit,
-            _ => type == TypeCode.DateTime ? GetDateType(parameter.Value) : throw new NotSupportedException($"A parameter with the type {type} is not known.")
+
+            // the only other type of a parameter is DateTime
+            _ => GetDateType(parameter.Value)
         };
 
         if (type == TypeCode.Decimal)

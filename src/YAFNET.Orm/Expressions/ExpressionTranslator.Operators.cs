@@ -176,7 +176,7 @@ internal sealed partial class ExpressionTranslator
 
         if (operand.IsConstant)
         {
-            return new ParameterFragment(System.Convert.ToString(operand.Constant, CultureInfo.InvariantCulture) ?? string.Empty, typeof(string));
+            return new ParameterFragment(System.Convert.ToString(operand.Constant, CultureInfo.InvariantCulture)!, typeof(string));
         }
 
         if (operand.Type != typeof(string))
@@ -252,12 +252,17 @@ internal sealed partial class ExpressionTranslator
             Precedence.Comparison);
 
         var isLess = operation is ExpressionType.LessThan or ExpressionType.LessThanOrEqual;
-        var limit = (left, right) switch
+        SqlFragment? limit = null;
+
+        // only a constant has a value here, and it has no column
+        if (left.Column != null && right.Constant != null)
         {
-            ({ Column: not null }, { IsConstant: true, Constant: not null }) => this.dialect.LimitDates(leftSql, rightSql, isLess),
-            ({ IsConstant: true, Constant: not null }, { Column: not null }) => this.dialect.LimitDates(rightSql, leftSql, !isLess),
-            _ => null
-        };
+            limit = this.dialect.LimitDates(leftSql, rightSql, isLess);
+        }
+        else if (right.Column != null && left.Constant != null)
+        {
+            limit = this.dialect.LimitDates(rightSql, leftSql, !isLess);
+        }
 
         return limit == null ? condition : OperandComposer.And(condition, Operand.OfCondition(limit, Precedence.Comparison));
     }
@@ -267,7 +272,7 @@ internal sealed partial class ExpressionTranslator
     /// </summary>
     private SqlFragment ToDate(Operand operand, Operand other)
     {
-        var sql = operand is { IsConstant: true, Constant: not null }
+        var sql = operand.IsConstant && operand.Constant != null
             ? new ParameterFragment(operand.Constant, operand.Type, isNamed: true)
             : this.composer.ToValue(operand, Precedence.Additive);
 
@@ -297,7 +302,7 @@ internal sealed partial class ExpressionTranslator
 
     private SqlFragment ToComparable(Operand operand, Operand other)
     {
-        return operand is { IsConstant: true, Constant: not null } && other.IsEnumText
+        return operand.IsConstant && operand.Constant != null && other.IsEnumText
             ? new ParameterFragment(other.Column!.ToStoredValue(operand.Constant), typeof(string))
             : this.ToDateOf(other.DateColumn, operand, this.composer.ToValue(operand, Precedence.Additive));
     }
@@ -323,10 +328,10 @@ internal sealed partial class ExpressionTranslator
 
     private static MethodCallExpression? GetCaseCall(Expression expression)
     {
-        return PropertyExpression.StripConversions(expression) is MethodCallExpression { Arguments.Count: 0 } call
+        return PropertyExpression.StripConversions(expression) is MethodCallExpression call
+               && call.Arguments.Count == 0
                && call.Method.DeclaringType == typeof(string)
-               && call.Method.Name is nameof(string.ToLower) or nameof(string.ToLowerInvariant)
-                   or nameof(string.ToUpper) or nameof(string.ToUpperInvariant)
+               && CaseMethods.Contains(call.Method.Name)
             ? call
             : null;
     }

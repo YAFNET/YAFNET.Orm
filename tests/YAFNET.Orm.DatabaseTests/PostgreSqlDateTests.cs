@@ -41,6 +41,10 @@ public class PostgreSqlDateTests(TestDriver driver) : DatabaseTest(driver)
             Assert.That(this.Db.Scalar<DateTime>("SELECT DATE '2026-01-02'"), Is.EqualTo(Noon.Date));
             Assert.That(this.Db.Scalar<DateTimeOffset>("SELECT DATE '2026-01-02'"), Is.EqualTo(new DateTimeOffset(Noon.Date)));
             Assert.That(this.Db.Scalar<TimeSpan>("SELECT TIME '10:30'"), Is.EqualTo(new TimeSpan(10, 30, 0)));
+#if !NET481
+            Assert.That(this.Db.Scalar<object>("SELECT TIME '10:30'"), Is.EqualTo(new TimeOnly(10, 30)));
+            Assert.That(this.Db.Scalar<object>("SELECT DATE '2026-01-02'"), Is.EqualTo(new DateOnly(2026, 1, 2)));
+#endif
         });
     }
 

@@ -30,7 +30,7 @@ internal sealed partial class ExpressionTranslator
 
                 for (var i = 0; i < creation.Arguments.Count; i++)
                 {
-                    this.AddSelectItem(result, creation.Arguments[i], creation.Members?[i].Name ?? parameters[i].Name);
+                    this.AddSelectItem(result, creation.Arguments[i], creation.Members == null ? parameters[i].Name : creation.Members[i].Name);
                 }
 
                 break;

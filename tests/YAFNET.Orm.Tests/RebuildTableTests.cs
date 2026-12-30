@@ -338,6 +338,53 @@ public class RebuildTableTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(this.Db.Scalar<int>("SELECT COUNT(*) FROM \"yaf_Node\""), Is.EqualTo(2));
     }
 
+    /// <summary>
+    /// The setting of the connection is the one of the application.
+    /// </summary>
+    [Test]
+    public void The_Setting_For_Old_Names_Stays()
+    {
+        this.Db.Execute("PRAGMA legacy_alter_table = ON");
+        this.Db.RebuildTable<Node>(true);
+        Assert.That(this.Db.Scalar<int>("PRAGMA legacy_alter_table"), Is.EqualTo(1));
+
+        this.Db.Execute("PRAGMA legacy_alter_table = OFF");
+    }
+
+    /// <summary>
+    /// An expression has no column. The index stays, the one with a deleted column does not.
+    /// </summary>
+    [Test]
+    public void An_Index_With_An_Expression_Stays()
+    {
+        this.Db.Execute("CREATE INDEX IX_expression ON \"yaf_Node\" (lower(\"Name\"), \"OwnerID\")");
+        this.Db.RebuildTable<Node>(true);
+
+        Assert.That(this.Db.Column<string>("SELECT name FROM sqlite_master WHERE type = 'index'"), Does.Contain("IX_expression").And.Not.Contain("IX_old"));
+    }
+
+    /// <summary>
+    /// SQLite only creates the table with the last keys for the first AUTOINCREMENT.
+    /// </summary>
+    [Test]
+    public void A_Database_Without_Generated_Keys()
+    {
+        var connectionString = this.Driver.CreateEmptyDatabase();
+
+        try
+        {
+            using var db = new Database(this.Driver.CreateDialect(), connectionString).Open();
+            db.Execute("CREATE TABLE yaf_Score (ID INTEGER PRIMARY KEY, Points INTEGER NOT NULL); INSERT INTO yaf_Score VALUES (1, 10)");
+            db.RebuildTable<PlainScore>();
+
+            Assert.That(db.Single<PlainScore>()!.Points, Is.EqualTo(10));
+        }
+        finally
+        {
+            this.Driver.DeleteEmptyDatabase(connectionString);
+        }
+    }
+
     private class Node
     {
         [AutoIncrement]

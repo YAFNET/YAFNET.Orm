@@ -218,8 +218,13 @@ internal sealed class SqliteTableRebuild(Dialect dialect, SqliteSchema schema, S
         var targets = new List<string>();
         var values = new List<string>();
 
-        foreach (var column in table.Columns.Where(column => !IsKeptGenerated(column, text)))
+        foreach (var column in table.Columns)
         {
+            if (IsKeptGenerated(column, text))
+            {
+                continue;
+            }
+
             var isKnown = columns.Exists(other => IsSame(other, column.Name));
 
             if (isKnown || (column.HasEmptyDefault && !column.IsNullable))

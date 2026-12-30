@@ -73,6 +73,14 @@ internal sealed class FakeConnection : DbConnection
         this.Result.Rows.Add(DBNull.Value);
     }
 
+    /// <summary>
+    /// Reports another state, as a driver does it when the server is gone.
+    /// </summary>
+    public void ChangeState(ConnectionState state)
+    {
+        this.OnStateChange(new StateChangeEventArgs(ConnectionState.Open, state));
+    }
+
     public override void ChangeDatabase(string databaseName)
     {
         this.databaseName = databaseName;

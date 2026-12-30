@@ -192,6 +192,8 @@ public class SqliteFormatTests(TestDriver driver) : DatabaseTest(driver)
     }
 
     [TestCase("2026-02-29 05:28:40Z")]
+    [TestCase("2026-1/-02 05:28:40Z")]
+    [TestCase("2026-1:-02 05:28:40Z")]
     [TestCase("2026-13-01 05:28:40Z")]
     [TestCase("2026-12-02 24:00:00Z")]
     [TestCase("yesterday")]

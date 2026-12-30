@@ -202,6 +202,64 @@ public class ModelTests
         });
     }
 
+    [Test]
+    public void Accessors_Of_The_Properties()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Names(typeof(WithAccessors)), Is.EqualTo(new[] { "Id" }), "both accessors have to be public");
+            Assert.That(Names(typeof(WithOverrides)), Is.EqualTo(new[] { "Id", "Both", "OnlySetter", "Hidden" }));
+            Assert.That(EntityModel.For(typeof(WithOverrides)).FindColumn("OnlySetter")!.GetValue(new WithOverrides { OnlySetter = 5 }), Is.EqualTo(6));
+            Assert.That(Names(typeof(IHaveId)), Is.EqualTo(new[] { "ID" }));
+        });
+
+        static string[] Names(Type type)
+        {
+            return [.. EntityModel.For(type).Columns.Select(column => column.Name)];
+        }
+    }
+
+    public class WithAccessors
+    {
+        public int Id { get; set; }
+
+        public int NoGetter { private get; set; }
+
+        public int NoSetter { get; private set; }
+
+        public int Sum()
+        {
+            return this.NoGetter + this.NoSetter;
+        }
+    }
+
+    public abstract class BaseOfOverrides
+    {
+        public int Id { get; set; }
+
+        public virtual int Both { get; set; }
+
+        public virtual int OnlySetter { get; set; }
+
+        public abstract int OnlyGetter { get; }
+
+        public int Hidden { get; set; }
+    }
+
+    public class WithOverrides : BaseOfOverrides
+    {
+        public override int Both { get; set; }
+
+        public override int OnlySetter
+        {
+            set => base.OnlySetter = value + 1;
+        }
+
+        public override int OnlyGetter => 5;
+
+        public new long Hidden { get; set; }
+    }
+
     public class BaseModel<TKey>
     {
         public virtual TKey? Id { get; set; }

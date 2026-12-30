@@ -97,6 +97,35 @@ public class BulkCopyServerTests
     public class SqlServer(TestDriver driver) : DatabaseTest(driver)
     {
         /// <summary>
+        /// The column can store what a DATETIME can't.
+        /// </summary>
+        [Test]
+        public void Dates_Before_The_First_One_Of_A_DateTime()
+        {
+            this.Db.Execute("DROP TABLE IF EXISTS yaf_Past; CREATE TABLE yaf_Past (ID INT PRIMARY KEY, Day DATETIME2 NOT NULL)");
+
+            try
+            {
+                var old = new DateTime(1500, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+                this.Db.BulkCopy([new Past { ID = 1, Day = old }, new Past { ID = 2, Day = Start }]);
+
+                Assert.That(this.Db.Select<Past>().Select(row => row.Day), Is.EqualTo(new[] { old, Start }));
+            }
+            finally
+            {
+                this.Db.Execute("DROP TABLE yaf_Past");
+            }
+        }
+
+        private class Past
+        {
+            [Attributes.PrimaryKey]
+            public int ID { get; set; }
+
+            public DateTime Day { get; set; }
+        }
+
+        /// <summary>
         /// By default SqlBulkCopy leaves out both.
         /// </summary>
         [Test]

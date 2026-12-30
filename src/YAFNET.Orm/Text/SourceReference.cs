@@ -65,19 +65,20 @@ internal sealed class SourceReference
             return this.source.GetQualifier(writer.Dialect);
         }
 
-        var scope = writer.Scope;
+        // only a query and a statement for a table have columns
+        var scope = writer.Scope!;
 
         if (!this.isOuter)
         {
-            return (scope == null ? null : this.Find(scope, writer.Dialect))
+            return this.Find(scope, writer.Dialect)
                    ?? throw new InvalidOperationException($"{this} is not part of the query. Add it with Join, or use Sql.Outer for a table of the outer query.");
         }
 
-        for (var outer = scope?.Outer; outer != null; outer = outer.Outer)
+        for (var outer = scope.Outer; outer != null; outer = outer.Outer)
         {
             if (this.Find(outer, writer.Dialect) is { } qualifier)
             {
-                EnsureVisible(qualifier, scope!, outer, writer.Dialect);
+                EnsureVisible(qualifier, scope, outer, writer.Dialect);
 
                 return qualifier;
             }

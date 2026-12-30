@@ -75,12 +75,8 @@ public abstract class MigrationBase
 
     internal void Detach()
     {
-        if (this.connection != null)
-        {
-            this.connection.BeforeExecute = this.previousCallback;
-            this.connection.OperationTimeout = this.previousTimeout;
-        }
-
+        this.connection!.BeforeExecute = this.previousCallback;
+        this.connection.OperationTimeout = this.previousTimeout;
         this.connection = null;
         this.Transaction = null;
     }

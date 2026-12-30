@@ -65,6 +65,22 @@ public class MigrationTests(TestDriver driver) : SchemaTest(driver)
         Assert.That(migrator.Run().IsSuccess, Is.True);
     }
 
+    /// <summary>
+    /// An emoji has two characters in .NET, one of them alone can't be stored.
+    /// </summary>
+    [Test]
+    public void The_Message_Of_An_Error_Is_Not_Cut_In_An_Emoji()
+    {
+        var length = this.Select(4000, 255, 5000, 5000);
+        step = _ => throw new InvalidOperationException(new string('x', length - 1) + "\U0001F600");
+        this.Db.CreateTable<Owner>();
+
+        Assert.That(new Migrator(this.Database, typeof(FailingMigration)).Run().IsSuccess, Is.False);
+        Assert.That(
+            this.Db.Select<MigrationRecord>().Single().ErrorMessage,
+            Is.EqualTo(new string('x', length - 1) + (this.Kind is DatabaseKind.SqlServer or DatabaseKind.MySql ? string.Empty : "\U0001F600")));
+    }
+
     [Test]
     public void A_Failed_Migration_Is_Saved_And_Run_Again()
     {

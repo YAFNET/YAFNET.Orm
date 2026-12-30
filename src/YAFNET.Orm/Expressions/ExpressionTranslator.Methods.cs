@@ -47,12 +47,13 @@ internal sealed partial class ExpressionTranslator
 
     private Operand VisitTextMethod(MethodCallExpression call)
     {
+        if (GetCaseCall(call) != null)
+        {
+            return Operand.OfValue(SqlFragment.Of(IsUpper(call) ? "UPPER(" : "LOWER(", this.ToValue(call.Object!), ")"), typeof(string));
+        }
+
         switch (call.Method.Name)
         {
-            case nameof(string.ToLower) or nameof(string.ToLowerInvariant) when call.Arguments.Count == 0:
-                return Operand.OfValue(SqlFragment.Of("LOWER(", this.ToValue(call.Object!), ")"), typeof(string));
-            case nameof(string.ToUpper) or nameof(string.ToUpperInvariant) when call.Arguments.Count == 0:
-                return Operand.OfValue(SqlFragment.Of("UPPER(", this.ToValue(call.Object!), ")"), typeof(string));
             case nameof(string.Trim) when call.Arguments.Count == 0:
                 return Operand.OfValue(this.dialect.Trim(this.ToValue(call.Object!)), typeof(string));
             case nameof(string.Substring):
@@ -137,7 +138,7 @@ internal sealed partial class ExpressionTranslator
         }
         else if (call.Object == null
                  && (call.Method.DeclaringType == typeof(Enumerable) || call.Method.DeclaringType!.FullName == "System.MemoryExtensions")
-                 && (call.Arguments.Count == 2 || (call.Arguments.Count == 3 && this.IsNullValue(call.Arguments[2]))))
+                 && (call.Arguments.Count == 2 || this.IsNullValue(call.Arguments[2])))
         {
             list = StripSpan(call.Arguments[0]);
             item = call.Arguments[1];

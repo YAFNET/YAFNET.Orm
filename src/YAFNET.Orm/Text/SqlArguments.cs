@@ -69,7 +69,7 @@ internal static class SqlArguments
         return [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.GetMethod is { IsPublic: true } && property.GetIndexParameters().Length == 0)
             .GroupBy(property => property.Name)
-            .Select(group => group.Aggregate((first, second) => second.DeclaringType!.IsSubclassOf(first.DeclaringType!) ? second : first))];
+            .Select(group => group.First(property => !group.Any(other => other.DeclaringType!.IsSubclassOf(property.DeclaringType!))))];
     }
 
     private static void Add(Dictionary<string, ParameterFragment> result, string name, object? value, Type type)

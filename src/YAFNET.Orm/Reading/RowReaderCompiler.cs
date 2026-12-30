@@ -64,7 +64,7 @@ internal sealed class RowReaderCompiler
 
     private static bool IsValue(Type type)
     {
-        return ValueNormalizer.IsSupported(type);
+        return ValueNormalizer.IsSupported(Nullable.GetUnderlyingType(type) ?? type);
     }
 
     /// <summary>

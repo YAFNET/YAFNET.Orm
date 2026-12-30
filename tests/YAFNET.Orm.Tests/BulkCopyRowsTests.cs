@@ -135,6 +135,23 @@ public class BulkCopyRowsTests
             Assert.That(rows.Cast<DbDataRecord>().Select(row => row["Number"]), Is.EqualTo(new object[] { 1, 2 })));
     }
 
+    /// <summary>
+    /// MySqlConnector can't end a copy because of an error, so the rows end and the error is thrown afterwards.
+    /// </summary>
+    [Test]
+    public void The_Rows_End_After_An_Error()
+    {
+        this.Copy([new Line { Number = 1 }, null!, new Line { Number = 3 }], rows =>
+        {
+            rows.EndsAfterError = true;
+
+            Assert.That(rows.Read(), Is.True);
+            Assert.That(rows.Read(), Is.False);
+            Assert.That(rows.Read(), Is.False, "the row after the error is not read");
+            Assert.That(rows.ThrowError, Throws.InstanceOf<ArgumentException>());
+        });
+    }
+
     [Test]
     public void A_Dialect_With_A_Text_Needs_A_Bulk_Copy()
     {

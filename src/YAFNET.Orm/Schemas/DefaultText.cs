@@ -77,7 +77,7 @@ internal static class DefaultText
     /// </summary>
     private static int FindClosingQuote(string text, int start)
     {
-        if (start >= text.Length || text[start] != '\'')
+        if (text[start] != '\'')
         {
             return -1;
         }

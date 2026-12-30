@@ -35,7 +35,7 @@ internal readonly struct CommandActivity : IDisposable
 
     private static readonly ActivitySource Source = new(
         Database.ActivitySourceName,
-        typeof(CommandActivity).Assembly.GetName().Version?.ToString());
+        typeof(CommandActivity).Assembly.GetName().Version!.ToString());
 
     private readonly Activity? activity;
 

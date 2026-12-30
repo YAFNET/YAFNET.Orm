@@ -33,7 +33,7 @@ internal static class PropertyExpression
     {
         Guard.NotNull(properties, nameof(properties));
 
-        return StripConversions(properties.Body) is NewExpression { Arguments.Count: > 0 } list
+        return StripConversions(properties.Body) is NewExpression list && list.Arguments.Count > 0
             ? [.. list.Arguments.Select(argument => FindColumn(Expression.Lambda(argument, properties.Parameters)))]
             : [FindColumn(properties)];
     }

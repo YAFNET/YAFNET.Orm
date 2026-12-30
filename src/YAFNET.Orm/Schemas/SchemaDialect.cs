@@ -264,7 +264,7 @@ public abstract partial class SchemaDialect
         var wanted = column.Default == null ? null : this.ReadDefault(column.Default);
         var known = current.Default == null ? null : this.ReadDefault(current.Default);
 
-        if (wanted == known || (column.HasEmptyDefault && known is { Length: 0 }))
+        if (wanted == known || (column.HasEmptyDefault && known == string.Empty))
         {
             return true;
         }

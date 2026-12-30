@@ -74,12 +74,13 @@ internal static class ValueNormalizer
         };
     }
 
+    /// <summary>
+    /// Checks the type of a value, it is never a nullable one.
+    /// </summary>
     public static bool IsSupported(Type type)
     {
-        type = Nullable.GetUnderlyingType(type) ?? type;
-
         return type.IsEnum || type == typeof(Guid) || type == typeof(byte[]) || type == typeof(DateTimeOffset) || type == typeof(TimeSpan)
-               || Type.GetTypeCode(type) is not (TypeCode.Object or TypeCode.Empty);
+               || Type.GetTypeCode(type) != TypeCode.Object;
     }
 
     public static bool IsInteger(object? value)

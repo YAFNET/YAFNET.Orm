@@ -108,14 +108,12 @@ internal sealed class OperandComposer(Dialect dialect)
             return operand;
         }
 
-        var value = operand.Type == typeof(bool) ? operand : throw new NotSupportedException($"A value of the type {operand.Type.Name} is not a condition.");
-
         if (dialect.HasBooleanType)
         {
-            return Operand.OfCondition(value.Sql, value.Precedence);
+            return Operand.OfCondition(operand.Sql, operand.Precedence);
         }
 
-        var sql = Wrap(value, Precedence.Additive);
+        var sql = Wrap(operand, Precedence.Additive);
 
         return Operand.OfCondition(SqlFragment.Of(sql, " = 1"), SqlFragment.Of(sql, " = 0"), Precedence.Comparison);
     }
@@ -148,6 +146,6 @@ internal sealed class OperandComposer(Dialect dialect)
 
     private static bool IsTrue(Operand constant)
     {
-        return constant.Constant is true;
+        return Equals(constant.Constant, true);
     }
 }

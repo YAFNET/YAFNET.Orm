@@ -176,7 +176,8 @@ public sealed class DatabaseTransaction : DbTransaction
     /// </summary>
     internal void EnsureNotLost()
     {
-        if (!this.isEnded && (this.isLost || this.InnerTransaction.Connection == null))
+        // it is only asked while the transaction is open
+        if (this.isLost || this.InnerTransaction.Connection == null)
         {
             throw new InvalidOperationException(
                 "The transaction does not exist any more, the server can roll it back after an error. Dispose it and start a new one.",
@@ -199,11 +200,8 @@ public sealed class DatabaseTransaction : DbTransaction
     /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
-        {
-            this.DisposeAsync(false).GetResult();
-        }
-
+        // there is no finalizer, so it is always true
+        this.DisposeAsync(false).GetResult();
         base.Dispose(disposing);
     }
 

@@ -82,7 +82,6 @@ internal sealed class RowLayout : IEquatable<RowLayout>
     public bool Equals(RowLayout? other)
     {
         return other != null
-               && this.hash == other.hash
                && this.ResultType == other.ResultType
                && this.Shape == other.Shape
                && (this.Names == other.Names || this.Names.SequenceEqual(other.Names, StringComparer.Ordinal))
