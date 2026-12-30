@@ -24,15 +24,20 @@ public class BulkCopyServerTests
     [TestFixtureSource(typeof(Drivers), nameof(Drivers.Fixtures))]
     public class Waiting(TestDriver driver) : DatabaseTest(driver)
     {
-        [TestCase(false)]
-        [TestCase(true)]
-        public void The_Timeout_And_The_Token_End_The_Wait(bool isTable)
+        [Test]
+        public void The_Timeout_And_The_Token_End_The_Wait()
         {
-            if (isTable && this.Db.Dialect.Kind != DatabaseKind.PostgreSql)
-            {
-                Assert.Ignore("Only PostgreSQL waits before the COPY starts.");
-            }
+            this.CheckWait(false);
 
+            if (this.Db.Dialect.Kind == DatabaseKind.PostgreSql)
+            {
+                // it already waits before the COPY starts
+                this.CheckWait(true);
+            }
+        }
+
+        private void CheckWait(bool isTable)
+        {
             var role = new Role { Id = Guid.NewGuid() };
             using var other = this.Database.Open();
             using var transaction = other.BeginTransaction();
@@ -72,6 +77,7 @@ public class BulkCopyServerTests
             transaction.Rollback();
             Assert.That(this.Db.Count<Role>(), Is.Zero);
             Assert.That(this.Db.BulkCopy([role]), Is.EqualTo(1));
+            Assert.That(this.Db.DeleteById<Role>(role.Id), Is.EqualTo(1));
         }
 
         /// <summary>

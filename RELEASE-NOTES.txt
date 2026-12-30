@@ -1,47 +1,27 @@
-Version 1.2.0
+Version 1.3.0
 
-This version corrects errors, also some that lost data. An update is recommended.
+This version adds a fast way to insert many rows, more joins, unions and functions for groups, and an option for newer versions of SQL Server.
 
 Please check before the update
-- In a complete SQL statement the parameters keep their names, they are not @p0 and @p1 any more. The commands look different in logs and traces.
-- Sql.Min, Sql.Max and Contains with an array throw for an enum that is stored as text. They compared it with its number and gave wrong results.
-- MySQL: AlterColumn throws for a generated column, and if the default in the database contains a ? and is not the one of the model.
-- MySQL and SQL Server: after the server has ended a transaction, the next command and Commit throw. The commands were saved without the transaction.
-- A NULL in a joined text is an empty text like in C#. The whole text was NULL.
-- PostgreSQL: a key that was changed from int to long with an older version still ends at 2147483647. Change it with ALTER SEQUENCE ... AS BIGINT.
-- PostgreSQL: dates in a TIMESTAMPTZ column are written and compared in UTC. Values that were written with another time zone of the session stay as they are.
+- A required column in a joined text is an empty text if an outer join finds no row. The whole text was NULL.
+- The package for MySQL and MariaDB needs MySqlConnector 3.1.0.
 
-All databases
-- DeleteById with an enum as text uses the text. MariaDB deleted all rows for the value 0.
-- A comment at the end of a SQL text does not hide the condition behind it.
-- A cast to long is done before the calculation, an int overflowed.
-- LoadSelect finds references whose keys differ in upper and lower case, if the database does.
-- Lists work in GROUP BY and DISTINCT, and EXEC name @id = @id works.
-- A migration keeps the callback and the time limit of the connection, and its error is always saved.
-- A default can be a Guid or a TimeSpan.
-- The type of ColumnType keeps the case of the values of an ENUM.
-- A parameter object can hide a property of its base class, and column names follow a naming strategy that changes.
-- The schema comparison finds text defaults like 7 and 007.
+New in all databases
+- BulkCopy and BulkCopyAsync insert many rows with the fast way of the driver: SqlBulkCopy, COPY of PostgreSQL or LOAD DATA of MySQL. With 10,000 rows it was about 9 times as fast as BulkInsert on SQL Server and 5 times on PostgreSQL. SQLite uses the statements of BulkInsert.
+- Union adds the rows of another query and leaves out equal rows.
+- RightJoin, FullJoin and CrossJoin. MySQL and MariaDB have no FULL JOIN, there FullJoin throws.
+- Sql.Avg is the average of a group, for integers with a fraction in every database.
+- Sql.Join joins the texts of a group. SQL Server needs version 2017 and the new option for it.
+- The attribute CompositeIndex creates an index on several columns.
 
-SQL Server
-- Upsert works with SET NOCOUNT ON and with triggers.
-- BulkInsert and UpdateAdd keep the last decimal place.
-- LoadSelect works with more than 2098 references.
-- A date before 1753 can be used in a condition.
-- The schema comparison has no statement for a column of an index if the server would refuse it.
+New in SQL Server
+- SqlServerDialect has the option Version for servers that are newer than 2012, which stays the default. From Sql2016 on a list with 100 or more integers is one parameter, from Sql2017 on Sql.Join works and Trim is TRIM. The compatibility level of the database has to be at least this version too.
 
-MySQL and MariaDB
-- AlterColumn keeps the CHECK of a column, and a default with quotes or an emoji.
-- An index that a foreign key needs can be replaced.
-- A connection the server has ended can be opened again.
+About BulkCopy
+- MySQL and MariaDB need AllowLoadLocalInfile=true in the connection string and local_infile=ON on the server, otherwise it throws.
+- BeforeExecute and AfterExecute are not called.
+- If the server waits for a lock, a CancellationToken can take until the timeout on SQL Server, and on PostgreSQL with .NET Framework.
 
-PostgreSQL
-- AlterColumn from int to long also changes the sequence.
-- DATE and TIME can be read as DateTime and TimeSpan with .NET 10.
-- The sum of a long is an integer.
-
-SQLite
-- RebuildTable keeps checks, collations and generated columns, and takes back its own steps if it fails in an open transaction.
-- Dates with and without a fraction of a second are compared and sorted right.
-- A decimal is read with all its digits, and quotients and remainders of decimals have a fraction.
-- CreateMissingIndexes keeps an index with a collation of its own, also in PostgreSQL.
+Corrected
+- SQL Server: a sorted union without paging works inside of another query.
+- Reading a NULL from a column of another type throws no exception inside any more. It was caught, but the debugger showed it.

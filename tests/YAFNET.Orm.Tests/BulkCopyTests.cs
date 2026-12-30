@@ -131,14 +131,17 @@ public class BulkCopyTests(TestDriver driver) : DatabaseTest(driver)
     [Test]
     public void Values_The_Column_Can_Not_Have()
     {
-        if (!this.HasBulkCopy)
+        List<User> wrongUsers = [NewUser(null!)];
+
+        if (this.HasBulkCopy)
         {
-            Assert.Ignore("SQLite does not check the length.");
+            // SQLite does not check the length
+            wrongUsers.AddRange([NewUser(new string('x', 256)), new User { Name = "a", Joined = Start, Points = 1e20m }]);
         }
 
         Assert.Multiple(() =>
         {
-            foreach (var wrong in new[] { NewUser(null!), NewUser(new string('x', 256)), new User { Name = "a", Joined = Start, Points = 1e20m } })
+            foreach (var wrong in wrongUsers)
             {
                 Assert.That(() => this.Db.BulkInsert([NewUser("a"), wrong]), Throws.Exception);
                 Assert.That(() => this.Db.BulkCopy([NewUser("a"), wrong]), Throws.Exception);
