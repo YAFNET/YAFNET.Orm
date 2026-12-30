@@ -91,6 +91,23 @@ public class JoinTests(TestDriver driver) : DatabaseTest(driver)
             Is.EquivalentTo(new[] { (1, 1, 1), (2, 1, 2), (3, 2, 0), (0, 0, 3) }));
     }
 
+    /// <summary>
+    /// A required column is NULL if the join finds no row. In a joined text it is an empty text like every other NULL.
+    /// </summary>
+    [Test]
+    public void A_Joined_Text_Of_A_Row_That_Is_Missing()
+    {
+        var left = this.Db.From<Topic>().LeftJoin<User>((t, u) => u.ID == t.UserID).OrderBy(t => t.ID);
+        var right = this.Db.From<User>().RightJoin<Topic>((u, t) => u.ID == t.UserID).OrderBy<Topic>(t => t.ID);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(this.Db.Column<string>(left.Clone().Select<User>(u => u.Name + "!")), Is.EqualTo(new[] { "User1!", "User2!", "!" }));
+            Assert.That(this.Db.Column<string>(right.Clone().Select(u => "<" + u.Name + ">")), Is.EqualTo(new[] { "<User1>", "<User2>", "<>" }));
+            Assert.That(this.Db.Column<int>(left.Clone().Where<User>(u => u.Name + "!" == "!").Select(t => t.ID)), Is.EqualTo(new[] { 3 }));
+        });
+    }
+
     [Test]
     public void A_Cross_Join_Has_All_Pairs()
     {
