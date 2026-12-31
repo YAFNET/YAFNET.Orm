@@ -291,6 +291,14 @@ db.Execute("CREATE INDEX idx_topic_posted_order ON Topic (RTRIM(Posted, 'Z'))");
 
 SQL that is written as text, also in `OrderBy("Posted")`, is not changed. It needs the `RTRIM` itself.
 
+A `DateTimeOffset` is a point in time. It is stored in UTC, also with `DateStyle.AsGiven`, and its offset is not kept: what is read has the offset 0. The column has the type of a `DateTime`. SQL Server and PostgreSQL have a type of their own for it, for example for the column `LockoutEnd` of ASP.NET Identity:
+
+```csharp
+[ColumnType(DatabaseKind.SqlServer, "DATETIMEOFFSET(7)")]
+[ColumnType(DatabaseKind.PostgreSql, "TIMESTAMP WITH TIME ZONE")]
+public DateTimeOffset? LockoutEnd { get; set; }
+```
+
 A `TimeSpan` is stored as its ticks, in a column for a `long`.
 
 ## Watching the commands

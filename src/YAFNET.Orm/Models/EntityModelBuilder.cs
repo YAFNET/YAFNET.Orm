@@ -132,7 +132,7 @@ internal static class EntityModelBuilder
                || type == typeof(int) || type == typeof(string) || type == typeof(bool) || type == typeof(DateTime)
                || type == typeof(short) || type == typeof(byte) || type == typeof(byte[]) || type == typeof(Guid)
                || type == typeof(long) || type == typeof(decimal) || type == typeof(double) || type == typeof(float)
-               || type == typeof(TimeSpan);
+               || type == typeof(TimeSpan) || type == typeof(DateTimeOffset);
     }
 
     private static List<PropertyInfo> FindPrimaryKey(Type type, List<PropertyInfo> properties)

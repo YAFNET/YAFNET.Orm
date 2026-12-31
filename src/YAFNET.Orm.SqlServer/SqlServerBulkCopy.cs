@@ -58,11 +58,14 @@ internal static class SqlServerBulkCopy
     }
 
     /// <summary>
-    /// Rounds a date like a parameter with the type DATETIME. The column can have another type, for example DATETIME2.
+    /// Rounds a date like a parameter with the type DATETIME. The column can have another type, for example DATETIME2. For a DATETIMEOFFSET the
+    /// driver would take a date without a kind as a local one.
     /// </summary>
     private static object RoundDate(object value)
     {
-        return value is DateTime date && date >= SqlServerDialect.FirstDate ? new SqlDateTime(date).Value : value;
+        return value is DateTime date && date >= SqlServerDialect.FirstDate
+            ? DateTime.SpecifyKind(new SqlDateTime(date).Value, DateTimeKind.Utc)
+            : value;
     }
 
 #if NET481

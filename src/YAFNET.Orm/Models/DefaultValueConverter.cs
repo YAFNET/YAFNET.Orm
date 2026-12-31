@@ -43,6 +43,12 @@ internal static class DefaultValueConverter
                 return TimeSpan.Parse(text, CultureInfo.InvariantCulture);
             }
 
+            if (type == typeof(DateTimeOffset))
+            {
+                // without an offset it is in UTC, not in the time zone of the computer
+                return DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
+            }
+
             return type == typeof(bool)
                 ? ToBoolean(text)
                 : System.Convert.ChangeType(attribute.Value, type, CultureInfo.InvariantCulture);
